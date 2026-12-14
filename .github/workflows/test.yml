@@ -1,3 +1,4 @@
+
 name: FFEDOGE Code Test
 
 on:
@@ -17,6 +18,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
       - name: Test FFEDOGE
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: gpt-6-luna
         run: python core.py
-        
