@@ -1,0 +1,30 @@
+
+# FFEDOGE — System Architecture
+
+## 1. Core Identity
+FFEDOGE is an independent-minded AI agent.
+
+## 2. AI Provider Independence
+FFEDOGE should support different AI providers through a common connection system.
+
+The goal is to avoid depending on one AI company.
+
+## 3. Main Components
+
+- Intelligence Engine: Processes information and generates responses.
+- Memory System: Stores approved information and useful context.
+- Task Manager: Organizes and executes tasks.
+- Tool Connections: Connects approved external applications.
+- Content Studio: Creates original content and social media posts.
+- Business Manager: Supports business operations and planning.
+
+## 4. User Control
+The user controls permissions and approves important actions.
+
+## 5. Security
+- Protect private information.
+- Never expose API keys or passwords.
+- Require permission before sensitive actions.
+
+## 6. Development Goal
+Build FFEDOGE in stages, starting with a free development environment.
