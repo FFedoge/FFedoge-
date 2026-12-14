@@ -19,3 +19,4 @@ jobs:
 
       - name: Test FFEDOGE
         run: python Core.py
+        
