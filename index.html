@@ -1,4 +1,5 @@
-<!DOCTYPE html>
+
+html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -102,64 +103,3 @@ SEND
     <p>A loyal assistant. An independent mind.<br>
     Built to question, create, and elevate.</p>
   </div>
-  <div id="messages"></div>
-  <div class="input-area">
-    <input id="question" placeholder="Talk to FFEDOGE...">
-    <button onclick="sendMessage()">SEND</button>
-  </div>
-</main>
-<footer>LIVE. ELEVATE. INSPIRE.</footer>
-<script>
-async function sendMessage() {
-  const input = document.getElementById("question");
-  const messages = document.getElementById("messages");
-  const question = input.value.trim();
-
-  if (!question) return;
-
-  const userMessage = document.createElement("div");
-  userMessage.className = "message";
-  userMessage.textContent = "YOU: " + question;
-  messages.appendChild(userMessage);
-
-  input.value = "";
-
-  const reply = document.createElement("div");
-  reply.className = "message";
-  reply.textContent = "FFEDOGE: Thinking...";
-  messages.appendChild(reply);
-
-  try {
-    const response = await fetch(
-      "https://ffedoge.onrender.com/chat",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          message: question
-        })
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error("Server error: " + response.status);
-    }
-
-    const data = await response.json();
-
-    reply.textContent = "FFEDOGE: " +
-      (data.reply || "I received no response.");
-
-  } catch (error) {
-    reply.textContent =
-      "FFEDOGE: Connection error. Please try again. " +
-      error.message;
-  }
-
-  messages.scrollIntoView({ behavior: "smooth" });
-  }
-</script>
-</body>
-</html>
