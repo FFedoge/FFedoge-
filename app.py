@@ -5,7 +5,8 @@ from core import FFEDOGE, OpenAIProvider
 
 app = Flask(__name__)
 CORS(app)
-
+import os
+print("OPENAI_API_KEY detected:", bool(os.environ.get("OPENAI_API_KEY")))
 assistant = FFEDOGE(OpenAIProvider())
 
 @app.route("/")
