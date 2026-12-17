@@ -1,63 +1,82 @@
 
-html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FFEDOGE AI</title>
+
 <style>
 * { box-sizing: border-box; }
+
 body {
   margin: 0;
   background: #080808;
   color: #eeeeee;
   font-family: Arial, sans-serif;
 }
+
 header {
   padding: 22px;
   border-bottom: 1px solid #555;
   text-align: center;
 }
+
 .ankh {
   color: silver;
   font-size: 42px;
 }
+
 h1 {
   margin: 5px;
   letter-spacing: 4px;
   color: #ddd;
 }
+
 .subtitle {
   color: #999;
   font-size: 12px;
 }
+
 main {
   max-width: 650px;
   margin: 35px auto;
   padding: 20px;
 }
+
 .welcome {
   text-align: center;
   margin: 50px 0;
 }
+
 .welcome h2 { color: silver; }
-.welcome p { color: #aaa; line-height: 1.6; }
+
+.welcome p {
+  color: #aaa;
+  line-height: 1.6;
+}
+
 #messages {
   min-height: 180px;
   line-height: 1.6;
 }
+
 .message {
   background: #171717;
   border: 1px solid #444;
   border-radius: 12px;
   padding: 14px;
   margin: 12px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
+
 .input-area {
   display: flex;
   gap: 8px;
   margin-top: 20px;
 }
+
 input {
   flex: 1;
   min-width: 0;
@@ -68,6 +87,7 @@ input {
   color: white;
   font-size: 16px;
 }
+
 button {
   padding: 14px;
   background: silver;
@@ -75,7 +95,13 @@ button {
   border: 0;
   border-radius: 8px;
   font-weight: bold;
+  cursor: pointer;
 }
+
+button:disabled {
+  opacity: 0.5;
+}
+
 footer {
   text-align: center;
   color: #777;
@@ -84,22 +110,109 @@ footer {
 }
 </style>
 </head>
-<<div id="messages"></div>
 
-<input id="question" type="text"
-placeholder="Talk to FFEDOGE...">
+<body>
 
-<button onclick="sendMessage()">
-SEND
-</button>>
 <header>
   <div class="ankh">☥</div>
   <h1>FFEDOGE</h1>
   <div class="subtitle">INDEPENDENT INTELLIGENCE</div>
 </header>
+
 <main>
+
   <div class="welcome">
     <h2>Awaken Your Potential</h2>
-    <p>A loyal assistant. An independent mind.<br>
-    Built to question, create, and elevate.</p>
+    <p>
+      A loyal assistant. An independent mind.<br>
+      Built to question, create, and elevate.
+    </p>
   </div>
+
+  <div id="messages"></div>
+
+  <div class="input-area">
+    <input id="question" type="text"
+      placeholder="Talk to FFEDOGE...">
+    <button id="sendButton" onclick="sendMessage()">
+      SEND
+    </button>
+  </div>
+
+</main>
+
+<footer>
+  FFEDOGE AI — LIVE AND EVOLVING
+</footer>
+
+<script>
+async function sendMessage() {
+
+  const input = document.getElementById("question");
+  const messages = document.getElementById("messages");
+  const button = document.getElementById("sendButton");
+
+  const message = input.value.trim();
+
+  if (!message) return;
+
+  const userMessage = document.createElement("div");
+  userMessage.className = "message";
+  userMessage.textContent = "YOU: " + message;
+  messages.appendChild(userMessage);
+
+  input.value = "";
+  button.disabled = true;
+  button.textContent = "THINKING...";
+
+  try {
+
+    const response = await fetch("/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: message
+      })
+    });
+
+    const data = await response.json();
+
+    const reply = document.createElement("div");
+    reply.className = "message";
+
+    if (!response.ok) {
+      reply.textContent = "FFEDOGE ERROR: " +
+        (data.error || "Connection failed.");
+    } else {
+      reply.textContent = "FFEDOGE: " + data.reply;
+    }
+
+    messages.appendChild(reply);
+
+  } catch (error) {
+
+    const reply = document.createElement("div");
+    reply.className = "message";
+    reply.textContent =
+      "CONNECTION ERROR: " + error.message;
+
+    messages.appendChild(reply);
+
+  }
+
+  button.disabled = false;
+  button.textContent = "SEND";
+}
+
+document.getElementById("question")
+  .addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+      sendMessage();
+    }
+  });
+</script>
+
+</body>
+</html>
