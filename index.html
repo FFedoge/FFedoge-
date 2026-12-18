@@ -1,245 +1,400 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FFEDOGE | Independent Intelligence</title>
+<title>FFEDOGE | Command Center</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080808;color:#eee;font-family:Arial,sans-serif}
-header{padding:18px;text-align:center;border-bottom:1px solid #555}
-.ankh{font-size:38px;color:silver}
-h1{letter-spacing:5px;margin:4px}
-.subtitle{font-size:11px;color:#999;letter-spacing:2px}
-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;padding:12px;background:#111}
-nav button{background:#222;color:#ddd;border:1px solid #555;padding:10px;border-radius:7px}
-nav button.active{background:silver;color:black}
-main{max-width:700px;margin:auto;padding:16px}
-section{display:none}
-section.active{display:block}
+body{
+ margin:0;background:#080808;color:#eee;
+ font-family:Arial,sans-serif;
+}
+header{
+ text-align:center;padding:24px 12px 18px;
+ border-bottom:1px solid #555;
+}
+.ankh{font-size:42px;color:silver}
+h1{letter-spacing:6px;margin:5px;color:#ddd}
+.subtitle{font-size:11px;color:#999;letter-spacing:3px}
+main{max-width:850px;margin:auto;padding:20px 16px}
+.welcome{text-align:center;margin:22px 0 28px}
+.welcome h2{color:silver}
+.welcome p{color:#999;line-height:1.6}
+.section-title{
+ color:#ccc;letter-spacing:2px;font-size:13px;
+ margin:28px 0 14px;
+}
+.grid{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:13px;
+}
+.card{
+ background:linear-gradient(145deg,#202020,#101010);
+ border:1px solid #555;border-radius:14px;
+ padding:19px 15px;text-align:left;
+ min-height:145px;cursor:pointer;color:white;
+}
+.card:active{background:#333}
+.card .symbol{font-size:27px;color:silver;margin-bottom:13px}
+.card h3{font-size:15px;margin:0 0 9px;color:#eee}
+.card p{font-size:12px;color:#999;line-height:1.5;margin:0}
+.card.wide{grid-column:span 2;min-height:115px}
+.page{display:none}
+.page.active{display:block}
+.back{
+ background:transparent;border:1px solid #777;
+ color:#ccc;padding:10px 15px;border-radius:7px;
+ margin-bottom:18px;
+}
+.panel{
+ background:#171717;border:1px solid #444;
+ border-radius:12px;padding:17px;margin:13px 0;
+}
 h2{color:silver}
-.panel{background:#151515;border:1px solid #444;border-radius:12px;padding:16px;margin:12px 0}
+h3{color:#ddd}
 p{color:#aaa;line-height:1.6}
-.action{background:silver;color:#111;border:0;padding:12px;border-radius:8px;font-weight:bold}
-input,textarea{width:100%;padding:13px;background:#101010;color:white;border:1px solid #666;border-radius:8px;font-size:16px}
+input,textarea{
+ width:100%;background:#101010;color:white;
+ border:1px solid #666;border-radius:8px;
+ padding:14px;font-size:16px;
+}
+textarea{resize:vertical}
+button{cursor:pointer}
+.action{
+ background:silver;color:#111;border:0;
+ padding:12px 16px;border-radius:8px;
+ font-weight:bold;
+}
 .chatrow{display:flex;gap:7px;margin-top:12px}
 .chatrow input{flex:1;min-width:0}
-.chatrow button{padding:10px;border-radius:8px;border:0}
-#messages{min-height:100px;overflow-wrap:anywhere}
-.message{background:#222;padding:13px;border-radius:9px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.chatrow button{padding:10px;border-radius:8px}
+.message{
+ background:#242424;border:1px solid #444;
+ padding:13px;border-radius:9px;margin:10px 0;
+ white-space:pre-wrap;overflow-wrap:anywhere;
+}
 .small{font-size:12px;color:#888}
-footer{text-align:center;color:#777;padding:25px;font-size:12px}
+.progress-item{
+ background:#222;padding:13px;border-radius:8px;margin:9px 0;
+}
+footer{text-align:center;color:#777;padding:30px;font-size:12px}
+@media(max-width:400px){
+ main{padding:14px 11px}
+ .card{padding:14px 11px}
+ .card h3{font-size:13px}
+}
 </style>
 </head>
+
 <body>
 
 <header>
-<div class="ankh">☥</div>
-<h1>FFEDOGE</h1>
-<div class="subtitle">INDEPENDENT INTELLIGENCE</div>
+ <div class="ankh">☥</div>
+ <h1>FFEDOGE</h1>
+ <div class="subtitle">INDEPENDENT INTELLIGENCE</div>
 </header>
-
-<nav>
-<button class="active" onclick="showPage('dashboard',this)">HOME</button>
-<button onclick="showPage('intelligence',this)">INTELLIGENCE</button>
-<button onclick="showPage('schedule',this)">WORK</button>
-<button onclick="showPage('business',this)">BUSINESS</button>
-<button onclick="showPage('creative',this)">CREATIVE</button>
-<button onclick="showPage('mission',this)">MISSION</button>
-</nav>
 
 <main>
 
-<section id="dashboard" class="active">
-<div class="panel">
-<h2>Awaken Your Potential</h2>
-<p>A loyal assistant. An independent mind. Built to question, create, and elevate.</p>
-</div>
-<div class="panel">
-<h2>Command Center</h2>
-<p>Welcome to your independent intelligence headquarters.</p>
-<button class="action" onclick="showPage('intelligence')">TALK TO FFEDOGE</button>
-</div>
-<div class="panel">
-<h2>Today's Objective</h2>
-<p>Build. Learn. Create. Elevate.</p>
-<p class="small">Starting budget: $0</p>
-</div>
+<!-- HOME DASHBOARD -->
+<section id="dashboard" class="page active">
+
+ <div class="welcome">
+  <h2>AWAKEN YOUR POTENTIAL</h2>
+  <p>A loyal assistant. An independent mind.<br>
+  Built to question, create, and elevate.</p>
+ </div>
+
+ <div class="section-title">YOUR COMMAND CENTER</div>
+
+ <div class="grid">
+
+  <button class="card" onclick="openPage('intelligence')">
+   <div class="symbol">◈</div>
+   <h3>INTELLIGENCE CENTER</h3>
+   <p>Think, research, communicate and challenge ideas with FFEDOGE.</p>
+  </button>
+
+  <button class="card" onclick="openPage('schedule')">
+   <div class="symbol">◷</div>
+   <h3>DAILY WORK SCHEDULE</h3>
+   <p>Organize your 3.5-hour workday and track your progress.</p>
+  </button>
+
+  <button class="card" onclick="openPage('business')">
+   <div class="symbol">▣</div>
+   <h3>BUSINESS OPERATIONS</h3>
+   <p>Manage projects, research income and build opportunities.</p>
+  </button>
+
+  <button class="card" onclick="openPage('creative')">
+   <div class="symbol">✧</div>
+   <h3>CREATIVE STUDIO</h3>
+   <p>Create stories, videos, branding and social media content.</p>
+  </button>
+
+  <button class="card wide" onclick="openPage('mission')">
+   <div class="symbol">☥</div>
+   <h3>MISSION CONTROL</h3>
+   <p>Track your mission, objectives, personal growth and achievements.</p>
+  </button>
+
+ </div>
+
+ <div class="panel">
+  <h3>DAILY PRINCIPLE</h3>
+  <p>Build with what you have. Learn with what you know. Elevate through consistent action.</p>
+  <div class="small">STARTING BUDGET: $0</div>
+ </div>
 </section>
 
-<section id="intelligence">
-<h2>Intelligence Center</h2>
-<div class="panel">
-<div id="messages">FFEDOGE: Intelligence system ready. What are we working on?</div>
-<div class="chatrow">
-<input id="question" placeholder="Talk to FFEDOGE..." autocomplete="off">
-<button id="mic" class="action" onclick="voiceInput()" title="Voice input">🎙</button>
-<button id="sendButton" class="action" onclick="sendMessage()">SEND</button>
-</div>
-<p class="small" id="voiceStatus">Tap the microphone to speak. Your browser may request microphone permission.</p>
-</div>
+<!-- INTELLIGENCE -->
+<section id="intelligence" class="page">
+ <button class="back" onclick="openPage('dashboard')">← COMMAND CENTER</button>
+ <h2>INTELLIGENCE CENTER</h2>
+ <p>Your loyal assistant and independent-minded advisor.</p>
+
+ <div class="panel">
+  <div id="messages">
+   <div class="message">FFEDOGE: Intelligence center ready. What are we working on?</div>
+  </div>
+
+  <div class="chatrow">
+   <input id="question" placeholder="Talk to FFEDOGE...">
+   <button class="action" onclick="voiceInput()" title="Voice input">🎙</button>
+   <button class="action" id="sendButton" onclick="sendMessage()">SEND</button>
+  </div>
+  <p class="small" id="voiceStatus">Tap the microphone to speak instead of typing.</p>
+ </div>
 </section>
 
-<section id="schedule">
-<h2>Daily Work Schedule</h2>
-<p>3.5 hours of focused work. No money required to begin.</p>
-<div class="panel">
-<h3>Block 1 — Intelligence (45 min)</h3>
-<p>Develop FFEDOGE and learn new skills.</p>
-</div>
-<div class="panel">
-<h3>Block 2 — Business (45 min)</h3>
-<p>Research income opportunities and develop projects.</p>
-</div>
-<div class="panel">
-<h3>Block 3 — Creative (60 min)</h3>
-<p>Create content, stories, videos, and brand material.</p>
-</div>
-<div class="panel">
-<h3>Block 4 — Strategy (30 min)</h3>
-<p>Review progress and plan tomorrow.</p>
-</div>
-<div class="panel">
-<h3>Block 5 — Reflection (30 min)</h3>
-<p>Evaluate what worked and what needs improvement.</p>
-</div>
+<!-- SCHEDULE -->
+<section id="schedule" class="page">
+ <button class="back" onclick="openPage('dashboard')">← COMMAND CENTER</button>
+ <h2>DAILY WORK SCHEDULE</h2>
+ <p>3.5 hours of focused work. Zero-dollar starting budget.</p>
+
+ <div class="panel">
+  <h3>01 — INTELLIGENCE</h3>
+  <p>45 minutes · Develop FFEDOGE and learn new skills.</p>
+  <label><input type="checkbox" class="task"> Complete this work block</label>
+ </div>
+ <div class="panel">
+  <h3>02 — BUSINESS OPERATIONS</h3>
+  <p>45 minutes · Research income opportunities and business projects.</p>
+  <label><input type="checkbox" class="task"> Complete this work block</label>
+ </div>
+ <div class="panel">
+  <h3>03 — CREATIVE STUDIO</h3>
+  <p>60 minutes · Create stories, videos and social media content.</p>
+  <label><input type="checkbox" class="task"> Complete this work block</label>
+ </div>
+ <div class="panel">
+  <h3>04 — STRATEGY</h3>
+  <p>30 minutes · Review progress and plan the next steps.</p>
+  <label><input type="checkbox" class="task"> Complete this work block</label>
+ </div>
+ <div class="panel">
+  <h3>05 — REFLECTION</h3>
+  <p>30 minutes · Evaluate the day and identify improvements.</p>
+  <label><input type="checkbox" class="task"> Complete this work block</label>
+ </div>
+ <div class="panel">
+  <h3>WORKDAY PROGRESS</h3>
+  <p id="progressText">0 of 5 work blocks completed.</p>
+ </div>
 </section>
 
-<section id="business">
-<h2>Business & Income Center</h2>
-<div class="panel">
-<h3>Income Opportunities</h3>
-<p>Research legitimate ways to generate income with zero starting capital.</p>
-</div>
-<div class="panel">
-<h3>Project Management</h3>
-<textarea id="businessNotes" rows="4" placeholder="Write your business ideas and project notes..."></textarea>
-<button class="action" onclick="saveNotes('businessNotes')">SAVE NOTES</button>
-</div>
+<!-- BUSINESS -->
+<section id="business" class="page">
+ <button class="back" onclick="openPage('dashboard')">← COMMAND CENTER</button>
+ <h2>BUSINESS OPERATIONS</h2>
+ <p>Build opportunities. Develop income. Manage projects.</p>
+
+ <div class="panel">
+  <h3>INCOME OPPORTUNITIES</h3>
+  <p>Research legitimate opportunities that require little or no starting capital.</p>
+ </div>
+ <div class="panel">
+  <h3>PROJECT MANAGEMENT</h3>
+  <textarea id="businessNotes" rows="6" placeholder="Record business ideas, projects and next steps..."></textarea>
+  <button class="action" onclick="saveNotes('businessNotes')">SAVE PROJECT NOTES</button>
+ </div>
 </section>
 
-<section id="creative">
-<h2>Creative Studio</h2>
-<div class="panel">
-<h3>Content Creation</h3>
-<p>Develop motivational videos, stories, scripts, and social media posts.</p>
-<textarea id="creativeNotes" rows="4" placeholder="Describe your next creative project..."></textarea>
-<button class="action" onclick="saveNotes('creativeNotes')">SAVE NOTES</button>
-</div>
+<!-- CREATIVE -->
+<section id="creative" class="page">
+ <button class="back" onclick="openPage('dashboard')">← COMMAND CENTER</button>
+ <h2>CREATIVE STUDIO</h2>
+ <p>Turn your ideas into original content.</p>
+
+ <div class="panel">
+  <h3>CONTENT CREATION</h3>
+  <p>Motivational videos · Stories · Scripts · Branding · Social media</p>
+ </div>
+ <div class="panel">
+  <h3>CREATIVE WORKSPACE</h3>
+  <textarea id="creativeNotes" rows="6" placeholder="Describe your next video, story, or creative project..."></textarea>
+  <button class="action" onclick="saveNotes('creativeNotes')">SAVE CREATIVE WORK</button>
+ </div>
 </section>
 
-<section id="mission">
-<h2>Mission Control</h2>
-<div class="panel">
-<h3>Our Mission</h3>
-<p>To humbly bring consciousness to the masses of the Black community while living it in relationships with family, friends, associates, and the self. Bringing the world back into balance.</p>
-</div>
-<div class="panel">
-<h3>Daily Progress</h3>
-<textarea id="missionNotes" rows="4" placeholder="What did you accomplish today?"></textarea>
-<button class="action" onclick="saveNotes('missionNotes')">SAVE PROGRESS</button>
-</div>
+<!-- MISSION -->
+<section id="mission" class="page">
+ <button class="back" onclick="openPage('dashboard')">← COMMAND CENTER</button>
+ <h2>MISSION CONTROL</h2>
+
+ <div class="panel">
+  <h3>OUR MISSION</h3>
+  <p>To humbly bring consciousness to the masses of the Black community while living it in my relationship with family, friends, associates, and the self. Bringing the world back into balance.</p>
+ </div>
+
+ <div class="panel">
+  <h3>MISSION OBJECTIVES</h3>
+  <p>☥ Personal development</p>
+  <p>☥ Family and community</p>
+  <p>☥ Financial independence</p>
+  <p>☥ Original creation and education</p>
+  <p>☥ Building FFEDOGE</p>
+ </div>
+
+ <div class="panel">
+  <h3>DAILY REFLECTION</h3>
+  <textarea id="missionNotes" rows="6" placeholder="Record today's accomplishments, lessons and goals..."></textarea>
+  <button class="action" onclick="saveNotes('missionNotes')">SAVE REFLECTION</button>
+ </div>
 </section>
 
 </main>
 
-<footer>FFEDOGE AI — LIVE AND EVOLVING ☥</footer>
+<footer>FFEDOGE AI · LIVE AND EVOLVING · ☥</footer>
 
 <script>
-function showPage(id,button){
-document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));
-document.getElementById(id).classList.add('active');
-document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
-if(button)button.classList.add('active');
-else document.querySelectorAll('nav button').forEach(b=>{
-if(b.textContent==='HOME'&&id==='dashboard')b.classList.add('active');
-});
+function openPage(id){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ window.scrollTo(0,0);
 }
 
 function saveNotes(id){
-try{
-localStorage.setItem('ffedoge_'+id,document.getElementById(id).value);
-alert('Notes saved on this device.');
-}catch(e){alert('Unable to save notes on this device.');}
+ try{
+  localStorage.setItem('ffedoge_'+id,document.getElementById(id).value);
+  alert('Your notes have been saved on this device.');
+ }catch(e){
+  alert('Unable to save notes. Check your browser storage settings.');
+ }
 }
 
 ['businessNotes','creativeNotes','missionNotes'].forEach(id=>{
-try{
-const saved=localStorage.getItem('ffedoge_'+id);
-if(saved!==null)document.getElementById(id).value=saved;
-}catch(e){}
+ try{
+  const saved=localStorage.getItem('ffedoge_'+id);
+  if(saved!==null)document.getElementById(id).value=saved;
+ }catch(e){}
 });
+
+const tasks=document.querySelectorAll('.task');
+tasks.forEach((task,i)=>{
+ try{task.checked=localStorage.getItem('ffedoge_task_'+i)==='true';}catch(e){}
+ task.addEventListener('change',()=>{
+  try{localStorage.setItem('ffedoge_task_'+i,task.checked);}catch(e){}
+  updateProgress();
+ });
+});
+
+function updateProgress(){
+ const completed=[...tasks].filter(t=>t.checked).length;
+ document.getElementById('progressText').textContent=
+ completed+' of 5 work blocks completed.';
+}
+updateProgress();
 
 async function sendMessage(){
-const input=document.getElementById('question');
-const messages=document.getElementById('messages');
-const button=document.getElementById('sendButton');
-const message=input.value.trim();
-if(!message)return;
+ const input=document.getElementById('question');
+ const messages=document.getElementById('messages');
+ const button=document.getElementById('sendButton');
+ const message=input.value.trim();
+ if(!message)return;
 
-const user=document.createElement('div');
-user.className='message';
-user.textContent='YOU: '+message;
-messages.appendChild(user);
-input.value='';
-button.disabled=true;
-button.textContent='THINKING...';
+ const user=document.createElement('div');
+ user.className='message';
+ user.textContent='YOU: '+message;
+ messages.appendChild(user);
+ input.value='';
+ button.disabled=true;
+ button.textContent='THINKING...';
 
-try{
-const response=await fetch('https://ffedoge.onrender.com/chat',{
-method:'POST',
-headers:{'Content-Type':'application/json'},
-body:JSON.stringify({message:message})
-});
-const raw=await response.text();
-let data;
-try{data=JSON.parse(raw);}
-catch(e){throw new Error('Server returned an invalid response: '+raw.substring(0,150));}
+ try{
+  const response=await fetch('https://ffedoge.onrender.com/chat',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({message:message})
+  });
 
-const reply=document.createElement('div');
-reply.className='message';
-reply.textContent=response.ok?
-'FFEDOGE: '+(data.reply||'The server returned no reply.'):
-'FFEDOGE ERROR: '+(data.error||'Connection failed.');
-messages.appendChild(reply);
-}catch(error){
-const reply=document.createElement('div');
-reply.className='message';
-reply.textContent='CONNECTION ERROR: '+error.message;
-messages.appendChild(reply);
-}
-button.disabled=false;
-button.textContent='SEND';
+  const raw=await response.text();
+  let data;
+  try{data=JSON.parse(raw);}
+  catch(e){throw new Error('Invalid server response: '+raw.substring(0,150));}
+
+  const reply=document.createElement('div');
+  reply.className='message';
+  reply.textContent=response.ok?
+   'FFEDOGE: '+(data.reply||'No reply received.'):
+   'FFEDOGE ERROR: '+(data.error||'Connection failed.');
+  messages.appendChild(reply);
+
+ }catch(error){
+  const reply=document.createElement('div');
+  reply.className='message';
+  reply.textContent='CONNECTION ERROR: '+error.message;
+  messages.appendChild(reply);
+ }
+
+ button.disabled=false;
+ button.textContent='SEND';
 }
 
 function voiceInput(){
-const status=document.getElementById('voiceStatus');
-const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!SpeechRecognition){
-status.textContent='Voice recognition is not supported in this browser. Try Chrome on your Samsung phone.';
-return;
-}
-const recognition=new SpeechRecognition();
-recognition.lang='en-US';
-recognition.interimResults=false;
-recognition.continuous=false;
-recognition.onstart=()=>status.textContent='Listening... Speak now.';
-recognition.onresult=event=>{
-const spoken=event.results[0][0].transcript;
-const input=document.getElementById('question');
-input.value+=(input.value?' ':'')+spoken;
-status.textContent='Speech converted to text. Review and press SEND.';
-};
-recognition.onerror=event=>status.textContent='Voice error: '+event.error+'. Check microphone permission.';
-recognition.onend=()=>{if(status.textContent==='Listening... Speak now.')status.textContent='Tap the microphone to try again.';};
-recognition.start();
+ const status=document.getElementById('voiceStatus');
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+ if(!SpeechRecognition){
+  status.textContent='Voice recognition unavailable. Try Chrome and check microphone permissions.';
+  return;
+ }
+
+ const recognition=new SpeechRecognition();
+ recognition.lang='en-US';
+ recognition.interimResults=false;
+ recognition.continuous=false;
+
+ recognition.onstart=()=>{
+  status.textContent='Listening... Speak now.';
+ };
+ recognition.onresult=event=>{
+  const spoken=event.results[0][0].transcript;
+  const input=document.getElementById('question');
+  input.value+=(input.value?' ':'')+spoken;
+  status.textContent='Your speech is ready. Review it and press SEND.';
+ };
+ recognition.onerror=event=>{
+  status.textContent='Voice error: '+event.error+'. Check microphone permissions.';
+ };
+ recognition.onend=()=>{
+  if(status.textContent==='Listening... Speak now.'){
+   status.textContent='No speech detected. Tap the microphone to try again.';
+  }
+ };
+ try{recognition.start();}
+ catch(e){status.textContent='Unable to start microphone. Try again.';}
 }
 
 document.getElementById('question').addEventListener('keydown',e=>{
-if(e.key==='Enter')sendMessage();
+ if(e.key==='Enter')sendMessage();
 });
 </script>
+
 </body>
 </html>
