@@ -5,27 +5,36 @@ from openai import OpenAI
 
 
 class AIProvider(Protocol):
-    """Standard connection for any AI provider."""
-
     def generate(self, message: str, instructions: str) -> str:
         ...
 
 
 class OpenAIProvider:
-    """Real AI connection for FFEDOGE."""
+    """OpenAI connection initialized only when needed."""
 
     def __init__(self):
-        self.client = OpenAI(
-            api_key=os.environ.get("OPENAI_API_KEY")
-        )
+        self.client = None
         self.model = os.getenv("OPENAI_MODEL", "gpt-5.5")
 
     def generate(self, message: str, instructions: str) -> str:
+        api_key = os.environ.get("OPENAI_API_KEY", "").strip()
+
+        if not api_key:
+            raise RuntimeError(
+                "OpenAI API key is not configured. "
+                "FFEDOGE's web server is online, "
+                "but AI responses are unavailable."
+            )
+
+        if self.client is None:
+            self.client = OpenAI(api_key=api_key)
+
         response = self.client.responses.create(
             model=self.model,
             instructions=instructions,
             input=message
         )
+
         return response.output_text
 
 
