@@ -9,7 +9,12 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
 
 <style>
-:root{--black:#080808;--panel:#171717;--silver:#c0c0c0;--white:#f5f5f5}
+:root{
+--black:#080808;
+--panel:#171717;
+--silver:#c0c0c0;
+--white:#f5f5f5;
+}
 *{box-sizing:border-box}
 body{margin:0;background:var(--black);color:var(--white);font-family:Arial,sans-serif}
 header{text-align:center;padding:25px 15px;border-bottom:1px solid var(--silver);background:#101010}
@@ -19,13 +24,25 @@ header{text-align:center;padding:25px 15px;border-bottom:1px solid var(--silver)
 main{max-width:950px;margin:auto;padding:18px}
 h2,h3{color:var(--silver)}
 p{line-height:1.5}
-button{background:var(--silver);color:#080808;border:0;padding:12px 15px;border-radius:7px;font-weight:bold;cursor:pointer;margin:5px 3px}
+button{
+background:var(--silver);color:#080808;border:0;
+padding:12px 15px;border-radius:7px;font-weight:bold;
+cursor:pointer;margin:5px 3px
+}
 button.secondary{background:#292929;color:white;border:1px solid #777}
 button:disabled{opacity:.5;cursor:not-allowed}
-input,textarea,select{width:100%;padding:12px;margin:7px 0;border:1px solid #666;border-radius:7px;background:#080808;color:white;font-size:15px}
+input,textarea,select{
+width:100%;padding:12px;margin:7px 0;border:1px solid #666;
+border-radius:7px;background:#080808;color:white;font-size:15px
+}
 textarea{min-height:110px;resize:vertical}
 .home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
-.dept-card{min-height:135px;padding:18px 12px;text-align:center;border:1px solid #888;border-radius:12px;background:linear-gradient(145deg,#202020,#0b0b0b);color:white;cursor:pointer}
+.dept-card{
+min-height:135px;padding:18px 12px;text-align:center;
+border:1px solid #888;border-radius:12px;
+background:linear-gradient(145deg,#202020,#0b0b0b);
+color:white;cursor:pointer
+}
 .symbol{font-size:30px;color:var(--silver);display:block;margin-bottom:12px}
 .dept-card strong{display:block;font-size:14px;letter-spacing:1px}
 .dept-card small{color:#aaa;display:block;margin-top:8px}
@@ -44,12 +61,20 @@ textarea{min-height:110px;resize:vertical}
 .back{margin-bottom:12px}
 .status{color:#c0c0c0;font-size:13px}
 .preview{display:block;max-width:100%;max-height:420px;margin:12px auto}
-.crop-wrap{width:100%;height:350px;overflow:hidden;background:#050505;border:1px solid #777;border-radius:8px;margin:12px 0}
+.crop-wrap{
+width:100%;height:350px;overflow:hidden;background:#050505;
+border:1px solid #777;border-radius:8px;margin:12px 0
+}
 .crop-wrap[hidden],.crop-tools[hidden]{display:none!important}
 .crop-wrap img{display:block;max-width:100%;max-height:330px}
-.crop-tools{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0;padding:10px;border:1px solid #555;border-radius:8px;background:#171717}
+.crop-tools{
+display:flex;flex-wrap:wrap;gap:5px;margin:10px 0;
+padding:10px;border:1px solid #555;border-radius:8px;background:#171717
+}
 .crop-tools button{flex:1 1 105px;margin:2px}
 .crop-hint{padding:10px;background:#202020;border-radius:7px;font-size:13px;color:#ccc}
+.photo-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.photo-buttons button{flex:1 1 145px}
 footer{text-align:center;color:#888;font-size:12px;padding:25px 10px;border-top:1px solid #444;margin-top:30px}
 @media(max-width:420px){
 main{padding:12px}
@@ -70,43 +95,87 @@ main{padding:12px}
 
 <main>
 
+<!-- COMMAND CENTER -->
+
 <section id="home" class="panel active">
 <h2>COMMAND CENTER</h2>
 <p>Your personal intelligence and business command center.</p>
+
 <div class="card">
 <h3>FFEDOGE ONLINE</h3>
 <p>What are we working on today?</p>
 <p class="muted">Your mission starts with today's actions.</p>
 </div>
+
 <div class="home-grid">
-<div class="dept-card" onclick="showSection('intelligence')"><span class="symbol">◈</span><strong>INTELLIGENCE CENTER</strong><small>Think • Research • Ask</small></div>
-<div class="dept-card" onclick="showSection('schedule')"><span class="symbol">◷</span><strong>DAILY WORK SCHEDULE</strong><small>3.5 Hour Workday</small></div>
-<div class="dept-card" onclick="showSection('business')"><span class="symbol">◇</span><strong>BUSINESS OPERATIONS</strong><small>Opportunities • Income • Tasks</small></div>
-<div class="dept-card" onclick="showSection('creative')"><span class="symbol">✧</span><strong>CREATIVE STUDIO</strong><small>Content • Stories • Social Media</small></div>
-<div class="dept-card" onclick="showSection('capture')"><span class="symbol">📸</span><strong>IDEA CAPTURE & EXECUTION</strong><small>Photos • Notes • Action Plans</small></div>
-<div class="dept-card wide" onclick="showSection('mission')"><span class="symbol">☥</span><strong>MISSION CONTROL</strong><small>Purpose • Goals • Progress</small></div>
+<div class="dept-card" onclick="showSection('intelligence')">
+<span class="symbol">◈</span>
+<strong>INTELLIGENCE CENTER</strong>
+<small>Think • Research • Ask</small>
+</div>
+
+<div class="dept-card" onclick="showSection('schedule')">
+<span class="symbol">◷</span>
+<strong>DAILY WORK SCHEDULE</strong>
+<small>3.5 Hour Workday</small>
+</div>
+
+<div class="dept-card" onclick="showSection('business')">
+<span class="symbol">◇</span>
+<strong>BUSINESS OPERATIONS</strong>
+<small>Opportunities • Income • Tasks</small>
+</div>
+
+<div class="dept-card" onclick="showSection('creative')">
+<span class="symbol">✧</span>
+<strong>CREATIVE STUDIO</strong>
+<small>Content • Stories • Social Media</small>
+</div>
+
+<div class="dept-card" onclick="showSection('capture')">
+<span class="symbol">📸</span>
+<strong>IDEA CAPTURE & EXECUTION</strong>
+<small>Photos • Notes • Action Plans</small>
+</div>
+
+<div class="dept-card wide" onclick="showSection('mission')">
+<span class="symbol">☥</span>
+<strong>MISSION CONTROL</strong>
+<small>Purpose • Goals • Progress</small>
+</div>
 </div>
 </section>
 
+<!-- INTELLIGENCE CENTER -->
+
 <section id="intelligence" class="panel">
 <button class="secondary back" onclick="showSection('home')">← Command Center</button>
+
 <h2>INTELLIGENCE CENTER</h2>
 <p>FFEDOGE Strategic Intelligence System</p>
+
 <div class="card">
 <h2>🧠 FFEDOGE ONLINE</h2>
 <h3>What are we working on today?</h3>
 <p>Your loyal assistant and independent-minded strategic advisor.</p>
 <p class="muted">THINK • ANALYZE • RESEARCH • EXECUTE • GROW</p>
 </div>
+
 <div class="card">
 <h2>01 — ASK FFEDOGE ANYTHING</h2>
-<div id="chatBox" class="chat-box"><div class="chat-message ai-message">FFEDOGE: I'm online. What are we building today?</div></div>
+<div id="chatBox" class="chat-box">
+<div class="chat-message ai-message">FFEDOGE: I'm online. What are we building today?</div>
+</div>
+
 <textarea id="question" placeholder="Ask FFEDOGE anything. Type or use your voice..."></textarea>
+
 <button onclick="sendMessage()" id="sendButton">Send Message</button>
 <button class="secondary" onclick="startVoice()">🎤 Speak to FFEDOGE</button>
+
 <p id="voiceStatus" class="muted">Voice input ready.</p>
 <p id="aiStatus" class="status">AI connection ready.</p>
 </div>
+
 <div class="card">
 <h2>02 — STRATEGIC INTELLIGENCE</h2>
 <button onclick="askFFEDOGE('Analyze my current situation and identify my three highest priorities.')">Strategic Analysis</button>
@@ -114,22 +183,26 @@ main{padding:12px}
 <button onclick="askFFEDOGE('Research business opportunities and identify the best starting point.')">Business Research</button>
 <button onclick="askFFEDOGE('Challenge my current thinking. Identify weaknesses and better approaches.')">Challenge My Thinking</button>
 </div>
+
 <div class="card">
 <h2>03 — DECISION SUPPORT</h2>
 <button onclick="askFFEDOGE('Help me evaluate a decision by comparing benefits, risks, costs and outcomes.')">Evaluate a Decision</button>
 <button onclick="askFFEDOGE('Identify the biggest risks in my current plans and suggest solutions.')">Risk Assessment</button>
 <button onclick="askFFEDOGE('Create a practical action plan with clear steps and priorities.')">Build an Action Plan</button>
 </div>
+
 <div class="card">
 <h2>04 — DAILY INTELLIGENCE BRIEFING</h2>
 <button onclick="askFFEDOGE('Create my daily intelligence briefing with priorities, opportunities, challenges and three actions for today.')">Generate Daily Briefing</button>
 <button onclick="askFFEDOGE('Review my 3.5 hour workday and recommend how to use my time effectively.')">Review My Workday</button>
 </div>
+
 <div class="card">
 <h2>05 — RESEARCH CENTER</h2>
 <textarea id="researchTopic" placeholder="Enter a topic, business idea or opportunity to investigate..."></textarea>
 <button onclick="askFFEDOGE('Help me research this topic: '+document.getElementById('researchTopic').value)">Investigate Topic</button>
 </div>
+
 <div class="card">
 <h2>06 — INDEPENDENT ADVISOR</h2>
 <p>FFEDOGE should question assumptions and recommend better strategies.</p>
@@ -137,22 +210,37 @@ main{padding:12px}
 </div>
 </section>
 
+<!-- IDEA CAPTURE -->
+
 <section id="capture" class="panel">
 <button class="secondary back" onclick="showSection('home')">← Command Center</button>
+
 <h2>IDEA CAPTURE & EXECUTION</h2>
 <p>Photograph handwritten notes, extract the words, and turn them into a practical action plan.</p>
 
 <div class="card">
 <h3>01 — CAPTURE A NOTE</h3>
-<p class="muted">Take a picture of one page or choose an existing photo. Image cropping and OCR happen on your device.</p>
+<p class="muted">Take a new picture or choose an existing photo from your Gallery.</p>
 
-<input id="notePhoto" type="file" accept="image/*" capture="environment">
+<!-- Separate Gallery and Camera inputs -->
+<input id="notePhoto" type="file" accept="image/*" hidden>
+<input id="cameraPhoto" type="file" accept="image/*" capture="environment" hidden>
 
-<div id="cropWrap" class="crop-wrap" hidden>
-<img id="notePreview" alt="Your note preview">
+<div class="photo-buttons">
+<button onclick="document.getElementById('notePhoto').click()">
+🖼️ Choose From Gallery
+</button>
+
+<button class="secondary" onclick="document.getElementById('cameraPhoto').click()">
+📸 Take a Picture
+</button>
 </div>
 
-<div id="cropTools" class="crop-tools" hidden>
+<div id="cropWrap" class="crop-wrap" hidden>
+<img id="notePreview" alt="Selected note preview">
+</div>
+
+<div class="crop-tools" id="cropTools" hidden>
 <button class="secondary" onclick="rotateNotePhoto(-90)">↶ Rotate</button>
 <button class="secondary" onclick="rotateNotePhoto(90)">Rotate ↷</button>
 <button class="secondary" onclick="zoomNotePhoto(0.1)">＋ Zoom</button>
@@ -161,20 +249,27 @@ main{padding:12px}
 <button onclick="applyNoteCrop()" id="applyCropButton">Apply Crop</button>
 </div>
 
+<button class="secondary" id="changePhotoButton" onclick="document.getElementById('notePhoto').click()" hidden>
+Change Photo
+</button>
+
 <div class="crop-hint">
-<strong>How to edit:</strong> Move the picture, drag the crop corners, rotate or zoom. Press Apply Crop when satisfied.
+<strong>How to edit:</strong> Move the picture, adjust the crop corners, rotate or zoom. Press Apply Crop when finished.
 </div>
 
 <p id="ocrStatus" class="status">Waiting for a photo.</p>
-<button onclick="readNotePhoto()" id="readPhotoButton">Read My Note</button>
+<button onclick="readNotePhoto()" id="readPhotoButton" disabled>Read My Note</button>
 </div>
 
 <div class="card">
 <h3>02 — REVIEW THE EXTRACTED WORDS</h3>
-<p class="muted">Check and correct the text before organizing it. Handwriting recognition is not guaranteed to be accurate.</p>
+<p class="muted">Check and correct the text before organizing it.</p>
+
 <textarea id="capturedText" placeholder="Text from your photo will appear here. You can also type or dictate a note..."></textarea>
+
 <button onclick="organizeIdea()">Turn This Into an Action Plan</button>
 <button class="secondary" onclick="saveRawIdea()">Save Note Only</button>
+
 <div id="ideaResult" class="summary" hidden></div>
 </div>
 
@@ -184,58 +279,84 @@ main{padding:12px}
 </div>
 </section>
 
+<!-- DAILY SCHEDULE -->
+
 <section id="schedule" class="panel">
 <button class="secondary back" onclick="showSection('home')">← Dashboard</button>
 <h2>DAILY WORK SCHEDULE</h2>
 <p>Build your future with 3.5 focused hours of work.</p>
-<div class="summary"><strong>Completed time: <span id="completedTime">0</span> / 210 minutes</strong></div>
+
+<div class="summary">
+<strong>Completed time: <span id="completedTime">0</span> / 210 minutes</strong>
+</div>
+
 <div id="scheduleList"></div>
 <button class="secondary" onclick="resetSchedule()">Reset Today's Checklist</button>
 </section>
+
+<!-- BUSINESS OPERATIONS -->
 
 <section id="business" class="panel">
 <button class="secondary back" onclick="showSection('home')">← Dashboard</button>
 <h2>BUSINESS OPERATIONS</h2>
 <p>Build income. Create opportunities. Track progress.</p>
+
 <div class="card">
 <h3>01 — Opportunity Tracker</h3>
 <input id="oppName" placeholder="Enter income opportunity">
-<select id="oppStatus"><option>Researching</option><option>In Progress</option><option>Completed</option></select>
+<select id="oppStatus">
+<option>Researching</option>
+<option>In Progress</option>
+<option>Completed</option>
+</select>
 <button onclick="addOpportunity()">+ Add Opportunity</button>
 <div id="opportunityList"></div>
 </div>
+
 <div class="card">
 <h3>02 — Business Task List</h3>
 <input id="businessTaskInput" placeholder="What needs to get done?">
 <button onclick="addBusinessTask()">+ Add Task</button>
 <div id="businessTaskList"></div>
 </div>
+
 <div class="card">
 <h3>03 — Income Tracker</h3>
 <input id="incomeDescription" placeholder="Transaction description">
 <input id="incomeAmount" type="number" min="0" step="0.01" placeholder="Amount in dollars">
-<select id="incomeType"><option value="earning">Money Earned</option><option value="expense">Business Expense</option></select>
+<select id="incomeType">
+<option value="earning">Money Earned</option>
+<option value="expense">Business Expense</option>
+</select>
+
 <button onclick="addIncomeEntry()">+ Record Transaction</button>
+
 <div class="summary">
 <p>Total Earned: <strong id="totalEarned">$0.00</strong></p>
 <p>Total Expenses: <strong id="totalExpenses">$0.00</strong></p>
 <p>Net Profit: <strong id="netProfit">$0.00</strong></p>
 </div>
+
 <div id="incomeList"></div>
 </div>
+
 <div class="card">
 <h3>04 — Business Ideas & Notes</h3>
 <textarea id="businessNotes" placeholder="Write business ideas, plans, contacts and research..."></textarea>
 </div>
 </section>
 
+<!-- CREATIVE STUDIO -->
+
 <section id="creative" class="panel">
 <button class="secondary back" onclick="showSection('home')">← Dashboard</button>
 <h2>CREATIVE STUDIO</h2>
 <p>Create original content, stories, videos and social media posts.</p>
+
 <div class="card">
 <h3>01 — Content Project</h3>
 <input id="creativeTitle" placeholder="Project title">
+
 <select id="creativeType">
 <option>Motivational Video</option>
 <option>Facebook Post</option>
@@ -243,14 +364,17 @@ main{padding:12px}
 <option>Original Story</option>
 <option>Brand Content</option>
 </select>
+
 <textarea id="creativeNotes" placeholder="Write your script, idea, narration or content plan..."></textarea>
 <button onclick="saveCreative()">Save Project</button>
 <div id="creativeList"></div>
 </div>
+
 <div class="card">
 <h3>02 — Creative Ideas</h3>
 <textarea id="creativeIdeas" placeholder="Capture new ideas for FFEDOGE content..."></textarea>
 </div>
+
 <div class="card">
 <h3>03 — Content Strategy</h3>
 <button onclick="askFFEDOGE('Create three original motivational video ideas for my Facebook and TikTok audience.')">Generate Video Ideas</button>
@@ -259,26 +383,33 @@ main{padding:12px}
 </div>
 </section>
 
+<!-- MISSION CONTROL -->
+
 <section id="mission" class="panel">
 <button class="secondary back" onclick="showSection('home')">← Dashboard</button>
 <h2>MISSION CONTROL</h2>
+
 <div class="card">
 <h3>THE MISSION</h3>
 <p>To humbly bring consciousness to the masses of the Black community while living it in my relationship with family, friends, associates, and the self. Bringing the world back into balance.</p>
 </div>
+
 <div class="card">
 <h3>CORE PRINCIPLES</h3>
 <p>LIVE. ELEVATE. INSPIRE.</p>
 <p>Truth crushed to the earth shall rise again.</p>
 </div>
+
 <div class="card">
 <h3>01 — GOALS & PROGRESS</h3>
 <textarea id="missionGoals" placeholder="Write your goals and the steps needed to accomplish them..."></textarea>
 </div>
+
 <div class="card">
 <h3>02 — DAILY REFLECTION</h3>
 <textarea id="reflection" placeholder="What did I learn? What did I accomplish? What can I improve?"></textarea>
 </div>
+
 <div class="card">
 <h3>03 — MISSION ADVISOR</h3>
 <button onclick="askFFEDOGE('Review my mission statement and help me turn it into practical daily actions.')">Review My Mission</button>
@@ -293,11 +424,13 @@ main{padding:12px}
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
 <script>
+
 /* NAVIGATION AND STORAGE */
 
 function showSection(id){
  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
  const target=document.getElementById(id);
+
  if(target){
   target.classList.add("active");
   window.scrollTo(0,0);
@@ -339,6 +472,7 @@ connectSavedText("reflection","daily_reflection");
 const API_URL="https://ffedoge.onrender.com/chat";
 
 async function sendMessage(){
+
  const field=document.getElementById("question");
  const box=document.getElementById("chatBox");
  const button=document.getElementById("sendButton");
@@ -356,6 +490,7 @@ async function sendMessage(){
  const loading=addChatMessage("FFEDOGE","Thinking...","ai-message");
 
  try{
+
   const response=await fetch(API_URL,{
    method:"POST",
    headers:{"Content-Type":"application/json"},
@@ -371,12 +506,16 @@ async function sendMessage(){
   status.textContent="FFEDOGE response received.";
 
  }catch(error){
+
   loading.textContent="FFEDOGE ERROR: "+error.message;
   status.textContent="Connection problem. Saved notes remain on this device.";
+
  }finally{
+
   button.disabled=false;
   button.textContent="Send Message";
   box.scrollTop=box.scrollHeight;
+
  }
 }
 
@@ -401,6 +540,7 @@ function addChatMessage(name,message,cls){
 let recognition=null;
 
 function startVoice(){
+
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  const status=document.getElementById("voiceStatus");
 
@@ -444,12 +584,15 @@ const workTasks=[
 ];
 
 function renderSchedule(){
+
  const list=document.getElementById("scheduleList");
  const checked=getData("schedule_checked",[]);
  list.replaceChildren();
+
  let total=0;
 
  workTasks.forEach((task,i)=>{
+
   const label=document.createElement("label");
   label.className="entry";
   label.style.display="block";
@@ -472,6 +615,7 @@ function renderSchedule(){
 
   label.append(cb,document.createTextNode(task.name+" — "+task.minutes+" minutes"));
   list.appendChild(label);
+
  });
 
  document.getElementById("completedTime").textContent=total;
@@ -487,28 +631,34 @@ function resetSchedule(){
 /* BUSINESS OPERATIONS */
 
 function addOpportunity(){
+
  const f=document.getElementById("oppName");
  const name=f.value.trim();
+
  if(!name)return alert("Enter an opportunity first.");
 
  const a=getData("opportunities",[]);
  a.push({name,status:document.getElementById("oppStatus").value});
+
  saveData("opportunities",a);
  f.value="";
  renderOpportunities();
 }
 
 function renderOpportunities(){
+
  const list=document.getElementById("opportunityList");
  list.replaceChildren();
 
  getData("opportunities",[]).forEach((item,i)=>{
+
   const e=document.createElement("div");
   e.className="entry";
   e.append(document.createTextNode(item.name+" — "+item.status+" "));
 
   const b=document.createElement("button");
   b.textContent="Delete";
+
   b.onclick=()=>{
    const a=getData("opportunities",[]);
    a.splice(i,1);
@@ -518,26 +668,32 @@ function renderOpportunities(){
 
   e.append(b);
   list.append(e);
+
  });
 }
 
 function addBusinessTask(){
+
  const f=document.getElementById("businessTaskInput");
  const task=f.value.trim();
+
  if(!task)return alert("Enter a task first.");
 
  const a=getData("business_tasks",[]);
  a.push({task,done:false});
+
  saveData("business_tasks",a);
  f.value="";
  renderBusinessTasks();
 }
 
 function renderBusinessTasks(){
+
  const list=document.getElementById("businessTaskList");
  list.replaceChildren();
 
  getData("business_tasks",[]).forEach((item,i)=>{
+
   const e=document.createElement("div");
   e.className="entry";
 
@@ -559,6 +715,7 @@ function renderBusinessTasks(){
 
   const del=document.createElement("button");
   del.textContent="Delete";
+
   del.onclick=()=>{
    const a=getData("business_tasks",[]);
    a.splice(i,1);
@@ -568,10 +725,12 @@ function renderBusinessTasks(){
 
   e.append(cb,label,del);
   list.append(e);
+
  });
 }
 
 function addIncomeEntry(){
+
  const description=document.getElementById("incomeDescription").value.trim();
  const amount=Number(document.getElementById("incomeAmount").value);
  const type=document.getElementById("incomeType").value;
@@ -581,14 +740,17 @@ function addIncomeEntry(){
 
  const a=getData("income_entries",[]);
  a.push({description,amount,type});
+
  saveData("income_entries",a);
 
  document.getElementById("incomeDescription").value="";
  document.getElementById("incomeAmount").value="";
+
  renderIncome();
 }
 
 function renderIncome(){
+
  const list=document.getElementById("incomeList");
  list.replaceChildren();
 
@@ -596,11 +758,13 @@ function renderIncome(){
  let earned=0,expenses=0;
 
  a.forEach((item,i)=>{
+
   if(item.type==="earning")earned+=item.amount;
   else expenses+=item.amount;
 
   const e=document.createElement("div");
   e.className="entry";
+
   e.append(document.createTextNode(
    (item.type==="earning"?"Earned: ":"Expense: ")+
    item.description+" — $"+item.amount.toFixed(2)+" "
@@ -608,6 +772,7 @@ function renderIncome(){
 
   const b=document.createElement("button");
   b.textContent="Delete";
+
   b.onclick=()=>{
    const x=getData("income_entries",[]);
    x.splice(i,1);
@@ -617,6 +782,7 @@ function renderIncome(){
 
   e.append(b);
   list.append(e);
+
  });
 
  document.getElementById("totalEarned").textContent="$"+earned.toFixed(2);
@@ -627,6 +793,7 @@ function renderIncome(){
 /* CREATIVE STUDIO */
 
 function saveCreative(){
+
  const title=document.getElementById("creativeTitle").value.trim();
  const notes=document.getElementById("creativeNotes").value.trim();
  const type=document.getElementById("creativeType").value;
@@ -635,18 +802,22 @@ function saveCreative(){
 
  const a=getData("creative_projects",[]);
  a.push({title,notes,type});
+
  saveData("creative_projects",a);
 
  document.getElementById("creativeTitle").value="";
  document.getElementById("creativeNotes").value="";
+
  renderCreative();
 }
 
 function renderCreative(){
+
  const list=document.getElementById("creativeList");
  list.replaceChildren();
 
  getData("creative_projects",[]).forEach((p,i)=>{
+
   const e=document.createElement("div");
   e.className="entry";
 
@@ -658,6 +829,7 @@ function renderCreative(){
 
   const b=document.createElement("button");
   b.textContent="Delete";
+
   b.onclick=()=>{
    const a=getData("creative_projects",[]);
    a.splice(i,1);
@@ -667,12 +839,11 @@ function renderCreative(){
 
   e.append(t,n,b);
   list.append(e);
+
  });
 }
 
-/* ===================================
-   IMPROVED PHOTO CAPTURE AND CROPPING
-   =================================== */
+/* PHOTO CAPTURE AND CROPPING */
 
 let selectedPhoto=null;
 let originalPhoto=null;
@@ -680,13 +851,16 @@ let noteCropper=null;
 let photoURL=null;
 
 const photoInput=document.getElementById("notePhoto");
+const cameraInput=document.getElementById("cameraPhoto");
 
 photoInput.addEventListener("change",previewNotePhoto);
+cameraInput.addEventListener("change",previewNotePhoto);
 
 function previewNotePhoto(event){
+
  const file=event.target.files&&event.target.files[0];
- const img=document.getElementById("notePreview");
  const status=document.getElementById("ocrStatus");
+ const img=document.getElementById("notePreview");
 
  if(!file)return;
 
@@ -700,13 +874,17 @@ function previewNotePhoto(event){
   noteCropper=null;
  }
 
- if(photoURL)URL.revokeObjectURL(photoURL);
+ if(photoURL){
+  URL.revokeObjectURL(photoURL);
+  photoURL=null;
+ }
 
  selectedPhoto=file;
  originalPhoto=file;
 
  document.getElementById("cropWrap").hidden=false;
  document.getElementById("cropTools").hidden=false;
+ document.getElementById("changePhotoButton").hidden=false;
 
  document.getElementById("applyCropButton").disabled=false;
  document.getElementById("readPhotoButton").disabled=false;
@@ -714,12 +892,14 @@ function previewNotePhoto(event){
  photoURL=URL.createObjectURL(file);
 
  img.onload=()=>{
+
   if(typeof Cropper==="undefined"){
-   status.textContent="Crop library unavailable. Check your internet connection. The original image can still be read.";
+   status.textContent="Photo loaded. Crop editor unavailable. You can still read your note.";
    return;
   }
 
   try{
+
    noteCropper=new Cropper(img,{
     viewMode:1,
     dragMode:"move",
@@ -729,58 +909,73 @@ function previewNotePhoto(event){
     rotatable:true,
     zoomable:true,
     movable:true,
-    scalable:false,
     guides:true,
     center:true,
-    highlight:true,
     cropBoxMovable:true,
     cropBoxResizable:true,
     toggleDragModeOnDblclick:false,
+
     ready(){
-     status.textContent="Photo ready. Use the editing buttons below your picture.";
+     status.textContent="Photo ready. Use the editing tools below.";
     }
    });
+
   }catch(error){
-   status.textContent="Could not start the crop editor. You can still read the original photo.";
+   status.textContent="Photo loaded. Crop editor could not start.";
   }
  };
 
  img.src=photoURL;
- status.textContent="Loading photo editor...";
+ status.textContent="Loading your picture...";
+
+ // Allow selecting the same image again.
+ photoInput.value="";
+ cameraInput.value="";
 }
 
 function rotateNotePhoto(degrees){
- if(noteCropper)noteCropper.rotate(degrees);
- else alert("The crop editor has not loaded. Check your internet connection.");
+
+ if(noteCropper){
+  noteCropper.rotate(degrees);
+ }else{
+  alert("The crop editor is not available.");
+ }
 }
 
 function zoomNotePhoto(amount){
- if(noteCropper)noteCropper.zoom(amount);
- else alert("The crop editor has not loaded. Check your internet connection.");
+
+ if(noteCropper){
+  noteCropper.zoom(amount);
+ }else{
+  alert("The crop editor is not available.");
+ }
 }
 
 function resetNoteCrop(){
+
  if(noteCropper){
   noteCropper.reset();
   selectedPhoto=originalPhoto;
   document.getElementById("ocrStatus").textContent="Crop reset.";
  }else{
-  document.getElementById("ocrStatus").textContent="Original photo selected. Crop editor unavailable.";
+  document.getElementById("ocrStatus").textContent="Original photo selected.";
  }
 }
 
 function applyNoteCrop(){
+
  const status=document.getElementById("ocrStatus");
  const button=document.getElementById("applyCropButton");
 
  if(!noteCropper){
-  status.textContent="Crop editor unavailable. The original photo is still available.";
+  status.textContent="Crop editor unavailable. The original photo remains available.";
   return;
  }
 
  button.disabled=true;
 
  try{
+
   const canvas=noteCropper.getCroppedCanvas({
    maxWidth:2400,
    maxHeight:3200,
@@ -788,9 +983,10 @@ function applyNoteCrop(){
    imageSmoothingQuality:"high"
   });
 
-  if(!canvas)throw new Error("Could not create cropped image");
+  if(!canvas)throw new Error("Could not create cropped image.");
 
   canvas.toBlob(blob=>{
+
    if(!blob){
     status.textContent="Could not apply crop. Try again.";
     button.disabled=false;
@@ -805,36 +1001,51 @@ function applyNoteCrop(){
    if(photoURL)URL.revokeObjectURL(photoURL);
 
    photoURL=URL.createObjectURL(blob);
-   document.getElementById("notePreview").src=photoURL;
 
+   document.getElementById("notePreview").src=photoURL;
    document.getElementById("cropTools").hidden=true;
 
    status.textContent="Crop applied successfully. Ready to read your note.";
+
    button.disabled=false;
 
   },"image/jpeg",0.92);
 
  }catch(error){
-  status.textContent="Crop failed. Reset the crop and try again.";
+
+  status.textContent="Crop failed. Please try again.";
   button.disabled=false;
+
  }
 }
 
 /* IMAGE ENHANCEMENT FOR OCR */
 
 async function enhancePhotoForOCR(file){
+
  let image;
 
  if(typeof createImageBitmap==="function"){
+
   image=await createImageBitmap(file);
+
  }else{
+
   image=await new Promise((resolve,reject)=>{
+
    const img=new Image();
    const url=URL.createObjectURL(file);
-   img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};
+
+   img.onload=()=>{
+    URL.revokeObjectURL(url);
+    resolve(img);
+   };
+
    img.onerror=reject;
    img.src=url;
+
   });
+
  }
 
  const width=image.width||image.naturalWidth;
@@ -857,6 +1068,7 @@ async function enhancePhotoForOCR(file){
  const data=pixels.data;
 
  for(let i=0;i<data.length;i+=4){
+
   let gray=0.299*data[i]+0.587*data[i+1]+0.114*data[i+2];
 
   gray=(gray-128)*1.25+128;
@@ -877,6 +1089,7 @@ async function enhancePhotoForOCR(file){
 /* LOCAL OCR */
 
 async function readNotePhoto(){
+
  if(!selectedPhoto){
   alert("Take or choose a photo first.");
   return;
@@ -894,6 +1107,7 @@ async function readNotePhoto(){
  button.disabled=true;
 
  try{
+
   status.textContent="Enhancing the photograph...";
 
   const enhanced=await enhancePhotoForOCR(selectedPhoto);
@@ -915,22 +1129,31 @@ async function readNotePhoto(){
   const extracted=result.data.text.trim();
 
   if(!extracted){
+
    status.textContent="No readable text found. Try a clearer photo with better lighting.";
+
   }else{
+
    field.value=(field.value+"\n\n"+extracted).trim();
    status.textContent="Text extracted. Review and correct every word before creating a plan.";
+
   }
 
  }catch(error){
-  status.textContent="Could not read this photo. Try brighter lighting, a flatter page and a closer picture.";
+
+  status.textContent="Could not read this photo. Try brighter lighting and a closer picture.";
+
  }finally{
+
   button.disabled=false;
+
  }
 }
 
 /* IDEA CAPTURE AND EXECUTION */
 
 function saveRawIdea(){
+
  const text=document.getElementById("capturedText").value.trim();
 
  if(!text)return alert("Add or extract a note first.");
@@ -945,25 +1168,32 @@ function saveRawIdea(){
  });
 
  if(saveData("captured_ideas",a)){
+
   document.getElementById("capturedText").value="";
   document.getElementById("ideaResult").hidden=true;
+
   renderIdeas();
+
   alert("Your note has been saved on this device.");
+
  }
 }
 
 function makeLocalPlan(text){
+
  const clean=text.split(/\n+/).map(s=>s.trim()).filter(Boolean);
  const actions=[];
  const seen=new Set();
 
  clean.forEach(line=>{
+
   let s=line.replace(/^[-*•\d.)\s]+/,"").trim();
 
   if(s.length>3&&!seen.has(s.toLowerCase())){
    seen.add(s.toLowerCase());
    actions.push(s);
   }
+
  });
 
  if(!actions.length)actions.push("Review the note and identify the main goal.");
@@ -972,6 +1202,7 @@ function makeLocalPlan(text){
 }
 
 function organizeIdea(){
+
  const text=document.getElementById("capturedText").value.trim();
 
  if(!text)return alert("Take a photo or enter a note first.");
@@ -1005,12 +1236,14 @@ function organizeIdea(){
 }
 
 function renderIdeas(){
+
  const list=document.getElementById("ideaList");
  if(!list)return;
 
  list.replaceChildren();
 
  getData("captured_ideas",[]).forEach((item,i)=>{
+
   const e=document.createElement("div");
   e.className="entry";
 
@@ -1023,21 +1256,27 @@ function renderIdeas(){
   e.append(title,body);
 
   if(item.plan){
+
    const p=document.createElement("pre");
    p.style.whiteSpace="pre-wrap";
    p.style.fontFamily="Arial,sans-serif";
    p.textContent=item.plan;
+
    e.append(p);
+
   }
 
   const send=document.createElement("button");
   send.textContent="Send to FFEDOGE AI";
 
   send.onclick=()=>{
+
    showSection("intelligence");
+
    document.getElementById("question").value=
     "Turn this note into a detailed, prioritized, realistic action plan. Identify assumptions, risks, costs, and the first three actions:\n\n"+
     item.text;
+
   };
 
   const del=document.createElement("button");
@@ -1045,15 +1284,19 @@ function renderIdeas(){
   del.textContent="Delete";
 
   del.onclick=()=>{
+
    const a=getData("captured_ideas",[]);
    a.splice(i,1);
+
    saveData("captured_ideas",a);
    renderIdeas();
+
   };
 
   e.append(send,del);
   list.append(e);
- }
+
+ });
 }
 
 /* INITIALIZE DASHBOARD */
