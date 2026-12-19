@@ -212,22 +212,72 @@ footer {
 </section>
 
 <!-- INTELLIGENCE CENTER -->
-<section id="intelligence" class="panel">
-  <button class="secondary back" onclick="showSection('home')">← Dashboard</button>
-  <h2>INTELLIGENCE CENTER</h2>
-  <p>Your loyal assistant and independent-minded advisor.</p>
+<section id="intelligence" class="page">
+  <button class="back" onclick="openPage('dashboard')">
+    ← Back to Command Center
+  </button>
 
-  <div id="chatBox" class="chat-box">
-    <div class="chat-message ai-message">
-      FFEDOGE ONLINE. What are we working on today?
-    </div>
+  <h1>INTELLIGENCE CENTER</h1>
+  <p>FFEDOGE Strategic Intelligence System</p>
+
+  <div class="panel">
+    <h2>🧠 FFEDOGE ONLINE</h2>
+    <h3>What are we working on today?</h3>
+    <p>Your independent-minded AI strategic advisor.</p>
   </div>
 
-  <textarea id="question" placeholder="Ask FFEDOGE anything..."></textarea>
-  <button onclick="sendMessage()">SEND MESSAGE</button>
-  <button class="secondary" onclick="startVoice()">🎙 SPEAK</button>
-  <p id="voiceStatus" class="muted">Voice-to-text ready when supported by your browser.</p>
-  <p class="muted">AI responses require available API service credits. Your other dashboard tools work without them.</p>
+  <div class="panel">
+    <h3>Ask FFEDOGE Anything</h3>
+
+    <div id="messages" class="messages">
+      <div class="message">
+        FFEDOGE: I'm ready. What's our next move?
+      </div>
+    </div>
+
+    <textarea
+      id="question"
+      placeholder="Tell FFEDOGE what's on your mind..."
+      rows="4"
+    ></textarea>
+
+    <div class="chatrow">
+      <button
+        id="sendButton"
+        class="action"
+        onclick="sendMessage()">
+        Send Message
+      </button>
+
+      <button
+        class="action"
+        onclick="voiceInput()">
+        🎤 Speak
+      </button>
+    </div>
+
+    <p id="voiceStatus">Voice input ready.</p>
+  </div>
+
+  <div class="panel">
+    <h3>STRATEGIC OPERATIONS</h3>
+
+    <button class="action" onclick="document.getElementById('question').value='Analyze income opportunities I can pursue with zero dollars.'">
+      Income Opportunities
+    </button>
+
+    <button class="action" onclick="document.getElementById('question').value='Help me organize my 3.5 hour workday.'">
+      Daily Strategy
+    </button>
+
+    <button class="action" onclick="document.getElementById('question').value='Analyze my business ideas and recommend the strongest opportunity.'">
+      Business Analysis
+    </button>
+
+    <button class="action" onclick="document.getElementById('question').value='Challenge my thinking and identify what I might be overlooking.'">
+      Challenge My Thinking
+    </button>
+  </div>
 </section>
 
 <!-- DAILY WORK SCHEDULE -->
