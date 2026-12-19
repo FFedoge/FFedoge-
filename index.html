@@ -1,1283 +1,173 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FFEDOGE Command Center</title>
-
 <style>
-:root {
-  --black:#080808;
-  --panel:#171717;
-  --silver:#c0c0c0;
-  --white:#f5f5f5;
-  --border:#555;
-}
-* { box-sizing:border-box; }
-
-body {
-  margin:0;
-  background:var(--black);
-  color:var(--white);
-  font-family:Arial,sans-serif;
-}
-
-header {
-  padding:25px 15px;
-  text-align:center;
-  border-bottom:1px solid var(--silver);
-  background:#101010;
-}
-
-.logo {
-  color:var(--silver);
-  font-size:32px;
-  font-weight:bold;
-  letter-spacing:5px;
-}
-
-.ankh {
-  font-size:30px;
-  color:var(--silver);
-}
-
-.tagline {
-  color:#aaa;
-  font-size:12px;
-  letter-spacing:2px;
-  margin-top:8px;
-}
-
-main {
-  max-width:950px;
-  margin:auto;
-  padding:18px;
-}
-
-h2,h3 { color:var(--silver); }
-h2 { letter-spacing:2px; }
-p { line-height:1.5; }
-
-button {
-  background:var(--silver);
-  color:#080808;
-  border:0;
-  padding:12px 15px;
-  border-radius:7px;
-  font-weight:bold;
-  cursor:pointer;
-  margin:5px 3px;
-}
-
-button.secondary {
-  background:#292929;
-  color:white;
-  border:1px solid #777;
-}
-
-button:disabled {
-  opacity:.5;
-  cursor:not-allowed;
-}
-
-input,textarea,select {
-  width:100%;
-  padding:12px;
-  margin:7px 0;
-  border:1px solid #666;
-  border-radius:7px;
-  background:#080808;
-  color:white;
-  font-size:15px;
-}
-
-textarea {
-  min-height:110px;
-  resize:vertical;
-}
-
-.home-grid {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:12px;
-  margin-top:20px;
-}
-
-.dept-card {
-  min-height:135px;
-  padding:18px 12px;
-  text-align:center;
-  border:1px solid #888;
-  border-radius:12px;
-  background:linear-gradient(145deg,#202020,#0b0b0b);
-  color:white;
-  cursor:pointer;
-}
-
-.dept-card:active {
-  border-color:white;
-  transform:scale(.98);
-}
-
-.symbol {
-  font-size:30px;
-  color:var(--silver);
-  display:block;
-  margin-bottom:12px;
-}
-
-.dept-card strong {
-  display:block;
-  font-size:14px;
-  letter-spacing:1px;
-}
-
-.dept-card small {
-  color:#aaa;
-  display:block;
-  margin-top:8px;
-}
-
-.wide { grid-column:span 2; }
-
-.panel {
-  display:none;
-  background:#101010;
-  border:1px solid #555;
-  border-radius:12px;
-  padding:18px;
-  margin-top:18px;
-}
-
-.panel.active { display:block; }
-
-.card {
-  background:var(--panel);
-  border:1px solid #555;
-  border-radius:10px;
-  padding:15px;
-  margin:14px 0;
-}
-
-.entry {
-  border-bottom:1px solid #444;
-  padding:12px 3px;
-  overflow-wrap:anywhere;
-}
-
-.entry button { padding:7px 10px; }
-
-.chat-box {
-  background:#050505;
-  border:1px solid #555;
-  border-radius:10px;
-  padding:12px;
-  min-height:170px;
-  max-height:350px;
-  overflow-y:auto;
-  white-space:pre-wrap;
-}
-
-.chat-message {
-  padding:10px;
-  margin:7px 0;
-  border-radius:7px;
-  line-height:1.5;
-  overflow-wrap:anywhere;
-}
-
-.user-message { background:#292929; }
-
-.ai-message {
-  background:#171717;
-  border:1px solid #555;
-}
-
-.summary {
-  padding:12px;
-  border:1px solid #666;
-  border-radius:8px;
-  margin-top:12px;
-}
-
-.muted {
-  color:#aaa;
-  font-size:13px;
-}
-
-.back { margin-bottom:12px; }
-
-.status {
-  color:#c0c0c0;
-  font-size:13px;
-}
-
-footer {
-  text-align:center;
-  color:#888;
-  font-size:12px;
-  padding:25px 10px;
-  border-top:1px solid #444;
-  margin-top:30px;
-}
-
-@media(max-width:420px) {
-  main { padding:12px; }
-  .dept-card { min-height:125px; }
-  .logo { font-size:27px; }
-}
+:root{--black:#080808;--panel:#171717;--silver:#c0c0c0;--white:#f5f5f5}
+*{box-sizing:border-box}body{margin:0;background:var(--black);color:var(--white);font-family:Arial,sans-serif}
+header{padding:25px 15px;text-align:center;border-bottom:1px solid var(--silver);background:#101010}
+.logo{color:var(--silver);font-size:32px;font-weight:bold;letter-spacing:5px}.ankh{font-size:30px;color:var(--silver)}
+.tagline{color:#aaa;font-size:12px;letter-spacing:2px;margin-top:8px}
+main{max-width:950px;margin:auto;padding:18px}h2,h3{color:var(--silver)}h2{letter-spacing:2px}p{line-height:1.5}
+button{background:var(--silver);color:#080808;border:0;padding:12px 15px;border-radius:7px;font-weight:bold;cursor:pointer;margin:5px 3px}
+button.secondary{background:#292929;color:white;border:1px solid #777}button:disabled{opacity:.5;cursor:not-allowed}
+input,textarea,select{width:100%;padding:12px;margin:7px 0;border:1px solid #666;border-radius:7px;background:#080808;color:white;font-size:15px}
+textarea{min-height:110px;resize:vertical}.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.dept-card{min-height:135px;padding:18px 12px;text-align:center;border:1px solid #888;border-radius:12px;background:linear-gradient(145deg,#202020,#0b0b0b);color:white;cursor:pointer}
+.symbol{font-size:30px;color:var(--silver);display:block;margin-bottom:12px}.dept-card strong{display:block;font-size:14px;letter-spacing:1px}
+.dept-card small{color:#aaa;display:block;margin-top:8px}.wide{grid-column:span 2}
+.panel{display:none;background:#101010;border:1px solid #555;border-radius:12px;padding:18px;margin-top:18px}.panel.active{display:block}
+.card{background:var(--panel);border:1px solid #555;border-radius:10px;padding:15px;margin:14px 0}
+.entry{border-bottom:1px solid #444;padding:12px 3px;overflow-wrap:anywhere}.entry button{padding:7px 10px}
+.chat-box{background:#050505;border:1px solid #555;border-radius:10px;padding:12px;min-height:170px;max-height:350px;overflow-y:auto;white-space:pre-wrap}
+.chat-message{padding:10px;margin:7px 0;border-radius:7px;line-height:1.5;overflow-wrap:anywhere}.user-message{background:#292929}
+.ai-message{background:#171717;border:1px solid #555}.summary{padding:12px;border:1px solid #666;border-radius:8px;margin-top:12px}
+.muted{color:#aaa;font-size:13px}.back{margin-bottom:12px}.status{color:#c0c0c0;font-size:13px}
+.preview{display:block;max-width:100%;max-height:320px;margin:12px auto;border:1px solid #777;border-radius:8px}
+footer{text-align:center;color:#888;font-size:12px;padding:25px 10px;border-top:1px solid #444;margin-top:30px}
+@media(max-width:420px){main{padding:12px}.dept-card{min-height:125px}.logo{font-size:27px}}
 </style>
+<!-- Tesseract.js performs OCR in the browser. It does not use your OpenAI API credits. -->
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
-
 <body>
-
-<header>
-  <div class="ankh">☥</div>
-  <div class="logo">FFEDOGE</div>
-  <div class="tagline">LOYAL ASSISTANT • INDEPENDENT ADVISOR</div>
-  <div class="tagline">THINK • PLAN • BUILD • GROW</div>
-</header>
-
+<header><div class="ankh">☥</div><div class="logo">FFEDOGE</div>
+<div class="tagline">LOYAL ASSISTANT • INDEPENDENT ADVISOR</div>
+<div class="tagline">THINK • PLAN • BUILD • GROW</div></header>
 <main>
-
-<!-- COMMAND CENTER -->
-
 <section id="home" class="panel active">
-
-<h2>COMMAND CENTER</h2>
-<p>Your personal intelligence and business command center.</p>
-
-<div class="card">
-  <h3>FFEDOGE ONLINE</h3>
-  <p>What are we working on today?</p>
-  <p class="muted">Your mission starts with today's actions.</p>
-</div>
-
+<h2>COMMAND CENTER</h2><p>Your personal intelligence and business command center.</p>
+<div class="card"><h3>FFEDOGE ONLINE</h3><p>What are we working on today?</p><p class="muted">Your mission starts with today's actions.</p></div>
 <div class="home-grid">
-
-<div class="dept-card" onclick="showSection('intelligence')">
-<span class="symbol">◈</span>
-<strong>INTELLIGENCE CENTER</strong>
-<small>Think • Research • Ask</small>
-</div>
-
-<div class="dept-card" onclick="showSection('schedule')">
-<span class="symbol">◷</span>
-<strong>DAILY WORK SCHEDULE</strong>
-<small>3.5 Hour Workday</small>
-</div>
-
-<div class="dept-card" onclick="showSection('business')">
-<span class="symbol">◇</span>
-<strong>BUSINESS OPERATIONS</strong>
-<small>Opportunities • Income • Tasks</small>
-</div>
-
-<div class="dept-card" onclick="showSection('creative')">
-<span class="symbol">✧</span>
-<strong>CREATIVE STUDIO</strong>
-<small>Content • Stories • Social Media</small>
-</div>
-
-<div class="dept-card wide" onclick="showSection('mission')">
-<span class="symbol">☥</span>
-<strong>MISSION CONTROL</strong>
-<small>Purpose • Goals • Progress</small>
-</div>
-
-</div>
-</section>
-
-
-<!-- INTELLIGENCE CENTER -->
+<div class="dept-card" onclick="showSection('intelligence')"><span class="symbol">◈</span><strong>INTELLIGENCE CENTER</strong><small>Think • Research • Ask</small></div>
+<div class="dept-card" onclick="showSection('schedule')"><span class="symbol">◷</span><strong>DAILY WORK SCHEDULE</strong><small>3.5 Hour Workday</small></div>
+<div class="dept-card" onclick="showSection('business')"><span class="symbol">◇</span><strong>BUSINESS OPERATIONS</strong><small>Opportunities • Income • Tasks</small></div>
+<div class="dept-card" onclick="showSection('creative')"><span class="symbol">✧</span><strong>CREATIVE STUDIO</strong><small>Content • Stories • Social Media</small></div>
+<div class="dept-card wide" onclick="showSection('mission')"><span class="symbol">☥</span><strong>MISSION CONTROL</strong><small>Purpose • Goals • Progress</small></div>
+</div></section>
 
 <section id="intelligence" class="panel">
-
-<button class="secondary back" onclick="showSection('home')">
-← Command Center
-</button>
-
-<h2>INTELLIGENCE CENTER</h2>
-<p>FFEDOGE Strategic Intelligence System</p>
-
-<div class="card">
-<h2>🧠 FFEDOGE ONLINE</h2>
-<h3>What are we working on today?</h3>
-<p>Your loyal assistant and independent-minded strategic advisor.</p>
-<p class="muted">THINK • ANALYZE • RESEARCH • EXECUTE • GROW</p>
-</div>
-
-<div class="card">
-<h2>01 — ASK FFEDOGE ANYTHING</h2>
-
-<div id="chatBox" class="chat-box">
-<div class="chat-message ai-message">
-FFEDOGE: I'm online. What are we building today?
-</div>
-</div>
-
-<textarea id="question"
-placeholder="Ask FFEDOGE anything. Type or use your voice..."></textarea>
-
-<button onclick="sendMessage()" id="sendButton">
-Send Message
-</button>
-
-<button class="secondary" onclick="startVoice()">
-🎤 Speak to FFEDOGE
-</button>
-
-<p id="voiceStatus" class="muted">Voice input ready.</p>
-<p id="aiStatus" class="status">AI connection ready.</p>
-
-</div>
-
-<div class="card">
-<h2>02 — STRATEGIC INTELLIGENCE</h2>
-
-<button onclick="askFFEDOGE('Analyze my current situation and identify my three highest priorities.')">
-Strategic Analysis
-</button>
-
-<button onclick="askFFEDOGE('Find realistic income opportunities I can pursue with zero dollars.')">
-Income Intelligence
-</button>
-
-<button onclick="askFFEDOGE('Research business opportunities and identify the best starting point.')">
-Business Research
-</button>
-
-<button onclick="askFFEDOGE('Challenge my current thinking. Identify weaknesses and better approaches.')">
-Challenge My Thinking
-</button>
-</div>
-
-<div class="card">
-<h2>03 — DECISION SUPPORT</h2>
-
-<button onclick="askFFEDOGE('Help me evaluate a decision by comparing benefits, risks, costs and outcomes.')">
-Evaluate a Decision
-</button>
-
-<button onclick="askFFEDOGE('Identify the biggest risks in my current plans and suggest solutions.')">
-Risk Assessment
-</button>
-
-<button onclick="askFFEDOGE('Create a practical action plan with clear steps and priorities.')">
-Build an Action Plan
-</button>
-</div>
-
-<div class="card">
-<h2>04 — DAILY INTELLIGENCE BRIEFING</h2>
-
-<button onclick="askFFEDOGE('Create my daily intelligence briefing with priorities, opportunities, challenges and three actions for today.')">
-Generate Daily Briefing
-</button>
-
-<button onclick="askFFEDOGE('Review my 3.5 hour workday and recommend how to use my time effectively.')">
-Review My Workday
-</button>
-</div>
-
-<div class="card">
-<h2>05 — RESEARCH CENTER</h2>
-
-<textarea id="researchTopic"
-placeholder="Enter a topic, business idea or opportunity to investigate..."></textarea>
-
-<button onclick="askFFEDOGE('Help me research this topic: ' + document.getElementById('researchTopic').value)">
-Investigate Topic
-</button>
-</div>
-
-<div class="card">
-<h2>06 — INDEPENDENT ADVISOR</h2>
-
-<p>FFEDOGE should not simply agree with everything. It should identify blind spots, question assumptions and recommend better strategies.</p>
-
-<button onclick="askFFEDOGE('Act as my independent advisor. Review my goals, challenge my assumptions and tell me what I need to hear.')">
-Activate Independent Advisor
-</button>
-</div>
-
+<button class="secondary back" onclick="showSection('home')">← Command Center</button>
+<h2>INTELLIGENCE CENTER</h2><p>FFEDOGE Strategic Intelligence System</p>
+<div class="card"><h2>🧠 FFEDOGE ONLINE</h2><h3>What are we working on today?</h3><p>Your loyal assistant and independent-minded strategic advisor.</p><p class="muted">THINK • ANALYZE • RESEARCH • EXECUTE • GROW</p></div>
+<div class="card"><h2>01 — ASK FFEDOGE ANYTHING</h2>
+<div id="chatBox" class="chat-box"><div class="chat-message ai-message">FFEDOGE: I'm online. What are we building today?</div></div>
+<textarea id="question" placeholder="Ask FFEDOGE anything. Type or use your voice..."></textarea>
+<button onclick="sendMessage()" id="sendButton">Send Message</button><button class="secondary" onclick="startVoice()">🎤 Speak to FFEDOGE</button>
+<p id="voiceStatus" class="muted">Voice input ready.</p><p id="aiStatus" class="status">AI connection ready.</p></div>
+<div class="card"><h2>02 — STRATEGIC INTELLIGENCE</h2>
+<button onclick="askFFEDOGE('Analyze my current situation and identify my three highest priorities.')">Strategic Analysis</button>
+<button onclick="askFFEDOGE('Find realistic income opportunities I can pursue with zero dollars.')">Income Intelligence</button>
+<button onclick="askFFEDOGE('Research business opportunities and identify the best starting point.')">Business Research</button>
+<button onclick="askFFEDOGE('Challenge my current thinking. Identify weaknesses and better approaches.')">Challenge My Thinking</button></div>
+<div class="card"><h2>03 — DECISION SUPPORT</h2>
+<button onclick="askFFEDOGE('Help me evaluate a decision by comparing benefits, risks, costs and outcomes.')">Evaluate a Decision</button>
+<button onclick="askFFEDOGE('Identify the biggest risks in my current plans and suggest solutions.')">Risk Assessment</button>
+<button onclick="askFFEDOGE('Create a practical action plan with clear steps and priorities.')">Build an Action Plan</button></div>
+<div class="card"><h2>04 — DAILY INTELLIGENCE BRIEFING</h2>
+<button onclick="askFFEDOGE('Create my daily intelligence briefing with priorities, opportunities, challenges and three actions for today.')">Generate Daily Briefing</button>
+<button onclick="askFFEDOGE('Review my 3.5 hour workday and recommend how to use my time effectively.')">Review My Workday</button></div>
+<div class="card"><h2>05 — RESEARCH CENTER</h2><textarea id="researchTopic" placeholder="Enter a topic, business idea or opportunity to investigate..."></textarea>
+<button onclick="askFFEDOGE('Help me research this topic: '+document.getElementById('researchTopic').value)">Investigate Topic</button></div>
+<div class="card"><h2>06 — INDEPENDENT ADVISOR</h2><p>FFEDOGE should question assumptions and recommend better strategies.</p>
+<button onclick="askFFEDOGE('Act as my independent advisor. Review my goals, challenge my assumptions and tell me what I need to hear.')">Activate Independent Advisor</button></div>
 </section>
 
-
-<!-- DAILY WORK SCHEDULE -->
+<!-- NEW PHOTO / IDEA CAPTURE CENTER -->
+<section id="capture" class="panel">
+<button class="secondary back" onclick="showSection('home')">← Command Center</button>
+<h2>IDEA CAPTURE & EXECUTION</h2>
+<p>Photograph handwritten notes, extract the words, and turn them into a practical action plan.</p>
+<div class="card">
+<h3>01 — CAPTURE A NOTE</h3>
+<p class="muted">Take a clear photo of one page at a time, or choose an existing picture. Your image is processed in this browser; it is not sent to the FFEDOGE AI server.</p>
+<input id="notePhoto" type="file" accept="image/*" capture="environment" onchange="previewNotePhoto(event)">
+<img id="notePreview" class="preview" alt="Your note preview" hidden>
+<button onclick="readNotePhoto()" id="readPhotoButton">Read My Note</button>
+<p id="ocrStatus" class="status">Waiting for a photo.</p>
+</div>
+<div class="card">
+<h3>02 — REVIEW THE EXTRACTED WORDS</h3>
+<p class="muted">Check and correct the text before organizing it. Handwriting recognition can make mistakes.</p>
+<textarea id="capturedText" placeholder="Text from your photo will appear here. You can also type or dictate a note..."></textarea>
+<button onclick="organizeIdea()">Turn This Into an Action Plan</button>
+<button class="secondary" onclick="saveRawIdea()">Save Note Only</button>
+<div id="ideaResult" class="summary" hidden></div>
+</div>
+<div class="card">
+<h3>03 — YOUR SAVED IDEAS</h3>
+<div id="ideaList"></div>
+</div>
+</section>
 
 <section id="schedule" class="panel">
-
-<button class="secondary back" onclick="showSection('home')">← Dashboard</button>
-
-<h2>DAILY WORK SCHEDULE</h2>
-<p>Build your future with 3.5 focused hours of work.</p>
-
-<div class="summary">
-<strong>Completed time: <span id="completedTime">0</span> / 210 minutes</strong>
-</div>
-
-<div id="scheduleList"></div>
-
-<button class="secondary" onclick="resetSchedule()">
-Reset Today's Checklist
-</button>
-
-</section>
-
-
-<!-- BUSINESS OPERATIONS -->
+<button class="secondary back" onclick="showSection('home')">← Dashboard</button><h2>DAILY WORK SCHEDULE</h2><p>Build your future with 3.5 focused hours of work.</p>
+<div class="summary"><strong>Completed time: <span id="completedTime">0</span> / 210 minutes</strong></div><div id="scheduleList"></div>
+<button class="secondary" onclick="resetSchedule()">Reset Today's Checklist</button></section>
 
 <section id="business" class="panel">
-
-<button class="secondary back" onclick="showSection('home')">← Dashboard</button>
-
-<h2>BUSINESS OPERATIONS</h2>
-<p>Build income. Create opportunities. Track progress.</p>
-
-<div class="card">
-<h3>01 — Opportunity Tracker</h3>
-
-<input id="oppName" placeholder="Enter income opportunity">
-
-<select id="oppStatus">
-<option>Researching</option>
-<option>In Progress</option>
-<option>Completed</option>
-</select>
-
-<button onclick="addOpportunity()">+ Add Opportunity</button>
-
-<div id="opportunityList"></div>
-</div>
-
-<div class="card">
-<h3>02 — Business Task List</h3>
-
-<input id="businessTaskInput" placeholder="What needs to get done?">
-
-<button onclick="addBusinessTask()">+ Add Task</button>
-
-<div id="businessTaskList"></div>
-</div>
-
-<div class="card">
-<h3>03 — Income Tracker</h3>
-
-<input id="incomeDescription" placeholder="Transaction description">
-
-<input id="incomeAmount" type="number" min="0" step="0.01" placeholder="Amount in dollars">
-
-<select id="incomeType">
-<option value="earning">Money Earned</option>
-<option value="expense">Business Expense</option>
-</select>
-
-<button onclick="addIncomeEntry()">+ Record Transaction</button>
-
-<div class="summary">
-<p>Total Earned: <strong id="totalEarned">$0.00</strong></p>
-<p>Total Expenses: <strong id="totalExpenses">$0.00</strong></p>
-<p>Net Profit: <strong id="netProfit">$0.00</strong></p>
-</div>
-
-<div id="incomeList"></div>
-</div>
-
-<div class="card">
-<h3>04 — Business Ideas & Notes</h3>
-<textarea id="businessNotes" placeholder="Write business ideas, plans, contacts and research..."></textarea>
-</div>
-
+<button class="secondary back" onclick="showSection('home')">← Dashboard</button><h2>BUSINESS OPERATIONS</h2><p>Build income. Create opportunities. Track progress.</p>
+<div class="card"><h3>01 — Opportunity Tracker</h3><input id="oppName" placeholder="Enter income opportunity"><select id="oppStatus"><option>Researching</option><option>In Progress</option><option>Completed</option></select><button onclick="addOpportunity()">+ Add Opportunity</button><div id="opportunityList"></div></div>
+<div class="card"><h3>02 — Business Task List</h3><input id="businessTaskInput" placeholder="What needs to get done?"><button onclick="addBusinessTask()">+ Add Task</button><div id="businessTaskList"></div></div>
+<div class="card"><h3>03 — Income Tracker</h3><input id="incomeDescription" placeholder="Transaction description"><input id="incomeAmount" type="number" min="0" step="0.01" placeholder="Amount in dollars"><select id="incomeType"><option value="earning">Money Earned</option><option value="expense">Business Expense</option></select><button onclick="addIncomeEntry()">+ Record Transaction</button>
+<div class="summary"><p>Total Earned: <strong id="totalEarned">$0.00</strong></p><p>Total Expenses: <strong id="totalExpenses">$0.00</strong></p><p>Net Profit: <strong id="netProfit">$0.00</strong></p></div><div id="incomeList"></div></div>
+<div class="card"><h3>04 — Business Ideas & Notes</h3><textarea id="businessNotes" placeholder="Write business ideas, plans, contacts and research..."></textarea></div>
 </section>
-
-
-<!-- CREATIVE STUDIO -->
 
 <section id="creative" class="panel">
-
-<button class="secondary back" onclick="showSection('home')">← Dashboard</button>
-
-<h2>CREATIVE STUDIO</h2>
-<p>Create original content, stories, videos and social media posts.</p>
-
-<div class="card">
-
-<h3>01 — Content Project</h3>
-
-<input id="creativeTitle" placeholder="Project title">
-
-<select id="creativeType">
-<option>Motivational Video</option>
-<option>Facebook Post</option>
-<option>TikTok Video</option>
-<option>Original Story</option>
-<option>Brand Content</option>
-</select>
-
-<textarea id="creativeNotes" placeholder="Write your script, idea, narration or content plan..."></textarea>
-
-<button onclick="saveCreative()">Save Project</button>
-
-<div id="creativeList"></div>
-
-</div>
-
-<div class="card">
-<h3>02 — Creative Ideas</h3>
-<textarea id="creativeIdeas" placeholder="Capture new ideas for FFEDOGE content..."></textarea>
-</div>
-
-<div class="card">
-<h3>03 — Content Strategy</h3>
-
-<button onclick="askFFEDOGE('Create three original motivational video ideas for my Facebook and TikTok audience.')">
-Generate Video Ideas
-</button>
-
-<button onclick="askFFEDOGE('Write a powerful motivational social media post in my black and silver brand voice.')">
-Create Social Media Post
-</button>
-
-<button onclick="askFFEDOGE('Help me develop an original story with a powerful message.')">
-Develop a Story
-</button>
-
-</div>
-
+<button class="secondary back" onclick="showSection('home')">← Dashboard</button><h2>CREATIVE STUDIO</h2><p>Create original content, stories, videos and social media posts.</p>
+<div class="card"><h3>01 — Content Project</h3><input id="creativeTitle" placeholder="Project title"><select id="creativeType"><option>Motivational Video</option><option>Facebook Post</option><option>TikTok Video</option><option>Original Story</option><option>Brand Content</option></select><textarea id="creativeNotes" placeholder="Write your script, idea, narration or content plan..."></textarea><button onclick="saveCreative()">Save Project</button><div id="creativeList"></div></div>
+<div class="card"><h3>02 — Creative Ideas</h3><textarea id="creativeIdeas" placeholder="Capture new ideas for FFEDOGE content..."></textarea></div>
+<div class="card"><h3>03 — Content Strategy</h3><button onclick="askFFEDOGE('Create three original motivational video ideas for my Facebook and TikTok audience.')">Generate Video Ideas</button><button onclick="askFFEDOGE('Write a powerful motivational social media post in my black and silver brand voice.')">Create Social Media Post</button><button onclick="askFFEDOGE('Help me develop an original story with a powerful message.')">Develop a Story</button></div>
 </section>
-
-
-<!-- MISSION CONTROL -->
 
 <section id="mission" class="panel">
-
-<button class="secondary back" onclick="showSection('home')">← Dashboard</button>
-
-<h2>MISSION CONTROL</h2>
-
-<div class="card">
-<h3>THE MISSION</h3>
-
-<p>
-To humbly bring consciousness to the masses of the Black community
-while living it in my relationship with family, friends, associates,
-and the self. Bringing the world back into balance.
-</p>
-</div>
-
-<div class="card">
-<h3>CORE PRINCIPLES</h3>
-<p>LIVE. ELEVATE. INSPIRE.</p>
-<p>Truth crushed to the earth shall rise again.</p>
-</div>
-
-<div class="card">
-<h3>01 — GOALS & PROGRESS</h3>
-<textarea id="missionGoals" placeholder="Write your goals and the steps needed to accomplish them..."></textarea>
-</div>
-
-<div class="card">
-<h3>02 — DAILY REFLECTION</h3>
-<textarea id="reflection" placeholder="What did I learn? What did I accomplish? What can I improve?"></textarea>
-</div>
-
-<div class="card">
-<h3>03 — MISSION ADVISOR</h3>
-<button onclick="askFFEDOGE('Review my mission statement and help me turn it into practical daily actions.')">
-Review My Mission
-</button>
-</div>
-
+<button class="secondary back" onclick="showSection('home')">← Dashboard</button><h2>MISSION CONTROL</h2>
+<div class="card"><h3>THE MISSION</h3><p>To humbly bring consciousness to the masses of the Black community while living it in my relationship with family, friends, associates, and the self. Bringing the world back into balance.</p></div>
+<div class="card"><h3>CORE PRINCIPLES</h3><p>LIVE. ELEVATE. INSPIRE.</p><p>Truth crushed to the earth shall rise again.</p></div>
+<div class="card"><h3>01 — GOALS & PROGRESS</h3><textarea id="missionGoals" placeholder="Write your goals and the steps needed to accomplish them..."></textarea></div>
+<div class="card"><h3>02 — DAILY REFLECTION</h3><textarea id="reflection" placeholder="What did I learn? What did I accomplish? What can I improve?"></textarea></div>
+<div class="card"><h3>03 — MISSION ADVISOR</h3><button onclick="askFFEDOGE('Review my mission statement and help me turn it into practical daily actions.')">Review My Mission</button></div>
 </section>
-
 </main>
-
-<footer>
-FFEDOGE • THINK • PLAN • BUILD • GROW
-</footer>
-
+<footer>FFEDOGE • THINK • PLAN • BUILD • GROW</footer>
 
 <script>
-
-// ===================================
-// SECTION NAVIGATION
-// ===================================
-
-function showSection(id) {
-  document.querySelectorAll(".panel").forEach(panel => {
-    panel.classList.remove("active");
-  });
-
-  const target = document.getElementById(id);
-
-  if (target) {
-    target.classList.add("active");
-    window.scrollTo(0,0);
-  }
-}
-
-
-// ===================================
-// LOCAL STORAGE
-// ===================================
-
-function getData(key, fallback) {
-  try {
-    const value = localStorage.getItem("ffedoge_" + key);
-    return value === null ? fallback : JSON.parse(value);
-  } catch(error) {
-    return fallback;
-  }
-}
-
-function saveData(key, value) {
-  try {
-    localStorage.setItem("ffedoge_" + key, JSON.stringify(value));
-  } catch(error) {
-    console.error("Unable to save:", error);
-  }
-}
-
-function connectSavedText(id,key) {
-  const field = document.getElementById(id);
-  if (!field) return;
-
-  field.value = getData(key,"");
-
-  field.addEventListener("input", () => {
-    saveData(key,field.value);
-  });
-}
-
-connectSavedText("businessNotes","business_notes");
-connectSavedText("creativeIdeas","creative_ideas");
-connectSavedText("missionGoals","mission_goals");
-connectSavedText("reflection","daily_reflection");
-
-
-// ===================================
-// FFEDOGE AI CONNECTION
-// ===================================
-
-const API_URL = "https://ffedoge.onrender.com/chat";
-
-async function sendMessage() {
-
-  const field = document.getElementById("question");
-  const box = document.getElementById("chatBox");
-  const button = document.getElementById("sendButton");
-  const status = document.getElementById("aiStatus");
-
-  const message = field.value.trim();
-
-  if (!message) return;
-
-  addChatMessage("You",message,"user-message");
-
-  field.value = "";
-
-  button.disabled = true;
-  button.textContent = "Thinking...";
-  status.textContent = "FFEDOGE is processing your request...";
-
-  const loading = addChatMessage(
-    "FFEDOGE",
-    "Thinking...",
-    "ai-message"
-  );
-
-  try {
-
-    const response = await fetch(API_URL, {
-      method:"POST",
-      headers:{
-        "Content-Type":"application/json"
-      },
-      body:JSON.stringify({
-        message:message
-      })
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || "Server error " + response.status);
-    }
-
-    loading.textContent =
-      "FFEDOGE: " + (data.reply || "No response received.");
-
-    status.textContent = "FFEDOGE response received.";
-
-  } catch(error) {
-
-    loading.textContent =
-      "FFEDOGE ERROR: " + error.message;
-
-    status.textContent =
-      "Connection problem. Check your Render server.";
-
-  } finally {
-
-    button.disabled = false;
-    button.textContent = "Send Message";
-    box.scrollTop = box.scrollHeight;
-
-  }
-}
-
-
-// This function connects ALL intelligence buttons to the AI.
-
-function askFFEDOGE(message) {
-  document.getElementById("question").value = message;
-  sendMessage();
-}
-
-
-// ===================================
-// CHAT DISPLAY
-// ===================================
-
-function addChatMessage(name,message,className) {
-
-  const box = document.getElementById("chatBox");
-
-  const div = document.createElement("div");
-
-  div.className = "chat-message " + className;
-
-  div.textContent = name + ": " + message;
-
-  box.appendChild(div);
-
-  box.scrollTop = box.scrollHeight;
-
-  return div;
-}
-
-
-// ===================================
-// VOICE TO TEXT
-// ===================================
-
-let recognition = null;
-
-function startVoice() {
-
-  const SpeechRecognition =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
-
-  const status = document.getElementById("voiceStatus");
-
-  if (!SpeechRecognition) {
-    status.textContent =
-      "Voice recognition unavailable. Try Chrome.";
-    return;
-  }
-
-  if (recognition) {
-    try {
-      recognition.stop();
-    } catch(error) {}
-  }
-
-  recognition = new SpeechRecognition();
-
-  recognition.lang = "en-US";
-  recognition.interimResults = false;
-  recognition.maxAlternatives = 1;
-
-  status.textContent = "Listening... Speak now.";
-
-  recognition.onresult = event => {
-
-    const transcript =
-      event.results[0][0].transcript;
-
-    const field = document.getElementById("question");
-
-    field.value =
-      (field.value + " " + transcript).trim();
-
-    status.textContent =
-      "Voice captured. Tap Send Message when ready.";
-  };
-
-  recognition.onerror = event => {
-    status.textContent =
-      "Microphone issue: " + event.error;
-  };
-
-  recognition.onend = () => {
-    if (status.textContent === "Listening... Speak now.") {
-      status.textContent = "Voice session ended.";
-    }
-    recognition = null;
-  };
-
-  try {
-    recognition.start();
-  } catch(error) {
-    status.textContent = "Unable to start microphone.";
-  }
-}
-
-
-// ===================================
-// DAILY WORK SCHEDULE
-// ===================================
-
-const workTasks = [
-  {name:"Intelligence & Research",minutes:45},
-  {name:"Business Operations",minutes:45},
-  {name:"Creative Studio & Content",minutes:60},
-  {name:"Strategy & Income Planning",minutes:30},
-  {name:"Reflection & Personal Development",minutes:30}
-];
-
-function renderSchedule() {
-
-  const list = document.getElementById("scheduleList");
-
-  const checked = getData("schedule_checked",[]);
-
-  list.replaceChildren();
-
-  let total = 0;
-
-  workTasks.forEach((task,index) => {
-
-    const label = document.createElement("label");
-
-    label.className = "entry";
-    label.style.display = "block";
-
-    const checkbox = document.createElement("input");
-
-    checkbox.type = "checkbox";
-    checkbox.checked = checked.includes(index);
-    checkbox.style.width = "auto";
-    checkbox.style.marginRight = "10px";
-
-    checkbox.addEventListener("change",() => {
-
-      let current = getData("schedule_checked",[]);
-
-      if (checkbox.checked && !current.includes(index)) {
-        current.push(index);
-      }
-
-      if (!checkbox.checked) {
-        current = current.filter(i => i !== index);
-      }
-
-      saveData("schedule_checked",current);
-
-      renderSchedule();
-
-    });
-
-    if (checkbox.checked) {
-      total += task.minutes;
-    }
-
-    label.appendChild(checkbox);
-
-    label.appendChild(
-      document.createTextNode(
-        task.name + " — " + task.minutes + " minutes"
-      )
-    );
-
-    list.appendChild(label);
-
-  });
-
-  document.getElementById("completedTime").textContent = total;
-
-}
-
-function resetSchedule() {
-
-  if (confirm("Reset today's completed tasks?")) {
-
-    saveData("schedule_checked",[]);
-
-    renderSchedule();
-
-  }
-
-}
-
-
-// ===================================
-// BUSINESS OPPORTUNITIES
-// ===================================
-
-function addOpportunity() {
-
-  const field = document.getElementById("oppName");
-
-  const name = field.value.trim();
-
-  if (!name) {
-    alert("Enter an opportunity first.");
-    return;
-  }
-
-  const items = getData("opportunities",[]);
-
-  items.push({
-    name:name,
-    status:document.getElementById("oppStatus").value
-  });
-
-  saveData("opportunities",items);
-
-  field.value = "";
-
-  renderOpportunities();
-
-}
-
-function renderOpportunities() {
-
-  const list = document.getElementById("opportunityList");
-
-  list.replaceChildren();
-
-  getData("opportunities",[]).forEach((item,index) => {
-
-    const entry = document.createElement("div");
-
-    entry.className = "entry";
-
-    entry.textContent =
-      item.name + " — " + item.status + " ";
-
-    const del = document.createElement("button");
-
-    del.textContent = "Delete";
-
-    del.onclick = () => {
-
-      const items = getData("opportunities",[]);
-
-      items.splice(index,1);
-
-      saveData("opportunities",items);
-
-      renderOpportunities();
-
-    };
-
-    entry.appendChild(del);
-
-    list.appendChild(entry);
-
-  });
-
-}
-
-
-// ===================================
-// BUSINESS TASKS
-// ===================================
-
-function addBusinessTask() {
-
-  const field = document.getElementById("businessTaskInput");
-
-  const task = field.value.trim();
-
-  if (!task) {
-    alert("Enter a task first.");
-    return;
-  }
-
-  const items = getData("business_tasks",[]);
-
-  items.push({
-    task:task,
-    done:false
-  });
-
-  saveData("business_tasks",items);
-
-  field.value = "";
-
-  renderBusinessTasks();
-
-}
-
-function renderBusinessTasks() {
-
-  const list = document.getElementById("businessTaskList");
-
-  list.replaceChildren();
-
-  getData("business_tasks",[]).forEach((item,index) => {
-
-    const entry = document.createElement("div");
-
-    entry.className = "entry";
-
-    const checkbox = document.createElement("input");
-
-    checkbox.type = "checkbox";
-    checkbox.checked = item.done;
-    checkbox.style.width = "auto";
-
-    checkbox.onchange = () => {
-
-      const items = getData("business_tasks",[]);
-
-      items[index].done = checkbox.checked;
-
-      saveData("business_tasks",items);
-
-      renderBusinessTasks();
-
-    };
-
-    const label = document.createElement("span");
-
-    label.textContent = " " + item.task;
-
-    if (item.done) {
-      label.style.textDecoration = "line-through";
-    }
-
-    const del = document.createElement("button");
-
-    del.textContent = "Delete";
-
-    del.onclick = () => {
-
-      const items = getData("business_tasks",[]);
-
-      items.splice(index,1);
-
-      saveData("business_tasks",items);
-
-      renderBusinessTasks();
-
-    };
-
-    entry.append(checkbox,label,del);
-
-    list.appendChild(entry);
-
-  });
-
-}
-
-
-// ===================================
-// INCOME TRACKER
-// ===================================
-
-function addIncomeEntry() {
-
-  const description =
-    document.getElementById("incomeDescription").value.trim();
-
-  const amount =
-    Number(document.getElementById("incomeAmount").value);
-
-  const type =
-    document.getElementById("incomeType").value;
-
-  if (!description || !Number.isFinite(amount) || amount <= 0) {
-
-    alert("Enter a description and an amount greater than zero.");
-
-    return;
-  }
-
-  const items = getData("income_entries",[]);
-
-  items.push({
-    description:description,
-    amount:amount,
-    type:type
-  });
-
-  saveData("income_entries",items);
-
-  document.getElementById("incomeDescription").value = "";
-
-  document.getElementById("incomeAmount").value = "";
-
-  renderIncome();
-
-}
-
-function renderIncome() {
-
-  const list = document.getElementById("incomeList");
-
-  list.replaceChildren();
-
-  const items = getData("income_entries",[]);
-
-  let earned = 0;
-  let expenses = 0;
-
-  items.forEach((item,index) => {
-
-    if (item.type === "earning") {
-      earned += item.amount;
-    } else {
-      expenses += item.amount;
-    }
-
-    const entry = document.createElement("div");
-
-    entry.className = "entry";
-
-    entry.textContent =
-      (item.type === "earning" ? "Earned: " : "Expense: ") +
-      item.description +
-      " — $" +
-      item.amount.toFixed(2) +
-      " ";
-
-    const del = document.createElement("button");
-
-    del.textContent = "Delete";
-
-    del.onclick = () => {
-
-      const current = getData("income_entries",[]);
-
-      current.splice(index,1);
-
-      saveData("income_entries",current);
-
-      renderIncome();
-
-    };
-
-    entry.appendChild(del);
-
-    list.appendChild(entry);
-
-  });
-
-  document.getElementById("totalEarned").textContent =
-    "$" + earned.toFixed(2);
-
-  document.getElementById("totalExpenses").textContent =
-    "$" + expenses.toFixed(2);
-
-  document.getElementById("netProfit").textContent =
-    "$" + (earned-expenses).toFixed(2);
-
-}
-
-
-// ===================================
-// CREATIVE PROJECTS
-// ===================================
-
-function saveCreative() {
-
-  const title =
-    document.getElementById("creativeTitle").value.trim();
-
-  const notes =
-    document.getElementById("creativeNotes").value.trim();
-
-  const type =
-    document.getElementById("creativeType").value;
-
-  if (!title || !notes) {
-
-    alert("Enter a project title and some content.");
-
-    return;
-  }
-
-  const projects = getData("creative_projects",[]);
-
-  projects.push({
-    title:title,
-    notes:notes,
-    type:type
-  });
-
-  saveData("creative_projects",projects);
-
-  document.getElementById("creativeTitle").value = "";
-
-  document.getElementById("creativeNotes").value = "";
-
-  renderCreative();
-
-}
-
-function renderCreative() {
-
-  const list = document.getElementById("creativeList");
-
-  list.replaceChildren();
-
-  getData("creative_projects",[]).forEach((project,index) => {
-
-    const entry = document.createElement("div");
-
-    entry.className = "entry";
-
-    const title = document.createElement("strong");
-
-    title.textContent =
-      project.title + " — " + project.type;
-
-    const notes = document.createElement("p");
-
-    notes.textContent = project.notes;
-
-    const del = document.createElement("button");
-
-    del.textContent = "Delete";
-
-    del.onclick = () => {
-
-      const projects = getData("creative_projects",[]);
-
-      projects.splice(index,1);
-
-      saveData("creative_projects",projects);
-
-      renderCreative();
-
-    };
-
-    entry.append(title,notes,del);
-
-    list.appendChild(entry);
-
-  });
-
-}
-
-
-// ===================================
-// LOAD SAVED INFORMATION
-// ===================================
-
-renderSchedule();
-renderOpportunities();
-renderBusinessTasks();
-renderIncome();
-renderCreative();
-
+function showSection(id){document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));const target=document.getElementById(id);if(target){target.classList.add("active");window.scrollTo(0,0);if(id==="capture")renderIdeas();}}
+function getData(key,fallback){try{const v=localStorage.getItem("ffedoge_"+key);return v===null?fallback:JSON.parse(v)}catch(e){return fallback}}
+function saveData(key,value){try{localStorage.setItem("ffedoge_"+key,JSON.stringify(value));return true}catch(e){alert("Browser storage is full or unavailable. Export or remove some saved items.");return false}}
+function connectSavedText(id,key){const f=document.getElementById(id);if(!f)return;f.value=getData(key,"");f.addEventListener("input",()=>saveData(key,f.value))}
+connectSavedText("businessNotes","business_notes");connectSavedText("creativeIdeas","creative_ideas");connectSavedText("missionGoals","mission_goals");connectSavedText("reflection","daily_reflection");
+
+const API_URL="https://ffedoge.onrender.com/chat";
+async function sendMessage(){const field=document.getElementById("question"),box=document.getElementById("chatBox"),button=document.getElementById("sendButton"),status=document.getElementById("aiStatus");const message=field.value.trim();if(!message)return;addChatMessage("You",message,"user-message");field.value="";button.disabled=true;button.textContent="Thinking...";status.textContent="FFEDOGE is processing your request...";const loading=addChatMessage("FFEDOGE","Thinking...","ai-message");try{const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});let data={};try{data=await response.json()}catch(e){}if(!response.ok)throw new Error(data.error||"Server error "+response.status);loading.textContent="FFEDOGE: "+(data.reply||"No response received.");status.textContent="FFEDOGE response received."}catch(error){loading.textContent="FFEDOGE ERROR: "+error.message;status.textContent="Connection problem. Your saved notes remain on this device."}finally{button.disabled=false;button.textContent="Send Message";box.scrollTop=box.scrollHeight}}
+function askFFEDOGE(message){document.getElementById("question").value=message;sendMessage()}
+function addChatMessage(name,message,cls){const box=document.getElementById("chatBox"),div=document.createElement("div");div.className="chat-message "+cls;div.textContent=name+": "+message;box.appendChild(div);box.scrollTop=box.scrollHeight;return div}
+let recognition=null;
+function startVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition,status=document.getElementById("voiceStatus");if(!SR){status.textContent="Voice recognition unavailable. Try Chrome.";return}if(recognition){try{recognition.stop()}catch(e){}}recognition=new SR();recognition.lang="en-US";recognition.interimResults=false;recognition.maxAlternatives=1;status.textContent="Listening... Speak now.";recognition.onresult=e=>{const f=document.getElementById("question");f.value=(f.value+" "+e.results[0][0].transcript).trim();status.textContent="Voice captured. Tap Send Message when ready."};recognition.onerror=e=>status.textContent="Microphone issue: "+e.error;recognition.onend=()=>{recognition=null};try{recognition.start()}catch(e){status.textContent="Unable to start microphone."}}
+
+const workTasks=[{name:"Intelligence & Research",minutes:45},{name:"Business Operations",minutes:45},{name:"Creative Studio & Content",minutes:60},{name:"Strategy & Income Planning",minutes:30},{name:"Reflection & Personal Development",minutes:30}];
+function renderSchedule(){const list=document.getElementById("scheduleList"),checked=getData("schedule_checked",[]);list.replaceChildren();let total=0;workTasks.forEach((task,i)=>{const label=document.createElement("label");label.className="entry";label.style.display="block";const cb=document.createElement("input");cb.type="checkbox";cb.checked=checked.includes(i);cb.style.width="auto";cb.style.marginRight="10px";cb.onchange=()=>{let a=getData("schedule_checked",[]);if(cb.checked&&!a.includes(i))a.push(i);if(!cb.checked)a=a.filter(x=>x!==i);saveData("schedule_checked",a);renderSchedule()};if(cb.checked)total+=task.minutes;label.append(cb,document.createTextNode(task.name+" — "+task.minutes+" minutes"));list.appendChild(label)});document.getElementById("completedTime").textContent=total}
+function resetSchedule(){if(confirm("Reset today's completed tasks?")){saveData("schedule_checked",[]);renderSchedule()}}
+function addOpportunity(){const f=document.getElementById("oppName"),name=f.value.trim();if(!name)return alert("Enter an opportunity first.");const a=getData("opportunities",[]);a.push({name,status:document.getElementById("oppStatus").value});saveData("opportunities",a);f.value="";renderOpportunities()}
+function renderOpportunities(){const list=document.getElementById("opportunityList");list.replaceChildren();getData("opportunities",[]).forEach((item,i)=>{const e=document.createElement("div");e.className="entry";e.append(document.createTextNode(item.name+" — "+item.status+" "));const b=document.createElement("button");b.textContent="Delete";b.onclick=()=>{const a=getData("opportunities",[]);a.splice(i,1);saveData("opportunities",a);renderOpportunities()};e.append(b);list.append(e)})}
+function addBusinessTask(){const f=document.getElementById("businessTaskInput"),task=f.value.trim();if(!task)return alert("Enter a task first.");const a=getData("business_tasks",[]);a.push({task,done:false});saveData("business_tasks",a);f.value="";renderBusinessTasks()}
+function renderBusinessTasks(){const list=document.getElementById("businessTaskList");list.replaceChildren();getData("business_tasks",[]).forEach((item,i)=>{const e=document.createElement("div");e.className="entry";const cb=document.createElement("input");cb.type="checkbox";cb.checked=item.done;cb.style.width="auto";cb.onchange=()=>{const a=getData("business_tasks",[]);a[i].done=cb.checked;saveData("business_tasks",a);renderBusinessTasks()};const label=document.createElement("span");label.textContent=" "+item.task;if(item.done)label.style.textDecoration="line-through";const del=document.createElement("button");del.textContent="Delete";del.onclick=()=>{const a=getData("business_tasks",[]);a.splice(i,1);saveData("business_tasks",a);renderBusinessTasks()};e.append(cb,label,del);list.append(e)})}
+function addIncomeEntry(){const description=document.getElementById("incomeDescription").value.trim(),amount=Number(document.getElementById("incomeAmount").value),type=document.getElementById("incomeType").value;if(!description||!Number.isFinite(amount)||amount<=0)return alert("Enter a description and an amount greater than zero.");const a=getData("income_entries",[]);a.push({description,amount,type});saveData("income_entries",a);document.getElementById("incomeDescription").value="";document.getElementById("incomeAmount").value="";renderIncome()}
+function renderIncome(){const list=document.getElementById("incomeList");list.replaceChildren();const a=getData("income_entries",[]);let earned=0,expenses=0;a.forEach((item,i)=>{if(item.type==="earning")earned+=item.amount;else expenses+=item.amount;const e=document.createElement("div");e.className="entry";e.append(document.createTextNode((item.type==="earning"?"Earned: ":"Expense: ")+item.description+" — $"+item.amount.toFixed(2)+" "));const b=document.createElement("button");b.textContent="Delete";b.onclick=()=>{const x=getData("income_entries",[]);x.splice(i,1);saveData("income_entries",x);renderIncome()};e.append(b);list.append(e)});document.getElementById("totalEarned").textContent="$"+earned.toFixed(2);document.getElementById("totalExpenses").textContent="$"+expenses.toFixed(2);document.getElementById("netProfit").textContent="$"+(earned-expenses).toFixed(2)}
+function saveCreative(){const title=document.getElementById("creativeTitle").value.trim(),notes=document.getElementById("creativeNotes").value.trim(),type=document.getElementById("creativeType").value;if(!title||!notes)return alert("Enter a project title and some content.");const a=getData("creative_projects",[]);a.push({title,notes,type});saveData("creative_projects",a);document.getElementById("creativeTitle").value="";document.getElementById("creativeNotes").value="";renderCreative()}
+function renderCreative(){const list=document.getElementById("creativeList");list.replaceChildren();getData("creative_projects",[]).forEach((p,i)=>{const e=document.createElement("div");e.className="entry";const t=document.createElement("strong");t.textContent=p.title+" — "+p.type;const n=document.createElement("p");n.textContent=p.notes;const b=document.createElement("button");b.textContent="Delete";b.onclick=()=>{const a=getData("creative_projects",[]);a.splice(i,1);saveData("creative_projects",a);renderCreative()};e.append(t,n,b);list.append(e)})}
+
+/* PHOTO NOTE CAPTURE: OCR runs locally in the browser, not through the paid AI API. */
+let selectedPhoto=null;
+function previewNotePhoto(event){const file=event.target.files&&event.target.files[0],img=document.getElementById("notePreview"),status=document.getElementById("ocrStatus");if(!file)return;if(!file.type.startsWith("image/")){status.textContent="Please choose an image file.";return}selectedPhoto=file;img.src=URL.createObjectURL(file);img.hidden=false;status.textContent="Photo ready. Tap Read My Note."}
+async function readNotePhoto(){if(!selectedPhoto)return alert("Take or choose a photo first.");const status=document.getElementById("ocrStatus"),button=document.getElementById("readPhotoButton"),field=document.getElementById("capturedText");if(!window.Tesseract){status.textContent="OCR library did not load. Check internet connection and reload.";return}button.disabled=true;status.textContent="Reading the photo on this device. This may take a minute...";try{const result=await Tesseract.recognize(selectedPhoto,"eng",{logger:m=>{if(m.status==="recognizing text")status.textContent="Reading note: "+Math.round((m.progress||0)*100)+"%"}});field.value=(field.value+"\n\n"+result.data.text.trim()).trim();status.textContent="Text extracted. Review and correct it before creating a plan."}catch(err){status.textContent="Could not read this photo. Try brighter light, a flatter page, and a closer picture."}finally{button.disabled=false}}
+function saveRawIdea(){const text=document.getElementById("capturedText").value.trim();if(!text)return alert("Add or extract a note first.");const a=getData("captured_ideas",[]);a.unshift({text,created:new Date().toLocaleString(),plan:"",status:"Note saved"});if(saveData("captured_ideas",a)){document.getElementById("capturedText").value="";document.getElementById("ideaResult").hidden=true;renderIdeas();alert("Your note has been saved on this device.")}}
+function makeLocalPlan(text){const clean=text.split(/\n+/).map(s=>s.trim()).filter(Boolean);const actions=[];const seen=new Set();clean.forEach(line=>{let s=line.replace(/^[-*•\d.)\s]+/,"").trim();if(s.length>3&&!seen.has(s.toLowerCase())){seen.add(s.toLowerCase());actions.push(s)}});if(!actions.length)actions.push("Review the note and identify the main goal.");return actions.slice(0,12)}
+function organizeIdea(){const text=document.getElementById("capturedText").value.trim();if(!text)return alert("Take a photo or enter a note first.");const actions=makeLocalPlan(text);const plan="GOAL / IDEA\n"+text+"\n\nPROPOSED ACTION STEPS\n"+actions.map((x,i)=>(i+1)+". Review and clarify: "+x).join("\n")+"\n\nNEXT STEP\nChoose the most important action, confirm any costs or permissions, and add a realistic due date.";const a=getData("captured_ideas",[]);a.unshift({text,created:new Date().toLocaleString(),plan,status:"Action plan drafted"});if(!saveData("captured_ideas",a))return;const result=document.getElementById("ideaResult");result.hidden=false;result.textContent=plan;renderIdeas()}
+function renderIdeas(){const list=document.getElementById("ideaList");if(!list)return;list.replaceChildren();getData("captured_ideas",[]).forEach((item,i)=>{const e=document.createElement("div");e.className="entry";const title=document.createElement("strong");title.textContent=(item.status||"Saved note")+" — "+item.created;const body=document.createElement("p");body.textContent=item.text; e.append(title,body);if(item.plan){const p=document.createElement("pre");p.style.whiteSpace="pre-wrap";p.style.fontFamily="Arial,sans-serif";p.textContent=item.plan;e.append(p)}const send=document.createElement("button");send.textContent="Send to FFEDOGE AI";send.onclick=()=>{showSection("intelligence");document.getElementById("question").value="Turn this note into a detailed, prioritized, realistic action plan. Identify assumptions, risks, costs, and the first three actions:\n\n"+item.text;};const del=document.createElement("button");del.className="secondary";del.textContent="Delete";del.onclick=()=>{const a=getData("captured_ideas",[]);a.splice(i,1);saveData("captured_ideas",a);renderIdeas()};e.append(send,del);list.append(e)})}
+renderSchedule();renderOpportunities();renderBusinessTasks();renderIncome();renderCreative();renderIdeas();
 </script>
-
-</body>
-</html>
+</body></html>
