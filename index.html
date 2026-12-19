@@ -87,7 +87,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:25px 10px;border-top:
 <div class="card">
 <h3>01 — CAPTURE A NOTE</h3>
 <p class="muted">Take a clear photo of one page at a time, or choose an existing picture. Your image is processed in this browser; it is not sent to the FFEDOGE AI server.</p>
-<input id="notePhoto" type="file" accept="image/*" capture="environment" onchange="previewNotePhoto(event)">
+<input id="notePhoto" <input id="notePhoto" type="file" accept="image/*" onchange="previewNotePhoto(event)">
 <img id="notePreview" class="preview" alt="Your note preview" hidden>
 <button onclick="readNotePhoto()" id="readPhotoButton">Read My Note</button>
 <p id="ocrStatus" class="status">Waiting for a photo.</p>
