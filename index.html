@@ -15,35 +15,50 @@
   --border:#555;
 }
 * { box-sizing:border-box; }
+
 body {
   margin:0;
   background:var(--black);
   color:var(--white);
   font-family:Arial,sans-serif;
 }
+
 header {
   padding:25px 15px;
   text-align:center;
   border-bottom:1px solid var(--silver);
   background:#101010;
 }
+
 .logo {
   color:var(--silver);
   font-size:32px;
   font-weight:bold;
   letter-spacing:5px;
 }
-.ankh { font-size:28px; color:var(--silver); }
+
+.ankh {
+  font-size:30px;
+  color:var(--silver);
+}
+
 .tagline {
   color:#aaa;
   font-size:12px;
   letter-spacing:2px;
   margin-top:8px;
 }
-main { max-width:950px; margin:auto; padding:18px; }
-h2 { color:var(--silver); letter-spacing:2px; }
-h3 { color:var(--silver); }
+
+main {
+  max-width:950px;
+  margin:auto;
+  padding:18px;
+}
+
+h2,h3 { color:var(--silver); }
+h2 { letter-spacing:2px; }
 p { line-height:1.5; }
+
 button {
   background:var(--silver);
   color:#080808;
@@ -54,11 +69,18 @@ button {
   cursor:pointer;
   margin:5px 3px;
 }
+
 button.secondary {
   background:#292929;
   color:white;
   border:1px solid #777;
 }
+
+button:disabled {
+  opacity:.5;
+  cursor:not-allowed;
+}
+
 input,textarea,select {
   width:100%;
   padding:12px;
@@ -69,13 +91,19 @@ input,textarea,select {
   color:white;
   font-size:15px;
 }
-textarea { min-height:110px; resize:vertical; }
+
+textarea {
+  min-height:110px;
+  resize:vertical;
+}
+
 .home-grid {
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
   gap:12px;
   margin-top:20px;
 }
+
 .dept-card {
   min-height:135px;
   padding:18px 12px;
@@ -86,23 +114,33 @@ textarea { min-height:110px; resize:vertical; }
   color:white;
   cursor:pointer;
 }
-.dept-card .symbol {
+
+.dept-card:active {
+  border-color:white;
+  transform:scale(.98);
+}
+
+.symbol {
   font-size:30px;
   color:var(--silver);
   display:block;
   margin-bottom:12px;
 }
+
 .dept-card strong {
   display:block;
   font-size:14px;
   letter-spacing:1px;
 }
+
 .dept-card small {
   color:#aaa;
   display:block;
   margin-top:8px;
 }
+
 .wide { grid-column:span 2; }
+
 .panel {
   display:none;
   background:#101010;
@@ -111,7 +149,9 @@ textarea { min-height:110px; resize:vertical; }
   padding:18px;
   margin-top:18px;
 }
+
 .panel.active { display:block; }
+
 .card {
   background:var(--panel);
   border:1px solid #555;
@@ -119,12 +159,15 @@ textarea { min-height:110px; resize:vertical; }
   padding:15px;
   margin:14px 0;
 }
+
 .entry {
   border-bottom:1px solid #444;
-  padding:10px 3px;
+  padding:12px 3px;
   overflow-wrap:anywhere;
 }
+
 .entry button { padding:7px 10px; }
+
 .chat-box {
   background:#050505;
   border:1px solid #555;
@@ -135,17 +178,41 @@ textarea { min-height:110px; resize:vertical; }
   overflow-y:auto;
   white-space:pre-wrap;
 }
-.chat-message { padding:9px; margin:7px 0; border-radius:7px; }
+
+.chat-message {
+  padding:10px;
+  margin:7px 0;
+  border-radius:7px;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+
 .user-message { background:#292929; }
-.ai-message { background:#171717; border:1px solid #555; }
+
+.ai-message {
+  background:#171717;
+  border:1px solid #555;
+}
+
 .summary {
   padding:12px;
   border:1px solid #666;
   border-radius:8px;
   margin-top:12px;
 }
-.muted { color:#aaa; font-size:13px; }
+
+.muted {
+  color:#aaa;
+  font-size:13px;
+}
+
 .back { margin-bottom:12px; }
+
+.status {
+  color:#c0c0c0;
+  font-size:13px;
+}
+
 footer {
   text-align:center;
   color:#888;
@@ -154,6 +221,7 @@ footer {
   border-top:1px solid #444;
   margin-top:30px;
 }
+
 @media(max-width:420px) {
   main { padding:12px; }
   .dept-card { min-height:125px; }
@@ -173,361 +241,463 @@ footer {
 
 <main>
 
-<!-- HOME DASHBOARD -->
+<!-- COMMAND CENTER -->
+
 <section id="home" class="panel active">
-  <h2>COMMAND CENTER</h2>
-  <p>Your personal intelligence and business command center.</p>
 
-  <div class="home-grid">
-    <div class="dept-card" onclick="showSection('intelligence')">
-      <span class="symbol">◈</span>
-      <strong>INTELLIGENCE CENTER</strong>
-      <small>Think • Research • Ask</small>
-    </div>
+<h2>COMMAND CENTER</h2>
+<p>Your personal intelligence and business command center.</p>
 
-    <div class="dept-card" onclick="showSection('schedule')">
-      <span class="symbol">◷</span>
-      <strong>DAILY WORK SCHEDULE</strong>
-      <small>3.5 Hour Workday</small>
-    </div>
+<div class="card">
+  <h3>FFEDOGE ONLINE</h3>
+  <p>What are we working on today?</p>
+  <p class="muted">Your mission starts with today's actions.</p>
+</div>
 
-    <div class="dept-card" onclick="showSection('business')">
-      <span class="symbol">◇</span>
-      <strong>BUSINESS OPERATIONS</strong>
-      <small>Opportunities • Income • Tasks</small>
-    </div>
+<div class="home-grid">
 
-    <div class="dept-card" onclick="showSection('creative')">
-      <span class="symbol">✧</span>
-      <strong>CREATIVE STUDIO</strong>
-      <small>Content • Stories • Social Media</small>
-    </div>
+<div class="dept-card" onclick="showSection('intelligence')">
+<span class="symbol">◈</span>
+<strong>INTELLIGENCE CENTER</strong>
+<small>Think • Research • Ask</small>
+</div>
 
-    <div class="dept-card wide" onclick="showSection('mission')">
-      <span class="symbol">☥</span>
-      <strong>MISSION CONTROL</strong>
-      <small>Purpose • Goals • Progress</small>
-    </div>
-  </div>
+<div class="dept-card" onclick="showSection('schedule')">
+<span class="symbol">◷</span>
+<strong>DAILY WORK SCHEDULE</strong>
+<small>3.5 Hour Workday</small>
+</div>
+
+<div class="dept-card" onclick="showSection('business')">
+<span class="symbol">◇</span>
+<strong>BUSINESS OPERATIONS</strong>
+<small>Opportunities • Income • Tasks</small>
+</div>
+
+<div class="dept-card" onclick="showSection('creative')">
+<span class="symbol">✧</span>
+<strong>CREATIVE STUDIO</strong>
+<small>Content • Stories • Social Media</small>
+</div>
+
+<div class="dept-card wide" onclick="showSection('mission')">
+<span class="symbol">☥</span>
+<strong>MISSION CONTROL</strong>
+<small>Purpose • Goals • Progress</small>
+</div>
+
+</div>
 </section>
 
-<!-- INTELLIGENCE CENTER -->
-<section id="intelligence" class="page">
-  <button class="back" onclick="openPage('dashboard')">
-    ← Back to Command Center
-  </button>
 
-  <h1>INTELLIGENCE CENTER</h1>
-  
 <!-- INTELLIGENCE CENTER -->
+
 <section id="intelligence" class="panel">
 
-  <button class="secondary back" onclick="showSection('home')">
-    ← Back to Command Center
-  </button>
+<button class="secondary back" onclick="showSection('home')">
+← Command Center
+</button>
 
-  <h1>INTELLIGENCE CENTER</h1>
-  <p>FFEDOGE Strategic Intelligence System</p>
+<h2>INTELLIGENCE CENTER</h2>
+<p>FFEDOGE Strategic Intelligence System</p>
 
-  <!-- ONLINE STATUS -->
-  <div class="card">
-    <h2>🧠 FFEDOGE ONLINE</h2>
-    <h3>What are we working on today?</h3>
-    <p>Your loyal assistant and independent-minded strategic advisor.</p>
-    <p class="muted">THINK • ANALYZE • RESEARCH • EXECUTE • GROW</p>
-  </div>
+<div class="card">
+<h2>🧠 FFEDOGE ONLINE</h2>
+<h3>What are we working on today?</h3>
+<p>Your loyal assistant and independent-minded strategic advisor.</p>
+<p class="muted">THINK • ANALYZE • RESEARCH • EXECUTE • GROW</p>
+</div>
 
-  <!-- AI CONVERSATION -->
-  <div class="card">
-    <h2>01 — ASK FFEDOGE ANYTHING</h2>
-    <p>Discuss ideas, problems, opportunities and decisions.</p>
+<div class="card">
+<h2>01 — ASK FFEDOGE ANYTHING</h2>
 
-    <div id="chatBox" class="chat-box">
-      <div class="chat-message ai-message">
-        FFEDOGE: I'm online. What are we building today?
-      </div>
-    </div>
+<div id="chatBox" class="chat-box">
+<div class="chat-message ai-message">
+FFEDOGE: I'm online. What are we building today?
+</div>
+</div>
 
-    <textarea
-      id="question"
-      placeholder="Ask FFEDOGE anything. Type or use your voice..."
-    ></textarea>
+<textarea id="question"
+placeholder="Ask FFEDOGE anything. Type or use your voice..."></textarea>
 
-    <button onclick="sendMessage()" id="sendButton">
-      Send Message
-    </button>
+<button onclick="sendMessage()" id="sendButton">
+Send Message
+</button>
 
-    <button class="secondary" onclick="startVoice()">
-      🎤 Speak to FFEDOGE
-    </button>
+<button class="secondary" onclick="startVoice()">
+🎤 Speak to FFEDOGE
+</button>
 
-    <p id="voiceStatus" class="muted">Voice input ready.</p>
-  </div>
+<p id="voiceStatus" class="muted">Voice input ready.</p>
+<p id="aiStatus" class="status">AI connection ready.</p>
 
-  <!-- STRATEGIC INTELLIGENCE -->
-  <div class="card">
-    <h2>02 — STRATEGIC INTELLIGENCE</h2>
-    <p>Choose an operation to begin.</p>
+</div>
 
-    <button onclick="askFFEDOGE('Analyze my current situation and identify my three highest priorities.')">
-      Strategic Analysis
-    </button>
+<div class="card">
+<h2>02 — STRATEGIC INTELLIGENCE</h2>
 
-    <button onclick="askFFEDOGE('Find realistic income opportunities I can pursue with zero dollars.')">
-      Income Intelligence
-    </button>
+<button onclick="askFFEDOGE('Analyze my current situation and identify my three highest priorities.')">
+Strategic Analysis
+</button>
 
-    <button onclick="askFFEDOGE('Research business opportunities and identify the best starting point.')">
-      Business Research
-    </button>
+<button onclick="askFFEDOGE('Find realistic income opportunities I can pursue with zero dollars.')">
+Income Intelligence
+</button>
 
-    <button onclick="askFFEDOGE('Challenge my current thinking. Identify weaknesses, risks and better approaches.')">
-      Challenge My Thinking
-    </button>
-  </div>
+<button onclick="askFFEDOGE('Research business opportunities and identify the best starting point.')">
+Business Research
+</button>
 
-  <!-- DECISION CENTER -->
-  <div class="card">
-    <h2>03 — DECISION SUPPORT</h2>
-    <p>Make informed decisions before taking action.</p>
+<button onclick="askFFEDOGE('Challenge my current thinking. Identify weaknesses and better approaches.')">
+Challenge My Thinking
+</button>
+</div>
 
-    <button onclick="askFFEDOGE('Help me evaluate a decision by comparing benefits, risks, costs and possible outcomes.')">
-      Evaluate a Decision
-    </button>
+<div class="card">
+<h2>03 — DECISION SUPPORT</h2>
 
-    <button onclick="askFFEDOGE('Identify the biggest risks in my current plans and suggest solutions.')">
-      Risk Assessment
-    </button>
+<button onclick="askFFEDOGE('Help me evaluate a decision by comparing benefits, risks, costs and outcomes.')">
+Evaluate a Decision
+</button>
 
-    <button onclick="askFFEDOGE('Create a practical action plan with clear steps and priorities.')">
-      Build an Action Plan
-    </button>
-  </div>
+<button onclick="askFFEDOGE('Identify the biggest risks in my current plans and suggest solutions.')">
+Risk Assessment
+</button>
 
-  <!-- DAILY INTELLIGENCE -->
-  <div class="card">
-    <h2>04 — DAILY INTELLIGENCE BRIEFING</h2>
-    <p>Get organized and focus on what matters.</p>
+<button onclick="askFFEDOGE('Create a practical action plan with clear steps and priorities.')">
+Build an Action Plan
+</button>
+</div>
 
-    <button onclick="askFFEDOGE('Create my daily intelligence briefing. Include priorities, opportunities, challenges and three actions I should complete today.')">
-      Generate Daily Briefing
-    </button>
+<div class="card">
+<h2>04 — DAILY INTELLIGENCE BRIEFING</h2>
 
-    <button onclick="askFFEDOGE('Review my 3.5 hour workday and recommend how to use my time most effectively.')">
-      Review My Workday
-    </button>
-  </div>
+<button onclick="askFFEDOGE('Create my daily intelligence briefing with priorities, opportunities, challenges and three actions for today.')">
+Generate Daily Briefing
+</button>
 
-  <!-- RESEARCH CENTER -->
-  <div class="card">
-    <h2>05 — RESEARCH CENTER</h2>
-    <p>Investigate ideas and opportunities.</p>
+<button onclick="askFFEDOGE('Review my 3.5 hour workday and recommend how to use my time effectively.')">
+Review My Workday
+</button>
+</div>
 
-    <textarea
-      id="researchTopic"
-      placeholder="Enter a topic, business idea or opportunity to investigate..."
-    ></textarea>
+<div class="card">
+<h2>05 — RESEARCH CENTER</h2>
 
-    <button onclick="askFFEDOGE('Help me research this topic: ' + document.getElementById('researchTopic').value)">
-      Investigate Topic
-    </button>
-  </div>
+<textarea id="researchTopic"
+placeholder="Enter a topic, business idea or opportunity to investigate..."></textarea>
 
-  <!-- PERSONAL ADVISOR -->
-  <div class="card">
-    <h2>06 — INDEPENDENT ADVISOR</h2>
-    <p>
-      FFEDOGE should not simply agree with everything.
-      It should identify blind spots, question assumptions
-      and recommend better strategies when appropriate.
-    </p>
+<button onclick="askFFEDOGE('Help me research this topic: ' + document.getElementById('researchTopic').value)">
+Investigate Topic
+</button>
+</div>
 
-    <button onclick="askFFEDOGE('Act as my independent advisor. Review my goals, challenge my assumptions and tell me what I need to hear, not just what I want to hear.')">
-      Activate Independent Advisor
-    </button>
-  </div>
+<div class="card">
+<h2>06 — INDEPENDENT ADVISOR</h2>
+
+<p>FFEDOGE should not simply agree with everything. It should identify blind spots, question assumptions and recommend better strategies.</p>
+
+<button onclick="askFFEDOGE('Act as my independent advisor. Review my goals, challenge my assumptions and tell me what I need to hear.')">
+Activate Independent Advisor
+</button>
+</div>
 
 </section>
 
 
 <!-- DAILY WORK SCHEDULE -->
+
 <section id="schedule" class="panel">
-  <button class="secondary back" onclick="showSection('home')">← Dashboard</button>
-  <h2>DAILY WORK SCHEDULE</h2>
-  <p>Build your future with 3.5 focused hours of work.</p>
-  <div class="summary">
-    <strong>Today's completed time: <span id="completedTime">0</span> / 210 minutes</strong>
-  </div>
-  <div id="scheduleList"></div>
-  <button class="secondary" onclick="resetSchedule()">Reset Today's Checklist</button>
+
+<button class="secondary back" onclick="showSection('home')">← Dashboard</button>
+
+<h2>DAILY WORK SCHEDULE</h2>
+<p>Build your future with 3.5 focused hours of work.</p>
+
+<div class="summary">
+<strong>Completed time: <span id="completedTime">0</span> / 210 minutes</strong>
+</div>
+
+<div id="scheduleList"></div>
+
+<button class="secondary" onclick="resetSchedule()">
+Reset Today's Checklist
+</button>
+
 </section>
+
 
 <!-- BUSINESS OPERATIONS -->
+
 <section id="business" class="panel">
-  <button class="secondary back" onclick="showSection('home')">← Dashboard</button>
-  <h2>BUSINESS OPERATIONS</h2>
-  <p>Build income. Create opportunities. Track progress.</p>
 
-  <div class="card">
-    <h3>01 — Opportunity Tracker</h3>
-    <input id="oppName" placeholder="Enter income opportunity">
-    <select id="oppStatus">
-      <option>Researching</option>
-      <option>In Progress</option>
-      <option>Completed</option>
-    </select>
-    <button onclick="addOpportunity()">+ Add Opportunity</button>
-    <div id="opportunityList"></div>
-  </div>
+<button class="secondary back" onclick="showSection('home')">← Dashboard</button>
 
-  <div class="card">
-    <h3>02 — Business Task List</h3>
-    <input id="businessTaskInput" placeholder="What needs to get done?">
-    <button onclick="addBusinessTask()">+ Add Task</button>
-    <div id="businessTaskList"></div>
-  </div>
+<h2>BUSINESS OPERATIONS</h2>
+<p>Build income. Create opportunities. Track progress.</p>
 
-  <div class="card">
-    <h3>03 — Income Tracker</h3>
-    <input id="incomeDescription" placeholder="Transaction description">
-    <input id="incomeAmount" type="number" min="0" step="0.01" placeholder="Amount in dollars">
-    <select id="incomeType">
-      <option value="earning">Money Earned</option>
-      <option value="expense">Business Expense</option>
-    </select>
-    <button onclick="addIncomeEntry()">+ Record Transaction</button>
+<div class="card">
+<h3>01 — Opportunity Tracker</h3>
 
-    <div class="summary">
-      <p>Total Earned: <strong id="totalEarned">$0.00</strong></p>
-      <p>Total Expenses: <strong id="totalExpenses">$0.00</strong></p>
-      <p>Net Profit: <strong id="netProfit">$0.00</strong></p>
-    </div>
-    <div id="incomeList"></div>
-  </div>
+<input id="oppName" placeholder="Enter income opportunity">
 
-  <div class="card">
-    <h3>04 — Business Ideas & Notes</h3>
-    <textarea id="businessNotes" placeholder="Write business ideas, plans, contacts, and research..."></textarea>
-  </div>
+<select id="oppStatus">
+<option>Researching</option>
+<option>In Progress</option>
+<option>Completed</option>
+</select>
+
+<button onclick="addOpportunity()">+ Add Opportunity</button>
+
+<div id="opportunityList"></div>
+</div>
+
+<div class="card">
+<h3>02 — Business Task List</h3>
+
+<input id="businessTaskInput" placeholder="What needs to get done?">
+
+<button onclick="addBusinessTask()">+ Add Task</button>
+
+<div id="businessTaskList"></div>
+</div>
+
+<div class="card">
+<h3>03 — Income Tracker</h3>
+
+<input id="incomeDescription" placeholder="Transaction description">
+
+<input id="incomeAmount" type="number" min="0" step="0.01" placeholder="Amount in dollars">
+
+<select id="incomeType">
+<option value="earning">Money Earned</option>
+<option value="expense">Business Expense</option>
+</select>
+
+<button onclick="addIncomeEntry()">+ Record Transaction</button>
+
+<div class="summary">
+<p>Total Earned: <strong id="totalEarned">$0.00</strong></p>
+<p>Total Expenses: <strong id="totalExpenses">$0.00</strong></p>
+<p>Net Profit: <strong id="netProfit">$0.00</strong></p>
+</div>
+
+<div id="incomeList"></div>
+</div>
+
+<div class="card">
+<h3>04 — Business Ideas & Notes</h3>
+<textarea id="businessNotes" placeholder="Write business ideas, plans, contacts and research..."></textarea>
+</div>
+
 </section>
+
 
 <!-- CREATIVE STUDIO -->
+
 <section id="creative" class="panel">
-  <button class="secondary back" onclick="showSection('home')">← Dashboard</button>
-  <h2>CREATIVE STUDIO</h2>
-  <p>Create original content, stories, videos, and social media posts.</p>
 
-  <div class="card">
-    <h3>Content Project</h3>
-    <input id="creativeTitle" placeholder="Project title">
-    <select id="creativeType">
-      <option>Motivational Video</option>
-      <option>Facebook Post</option>
-      <option>TikTok Video</option>
-      <option>Original Story</option>
-      <option>Brand Content</option>
-    </select>
-    <textarea id="creativeNotes" placeholder="Write your script, idea, narration, or content plan..."></textarea>
-    <button onclick="saveCreative()">Save Project</button>
-    <div id="creativeList"></div>
-  </div>
+<button class="secondary back" onclick="showSection('home')">← Dashboard</button>
 
-  <div class="card">
-    <h3>Creative Ideas</h3>
-    <textarea id="creativeIdeas" placeholder="Capture new ideas for FFEDOGE content..."></textarea>
-  </div>
+<h2>CREATIVE STUDIO</h2>
+<p>Create original content, stories, videos and social media posts.</p>
+
+<div class="card">
+
+<h3>01 — Content Project</h3>
+
+<input id="creativeTitle" placeholder="Project title">
+
+<select id="creativeType">
+<option>Motivational Video</option>
+<option>Facebook Post</option>
+<option>TikTok Video</option>
+<option>Original Story</option>
+<option>Brand Content</option>
+</select>
+
+<textarea id="creativeNotes" placeholder="Write your script, idea, narration or content plan..."></textarea>
+
+<button onclick="saveCreative()">Save Project</button>
+
+<div id="creativeList"></div>
+
+</div>
+
+<div class="card">
+<h3>02 — Creative Ideas</h3>
+<textarea id="creativeIdeas" placeholder="Capture new ideas for FFEDOGE content..."></textarea>
+</div>
+
+<div class="card">
+<h3>03 — Content Strategy</h3>
+
+<button onclick="askFFEDOGE('Create three original motivational video ideas for my Facebook and TikTok audience.')">
+Generate Video Ideas
+</button>
+
+<button onclick="askFFEDOGE('Write a powerful motivational social media post in my black and silver brand voice.')">
+Create Social Media Post
+</button>
+
+<button onclick="askFFEDOGE('Help me develop an original story with a powerful message.')">
+Develop a Story
+</button>
+
+</div>
+
 </section>
 
+
 <!-- MISSION CONTROL -->
+
 <section id="mission" class="panel">
-  <button class="secondary back" onclick="showSection('home')">← Dashboard</button>
-  <h2>MISSION CONTROL</h2>
 
-  <div class="card">
-    <h3>THE MISSION</h3>
-    <p>
-      To humbly bring consciousness to the masses of the Black community
-      while living it in my relationship with family, friends, associates,
-      and the self. Bringing the world back into balance.
-    </p>
-  </div>
+<button class="secondary back" onclick="showSection('home')">← Dashboard</button>
 
-  <div class="card">
-    <h3>Core Principles</h3>
-    <p>LIVE. ELEVATE. INSPIRE.</p>
-    <p>Truth crushed to the earth shall rise again.</p>
-  </div>
+<h2>MISSION CONTROL</h2>
 
-  <div class="card">
-    <h3>Goals & Progress</h3>
-    <textarea id="missionGoals" placeholder="Write your goals and the steps needed to accomplish them..."></textarea>
-  </div>
+<div class="card">
+<h3>THE MISSION</h3>
 
-  <div class="card">
-    <h3>Daily Reflection</h3>
-    <textarea id="reflection" placeholder="What did I learn? What did I accomplish? What can I improve?"></textarea>
-  </div>
+<p>
+To humbly bring consciousness to the masses of the Black community
+while living it in my relationship with family, friends, associates,
+and the self. Bringing the world back into balance.
+</p>
+</div>
+
+<div class="card">
+<h3>CORE PRINCIPLES</h3>
+<p>LIVE. ELEVATE. INSPIRE.</p>
+<p>Truth crushed to the earth shall rise again.</p>
+</div>
+
+<div class="card">
+<h3>01 — GOALS & PROGRESS</h3>
+<textarea id="missionGoals" placeholder="Write your goals and the steps needed to accomplish them..."></textarea>
+</div>
+
+<div class="card">
+<h3>02 — DAILY REFLECTION</h3>
+<textarea id="reflection" placeholder="What did I learn? What did I accomplish? What can I improve?"></textarea>
+</div>
+
+<div class="card">
+<h3>03 — MISSION ADVISOR</h3>
+<button onclick="askFFEDOGE('Review my mission statement and help me turn it into practical daily actions.')">
+Review My Mission
+</button>
+</div>
+
 </section>
 
 </main>
 
-<footer>FFEDOGE • THINK • PLAN • BUILD • GROW</footer>
+<footer>
+FFEDOGE • THINK • PLAN • BUILD • GROW
+</footer>
+
 
 <script>
+
+// ===================================
 // SECTION NAVIGATION
+// ===================================
+
 function showSection(id) {
   document.querySelectorAll(".panel").forEach(panel => {
     panel.classList.remove("active");
   });
-  document.getElementById(id).classList.add("active");
-  window.scrollTo(0,0);
+
+  const target = document.getElementById(id);
+
+  if (target) {
+    target.classList.add("active");
+    window.scrollTo(0,0);
+  }
 }
 
-// SAFE LOCAL STORAGE
+
+// ===================================
+// LOCAL STORAGE
+// ===================================
+
 function getData(key, fallback) {
   try {
     const value = localStorage.getItem("ffedoge_" + key);
     return value === null ? fallback : JSON.parse(value);
-  } catch (error) {
+  } catch(error) {
     return fallback;
   }
 }
 
 function saveData(key, value) {
-  localStorage.setItem("ffedoge_" + key, JSON.stringify(value));
+  try {
+    localStorage.setItem("ffedoge_" + key, JSON.stringify(value));
+  } catch(error) {
+    console.error("Unable to save:", error);
+  }
 }
 
-// SAVE TEXT AREAS
-function connectSavedText(id, key) {
+function connectSavedText(id,key) {
   const field = document.getElementById(id);
   if (!field) return;
-  field.value = getData(key, "");
-  field.addEventListener("input", () => saveData(key, field.value));
+
+  field.value = getData(key,"");
+
+  field.addEventListener("input", () => {
+    saveData(key,field.value);
+  });
 }
 
-connectSavedText("businessNotes", "business_notes");
-connectSavedText("creativeIdeas", "creative_ideas");
-connectSavedText("missionGoals", "mission_goals");
-connectSavedText("reflection", "daily_reflection");
+connectSavedText("businessNotes","business_notes");
+connectSavedText("creativeIdeas","creative_ideas");
+connectSavedText("missionGoals","mission_goals");
+connectSavedText("reflection","daily_reflection");
 
-// INTELLIGENCE CENTER CHAT
+
+// ===================================
+// FFEDOGE AI CONNECTION
+// ===================================
+
+const API_URL = "https://ffedoge.onrender.com/chat";
+
 async function sendMessage() {
+
   const field = document.getElementById("question");
-  const message = field.value.trim();
   const box = document.getElementById("chatBox");
+  const button = document.getElementById("sendButton");
+  const status = document.getElementById("aiStatus");
+
+  const message = field.value.trim();
 
   if (!message) return;
 
-  addChatMessage("You", message, "user-message");
+  addChatMessage("You",message,"user-message");
+
   field.value = "";
 
-  const loading = addChatMessage("FFEDOGE", "Thinking...", "ai-message");
+  button.disabled = true;
+  button.textContent = "Thinking...";
+  status.textContent = "FFEDOGE is processing your request...";
+
+  const loading = addChatMessage(
+    "FFEDOGE",
+    "Thinking...",
+    "ai-message"
+  );
 
   try {
-    const response = await fetch("https://ffedoge.onrender.com/chat", {
-      method: "POST",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({message})
+
+    const response = await fetch(API_URL, {
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json"
+      },
+      body:JSON.stringify({
+        message:message
+      })
     });
 
     const data = await response.json();
@@ -536,36 +706,87 @@ async function sendMessage() {
       throw new Error(data.error || "Server error " + response.status);
     }
 
-    loading.textContent = "FFEDOGE: " + (data.reply || "No response received.");
-  } catch (error) {
-    loading.textContent = "FFEDOGE ERROR: " + error.message;
+    loading.textContent =
+      "FFEDOGE: " + (data.reply || "No response received.");
+
+    status.textContent = "FFEDOGE response received.";
+
+  } catch(error) {
+
+    loading.textContent =
+      "FFEDOGE ERROR: " + error.message;
+
+    status.textContent =
+      "Connection problem. Check your Render server.";
+
+  } finally {
+
+    button.disabled = false;
+    button.textContent = "Send Message";
+    box.scrollTop = box.scrollHeight;
+
   }
-  box.scrollTop = box.scrollHeight;
 }
 
-function addChatMessage(name, message, className) {
+
+// This function connects ALL intelligence buttons to the AI.
+
+function askFFEDOGE(message) {
+  document.getElementById("question").value = message;
+  sendMessage();
+}
+
+
+// ===================================
+// CHAT DISPLAY
+// ===================================
+
+function addChatMessage(name,message,className) {
+
   const box = document.getElementById("chatBox");
+
   const div = document.createElement("div");
+
   div.className = "chat-message " + className;
+
   div.textContent = name + ": " + message;
+
   box.appendChild(div);
+
   box.scrollTop = box.scrollHeight;
+
   return div;
 }
 
+
+// ===================================
 // VOICE TO TEXT
+// ===================================
+
+let recognition = null;
+
 function startVoice() {
+
   const SpeechRecognition =
-    window.SpeechRecognition || window.webkitSpeechRecognition;
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
 
   const status = document.getElementById("voiceStatus");
 
   if (!SpeechRecognition) {
-    status.textContent = "Voice recognition is not supported in this browser. Try Chrome.";
+    status.textContent =
+      "Voice recognition unavailable. Try Chrome.";
     return;
   }
 
-  const recognition = new SpeechRecognition();
+  if (recognition) {
+    try {
+      recognition.stop();
+    } catch(error) {}
+  }
+
+  recognition = new SpeechRecognition();
+
   recognition.lang = "en-US";
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
@@ -573,26 +794,43 @@ function startVoice() {
   status.textContent = "Listening... Speak now.";
 
   recognition.onresult = event => {
-    const transcript = event.results[0][0].transcript;
+
+    const transcript =
+      event.results[0][0].transcript;
+
     const field = document.getElementById("question");
-    field.value = (field.value + " " + transcript).trim();
-    status.textContent = "Voice captured. Tap Send Message when ready.";
+
+    field.value =
+      (field.value + " " + transcript).trim();
+
+    status.textContent =
+      "Voice captured. Tap Send Message when ready.";
   };
 
   recognition.onerror = event => {
-    status.textContent = "Microphone issue: " + event.error;
+    status.textContent =
+      "Microphone issue: " + event.error;
   };
 
   recognition.onend = () => {
     if (status.textContent === "Listening... Speak now.") {
       status.textContent = "Voice session ended.";
     }
+    recognition = null;
   };
 
-  recognition.start();
+  try {
+    recognition.start();
+  } catch(error) {
+    status.textContent = "Unable to start microphone.";
+  }
 }
 
-// DAILY WORK SCHEDULE — 210 MINUTES
+
+// ===================================
+// DAILY WORK SCHEDULE
+// ===================================
+
 const workTasks = [
   {name:"Intelligence & Research",minutes:45},
   {name:"Business Operations",minutes:45},
@@ -602,243 +840,437 @@ const workTasks = [
 ];
 
 function renderSchedule() {
-  const list = document.getElementById("scheduleList");
-  if (!list) return;
 
-  const checked = getData("schedule_checked", []);
+  const list = document.getElementById("scheduleList");
+
+  const checked = getData("schedule_checked",[]);
+
   list.replaceChildren();
 
   let total = 0;
 
   workTasks.forEach((task,index) => {
+
     const label = document.createElement("label");
+
     label.className = "entry";
     label.style.display = "block";
 
     const checkbox = document.createElement("input");
+
     checkbox.type = "checkbox";
     checkbox.checked = checked.includes(index);
     checkbox.style.width = "auto";
     checkbox.style.marginRight = "10px";
 
-    checkbox.addEventListener("change", () => {
-      let current = getData("schedule_checked", []);
-      if (checkbox.checked && !current.includes(index)) current.push(index);
-      if (!checkbox.checked) current = current.filter(i => i !== index);
-      saveData("schedule_checked", current);
+    checkbox.addEventListener("change",() => {
+
+      let current = getData("schedule_checked",[]);
+
+      if (checkbox.checked && !current.includes(index)) {
+        current.push(index);
+      }
+
+      if (!checkbox.checked) {
+        current = current.filter(i => i !== index);
+      }
+
+      saveData("schedule_checked",current);
+
       renderSchedule();
+
     });
 
-    if (checkbox.checked) total += task.minutes;
+    if (checkbox.checked) {
+      total += task.minutes;
+    }
 
     label.appendChild(checkbox);
-    label.appendChild(document.createTextNode(
-      task.name + " — " + task.minutes + " minutes"
-    ));
+
+    label.appendChild(
+      document.createTextNode(
+        task.name + " — " + task.minutes + " minutes"
+      )
+    );
+
     list.appendChild(label);
+
   });
 
   document.getElementById("completedTime").textContent = total;
+
 }
 
 function resetSchedule() {
+
   if (confirm("Reset today's completed tasks?")) {
-    saveData("schedule_checked", []);
+
+    saveData("schedule_checked",[]);
+
     renderSchedule();
+
   }
+
 }
 
-// BUSINESS OPPORTUNITIES
-function addOpportunity() {
-  const field = document.getElementById("oppName");
-  const name = field.value.trim();
-  if (!name) return alert("Enter an opportunity first.");
 
-  const items = getData("opportunities", []);
+// ===================================
+// BUSINESS OPPORTUNITIES
+// ===================================
+
+function addOpportunity() {
+
+  const field = document.getElementById("oppName");
+
+  const name = field.value.trim();
+
+  if (!name) {
+    alert("Enter an opportunity first.");
+    return;
+  }
+
+  const items = getData("opportunities",[]);
+
   items.push({
-    name,
-    status: document.getElementById("oppStatus").value
+    name:name,
+    status:document.getElementById("oppStatus").value
   });
 
-  saveData("opportunities", items);
+  saveData("opportunities",items);
+
   field.value = "";
+
   renderOpportunities();
+
 }
 
 function renderOpportunities() {
+
   const list = document.getElementById("opportunityList");
+
   list.replaceChildren();
 
-  getData("opportunities", []).forEach((item,index) => {
+  getData("opportunities",[]).forEach((item,index) => {
+
     const entry = document.createElement("div");
+
     entry.className = "entry";
-    entry.textContent = item.name + " — " + item.status + " ";
+
+    entry.textContent =
+      item.name + " — " + item.status + " ";
 
     const del = document.createElement("button");
+
     del.textContent = "Delete";
+
     del.onclick = () => {
-      const items = getData("opportunities", []);
+
+      const items = getData("opportunities",[]);
+
       items.splice(index,1);
+
       saveData("opportunities",items);
+
       renderOpportunities();
+
     };
 
     entry.appendChild(del);
+
     list.appendChild(entry);
+
   });
+
 }
 
-// BUSINESS TASKS
-function addBusinessTask() {
-  const field = document.getElementById("businessTaskInput");
-  const task = field.value.trim();
-  if (!task) return alert("Enter a task first.");
 
-  const items = getData("business_tasks", []);
-  items.push({task,done:false});
+// ===================================
+// BUSINESS TASKS
+// ===================================
+
+function addBusinessTask() {
+
+  const field = document.getElementById("businessTaskInput");
+
+  const task = field.value.trim();
+
+  if (!task) {
+    alert("Enter a task first.");
+    return;
+  }
+
+  const items = getData("business_tasks",[]);
+
+  items.push({
+    task:task,
+    done:false
+  });
+
   saveData("business_tasks",items);
+
   field.value = "";
+
   renderBusinessTasks();
+
 }
 
 function renderBusinessTasks() {
+
   const list = document.getElementById("businessTaskList");
+
   list.replaceChildren();
 
-  getData("business_tasks", []).forEach((item,index) => {
+  getData("business_tasks",[]).forEach((item,index) => {
+
     const entry = document.createElement("div");
+
     entry.className = "entry";
 
     const checkbox = document.createElement("input");
+
     checkbox.type = "checkbox";
     checkbox.checked = item.done;
     checkbox.style.width = "auto";
+
     checkbox.onchange = () => {
-      const items = getData("business_tasks", []);
+
+      const items = getData("business_tasks",[]);
+
       items[index].done = checkbox.checked;
+
       saveData("business_tasks",items);
+
       renderBusinessTasks();
+
     };
 
     const label = document.createElement("span");
+
     label.textContent = " " + item.task;
-    if (item.done) label.style.textDecoration = "line-through";
+
+    if (item.done) {
+      label.style.textDecoration = "line-through";
+    }
 
     const del = document.createElement("button");
+
     del.textContent = "Delete";
+
     del.onclick = () => {
-      const items = getData("business_tasks", []);
+
+      const items = getData("business_tasks",[]);
+
       items.splice(index,1);
+
       saveData("business_tasks",items);
+
       renderBusinessTasks();
+
     };
 
     entry.append(checkbox,label,del);
+
     list.appendChild(entry);
+
   });
+
 }
 
+
+// ===================================
 // INCOME TRACKER
+// ===================================
+
 function addIncomeEntry() {
-  const description = document.getElementById("incomeDescription").value.trim();
-  const amount = Number(document.getElementById("incomeAmount").value);
-  const type = document.getElementById("incomeType").value;
+
+  const description =
+    document.getElementById("incomeDescription").value.trim();
+
+  const amount =
+    Number(document.getElementById("incomeAmount").value);
+
+  const type =
+    document.getElementById("incomeType").value;
 
   if (!description || !Number.isFinite(amount) || amount <= 0) {
-    return alert("Enter a description and an amount greater than zero.");
+
+    alert("Enter a description and an amount greater than zero.");
+
+    return;
   }
 
-  const items = getData("income_entries", []);
-  items.push({description,amount,type});
+  const items = getData("income_entries",[]);
+
+  items.push({
+    description:description,
+    amount:amount,
+    type:type
+  });
+
   saveData("income_entries",items);
 
   document.getElementById("incomeDescription").value = "";
+
   document.getElementById("incomeAmount").value = "";
+
   renderIncome();
+
 }
 
 function renderIncome() {
+
   const list = document.getElementById("incomeList");
+
   list.replaceChildren();
 
-  const items = getData("income_entries", []);
+  const items = getData("income_entries",[]);
+
   let earned = 0;
   let expenses = 0;
 
   items.forEach((item,index) => {
-    if (item.type === "earning") earned += item.amount;
-    else expenses += item.amount;
+
+    if (item.type === "earning") {
+      earned += item.amount;
+    } else {
+      expenses += item.amount;
+    }
 
     const entry = document.createElement("div");
+
     entry.className = "entry";
+
     entry.textContent =
       (item.type === "earning" ? "Earned: " : "Expense: ") +
-      item.description + " — $" + item.amount.toFixed(2) + " ";
+      item.description +
+      " — $" +
+      item.amount.toFixed(2) +
+      " ";
 
     const del = document.createElement("button");
+
     del.textContent = "Delete";
+
     del.onclick = () => {
-      const current = getData("income_entries", []);
+
+      const current = getData("income_entries",[]);
+
       current.splice(index,1);
+
       saveData("income_entries",current);
+
       renderIncome();
+
     };
 
     entry.appendChild(del);
+
     list.appendChild(entry);
+
   });
 
-  document.getElementById("totalEarned").textContent = "$" + earned.toFixed(2);
-  document.getElementById("totalExpenses").textContent = "$" + expenses.toFixed(2);
-  document.getElementById("netProfit").textContent = "$" + (earned-expenses).toFixed(2);
+  document.getElementById("totalEarned").textContent =
+    "$" + earned.toFixed(2);
+
+  document.getElementById("totalExpenses").textContent =
+    "$" + expenses.toFixed(2);
+
+  document.getElementById("netProfit").textContent =
+    "$" + (earned-expenses).toFixed(2);
+
 }
 
+
+// ===================================
 // CREATIVE PROJECTS
+// ===================================
+
 function saveCreative() {
-  const title = document.getElementById("creativeTitle").value.trim();
-  const notes = document.getElementById("creativeNotes").value.trim();
-  const type = document.getElementById("creativeType").value;
 
-  if (!title || !notes) return alert("Enter a project title and some content.");
+  const title =
+    document.getElementById("creativeTitle").value.trim();
 
-  const projects = getData("creative_projects", []);
-  projects.push({title,notes,type});
+  const notes =
+    document.getElementById("creativeNotes").value.trim();
+
+  const type =
+    document.getElementById("creativeType").value;
+
+  if (!title || !notes) {
+
+    alert("Enter a project title and some content.");
+
+    return;
+  }
+
+  const projects = getData("creative_projects",[]);
+
+  projects.push({
+    title:title,
+    notes:notes,
+    type:type
+  });
+
   saveData("creative_projects",projects);
 
   document.getElementById("creativeTitle").value = "";
+
   document.getElementById("creativeNotes").value = "";
+
   renderCreative();
+
 }
 
 function renderCreative() {
+
   const list = document.getElementById("creativeList");
+
   list.replaceChildren();
 
-  getData("creative_projects", []).forEach((project,index) => {
+  getData("creative_projects",[]).forEach((project,index) => {
+
     const entry = document.createElement("div");
+
     entry.className = "entry";
 
     const title = document.createElement("strong");
-    title.textContent = project.title + " — " + project.type;
+
+    title.textContent =
+      project.title + " — " + project.type;
 
     const notes = document.createElement("p");
+
     notes.textContent = project.notes;
 
     const del = document.createElement("button");
+
     del.textContent = "Delete";
+
     del.onclick = () => {
-      const projects = getData("creative_projects", []);
+
+      const projects = getData("creative_projects",[]);
+
       projects.splice(index,1);
+
       saveData("creative_projects",projects);
+
       renderCreative();
+
     };
 
     entry.append(title,notes,del);
+
     list.appendChild(entry);
+
   });
+
 }
 
+
+// ===================================
 // LOAD SAVED INFORMATION
+// ===================================
+
 renderSchedule();
 renderOpportunities();
 renderBusinessTasks();
@@ -846,5 +1278,6 @@ renderIncome();
 renderCreative();
 
 </script>
+
 </body>
 </html>
