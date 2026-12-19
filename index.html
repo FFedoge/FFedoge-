@@ -25,11 +25,16 @@ textarea{min-height:110px;resize:vertical}.home-grid{display:grid;grid-template-
 .chat-message{padding:10px;margin:7px 0;border-radius:7px;line-height:1.5;overflow-wrap:anywhere}.user-message{background:#292929}
 .ai-message{background:#171717;border:1px solid #555}.summary{padding:12px;border:1px solid #666;border-radius:8px;margin-top:12px}
 .muted{color:#aaa;font-size:13px}.back{margin-bottom:12px}.status{color:#c0c0c0;font-size:13px}
-.preview{display:block;max-width:100%;max-height:320px;margin:12px auto;border:1px solid #777;border-radius:8px}
+.preview{display:block;max-width:100%;max-height:420px;margin:12px auto;border:1px solid #777;border-radius:8px}
+.crop-wrap{width:100%;max-height:460px;overflow:hidden;background:#050505;border:1px solid #555;border-radius:8px;margin:12px 0}
+.crop-wrap img{display:block;max-width:100%;max-height:420px}
+.crop-tools{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
 footer{text-align:center;color:#888;font-size:12px;padding:25px 10px;border-top:1px solid #444;margin-top:30px}
 @media(max-width:420px){main{padding:12px}.dept-card{min-height:125px}.logo{font-size:27px}}
 </style>
-<!-- Tesseract.js performs OCR in the browser. It does not use your OpenAI API credits. -->
+<!-- Free browser libraries: image cropping and OCR; neither uses OpenAI API credits. Internet is needed to load them the first time. -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
@@ -45,11 +50,7 @@ footer{text-align:center;color:#888;font-size:12px;padding:25px 10px;border-top:
 <div class="dept-card" onclick="showSection('schedule')"><span class="symbol">◷</span><strong>DAILY WORK SCHEDULE</strong><small>3.5 Hour Workday</small></div>
 <div class="dept-card" onclick="showSection('business')"><span class="symbol">◇</span><strong>BUSINESS OPERATIONS</strong><small>Opportunities • Income • Tasks</small></div>
 <div class="dept-card" onclick="showSection('creative')"><span class="symbol">✧</span><strong>CREATIVE STUDIO</strong><small>Content • Stories • Social Media</small></div>
-<div class="dept-card" onclick="showSection('capture')">
-<span class="symbol">📸</span>
-<strong>IDEA CAPTURE &amp; EXECUTION</strong>
-<small>Photos • Notes • Action Plans</small>
-</div>
+<div class="dept-card" onclick="showSection('capture')"><span class="symbol">📸</span><strong>IDEA CAPTURE & EXECUTION</strong><small>Photos • Notes • Action Plans</small></div>
 <div class="dept-card wide" onclick="showSection('mission')"><span class="symbol">☥</span><strong>MISSION CONTROL</strong><small>Purpose • Goals • Progress</small></div>
 </div></section>
 
@@ -89,7 +90,16 @@ footer{text-align:center;color:#888;font-size:12px;padding:25px 10px;border-top:
 <h3>01 — CAPTURE A NOTE</h3>
 <p class="muted">Take a clear photo of one page at a time, or choose an existing picture. Your image is processed in this browser; it is not sent to the FFEDOGE AI server.</p>
 <input id="notePhoto" type="file" accept="image/*" capture="environment" onchange="previewNotePhoto(event)">
-<img id="notePreview" class="preview" alt="Your note preview" hidden>
+<div class="crop-wrap" id="cropWrap" hidden><img id="notePreview" alt="Your note preview"></div>
+<div class="crop-tools" id="cropTools" hidden>
+<button class="secondary" onclick="rotateNotePhoto(-90)">↶ Rotate</button>
+<button class="secondary" onclick="rotateNotePhoto(90)">Rotate ↷</button>
+<button class="secondary" onclick="zoomNotePhoto(0.1)">＋ Zoom</button>
+<button class="secondary" onclick="zoomNotePhoto(-0.1)">－ Zoom</button>
+<button class="secondary" onclick="resetNoteCrop()">Reset Crop</button>
+<button onclick="applyNoteCrop()" id="applyCropButton">Apply Crop</button>
+</div>
+<p class="muted">Drag the photo to position it and drag the crop corners to select the part you want FFEDOGE to read.</p>
 <button onclick="readNotePhoto()" id="readPhotoButton">Read My Note</button>
 <p id="ocrStatus" class="status">Waiting for a photo.</p>
 </div>
@@ -166,8 +176,12 @@ function saveCreative(){const title=document.getElementById("creativeTitle").val
 function renderCreative(){const list=document.getElementById("creativeList");list.replaceChildren();getData("creative_projects",[]).forEach((p,i)=>{const e=document.createElement("div");e.className="entry";const t=document.createElement("strong");t.textContent=p.title+" — "+p.type;const n=document.createElement("p");n.textContent=p.notes;const b=document.createElement("button");b.textContent="Delete";b.onclick=()=>{const a=getData("creative_projects",[]);a.splice(i,1);saveData("creative_projects",a);renderCreative()};e.append(t,n,b);list.append(e)})}
 
 /* PHOTO NOTE CAPTURE: OCR runs locally in the browser, not through the paid AI API. */
-let selectedPhoto=null;
-function previewNotePhoto(event){const file=event.target.files&&event.target.files[0],img=document.getElementById("notePreview"),status=document.getElementById("ocrStatus");if(!file)return;if(!file.type.startsWith("image/")){status.textContent="Please choose an image file.";return}selectedPhoto=file;img.src=URL.createObjectURL(file);img.hidden=false;status.textContent="Photo ready. Tap Read My Note."}
+let selectedPhoto=null, noteCropper=null, originalPhoto=null;
+function previewNotePhoto(event){const file=event.target.files&&event.target.files[0],img=document.getElementById("notePreview"),status=document.getElementById("ocrStatus");if(!file)return;if(!file.type.startsWith("image/")){status.textContent="Please choose an image file.";return}selectedPhoto=file;originalPhoto=file;if(noteCropper){noteCropper.destroy();noteCropper=null}const url=URL.createObjectURL(file);img.onload=()=>{if(typeof Cropper==="undefined"){status.textContent="Crop tool did not load. You can still read the original photo.";return}noteCropper=new Cropper(img,{viewMode:1,dragMode:"move",autoCropArea:0.9, responsive:true,background:false,rotatable:true,zoomable:true,scalable:false, movable:true, guides:true, center:true, highlight:true, cropBoxMovable:true,cropBoxResizable:true, toggleDragModeOnDblclick:false})};img.src=url;document.getElementById("cropWrap").hidden=false;document.getElementById("cropTools").hidden=false;status.textContent="Photo ready. Adjust the crop, then tap Apply Crop before reading."}
+function rotateNotePhoto(degrees){if(noteCropper)noteCropper.rotate(degrees)}
+function zoomNotePhoto(amount){if(noteCropper)noteCropper.zoom(amount)}
+function resetNoteCrop(){if(noteCropper)noteCropper.reset();selectedPhoto=originalPhoto;document.getElementById("ocrStatus").textContent="Crop reset. Adjust the photo or apply the crop."}
+function applyNoteCrop(){const status=document.getElementById("ocrStatus");if(!noteCropper){status.textContent="Crop tool is unavailable. You can still read the original photo.";return}const button=document.getElementById("applyCropButton");button.disabled=true;try{const canvas=noteCropper.getCroppedCanvas({maxWidth:2400,maxHeight:3200,imageSmoothingEnabled:true,imageSmoothingQuality:"high"});if(!canvas)throw new Error("Could not create cropped image");canvas.toBlob(blob=>{if(!blob){status.textContent="Could not apply crop. Try again.";button.disabled=false;return}selectedPhoto=new File([blob],"ffedoge-cropped-note.jpg",{type:"image/jpeg"});const img=document.getElementById("notePreview");if(noteCropper){noteCropper.destroy();noteCropper=null}img.src=URL.createObjectURL(selectedPhoto);status.textContent="Crop applied. FFEDOGE will read only the cropped photo.";button.disabled=false;document.getElementById("cropTools").hidden=true},"image/jpeg",0.92)}catch(err){status.textContent="Crop failed. Reset the crop and try again.";button.disabled=false}}
 async function readNotePhoto(){if(!selectedPhoto)return alert("Take or choose a photo first.");const status=document.getElementById("ocrStatus"),button=document.getElementById("readPhotoButton"),field=document.getElementById("capturedText");if(!window.Tesseract){status.textContent="OCR library did not load. Check internet connection and reload.";return}button.disabled=true;status.textContent="Reading the photo on this device. This may take a minute...";try{const result=await Tesseract.recognize(selectedPhoto,"eng",{logger:m=>{if(m.status==="recognizing text")status.textContent="Reading note: "+Math.round((m.progress||0)*100)+"%"}});field.value=(field.value+"\n\n"+result.data.text.trim()).trim();status.textContent="Text extracted. Review and correct it before creating a plan."}catch(err){status.textContent="Could not read this photo. Try brighter light, a flatter page, and a closer picture."}finally{button.disabled=false}}
 function saveRawIdea(){const text=document.getElementById("capturedText").value.trim();if(!text)return alert("Add or extract a note first.");const a=getData("captured_ideas",[]);a.unshift({text,created:new Date().toLocaleString(),plan:"",status:"Note saved"});if(saveData("captured_ideas",a)){document.getElementById("capturedText").value="";document.getElementById("ideaResult").hidden=true;renderIdeas();alert("Your note has been saved on this device.")}}
 function makeLocalPlan(text){const clean=text.split(/\n+/).map(s=>s.trim()).filter(Boolean);const actions=[];const seen=new Set();clean.forEach(line=>{let s=line.replace(/^[-*•\d.)\s]+/,"").trim();if(s.length>3&&!seen.has(s.toLowerCase())){seen.add(s.toLowerCase());actions.push(s)}});if(!actions.length)actions.push("Review the note and identify the main goal.");return actions.slice(0,12)}
