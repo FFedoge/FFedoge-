@@ -218,67 +218,137 @@ footer {
   </button>
 
   <h1>INTELLIGENCE CENTER</h1>
+  
+<!-- INTELLIGENCE CENTER -->
+<section id="intelligence" class="panel">
+
+  <button class="secondary back" onclick="showSection('home')">
+    ← Back to Command Center
+  </button>
+
+  <h1>INTELLIGENCE CENTER</h1>
   <p>FFEDOGE Strategic Intelligence System</p>
 
-  <div class="panel">
+  <!-- ONLINE STATUS -->
+  <div class="card">
     <h2>🧠 FFEDOGE ONLINE</h2>
     <h3>What are we working on today?</h3>
-    <p>Your independent-minded AI strategic advisor.</p>
+    <p>Your loyal assistant and independent-minded strategic advisor.</p>
+    <p class="muted">THINK • ANALYZE • RESEARCH • EXECUTE • GROW</p>
   </div>
 
-  <div class="panel">
-    <h3>Ask FFEDOGE Anything</h3>
+  <!-- AI CONVERSATION -->
+  <div class="card">
+    <h2>01 — ASK FFEDOGE ANYTHING</h2>
+    <p>Discuss ideas, problems, opportunities and decisions.</p>
 
-    <div id="messages" class="messages">
-      <div class="message">
-        FFEDOGE: I'm ready. What's our next move?
+    <div id="chatBox" class="chat-box">
+      <div class="chat-message ai-message">
+        FFEDOGE: I'm online. What are we building today?
       </div>
     </div>
 
     <textarea
       id="question"
-      placeholder="Tell FFEDOGE what's on your mind..."
-      rows="4"
+      placeholder="Ask FFEDOGE anything. Type or use your voice..."
     ></textarea>
 
-    <div class="chatrow">
-      <button
-        id="sendButton"
-        class="action"
-        onclick="sendMessage()">
-        Send Message
-      </button>
+    <button onclick="sendMessage()" id="sendButton">
+      Send Message
+    </button>
 
-      <button
-        class="action"
-        onclick="voiceInput()">
-        🎤 Speak
-      </button>
-    </div>
+    <button class="secondary" onclick="startVoice()">
+      🎤 Speak to FFEDOGE
+    </button>
 
-    <p id="voiceStatus">Voice input ready.</p>
+    <p id="voiceStatus" class="muted">Voice input ready.</p>
   </div>
 
-  <div class="panel">
-    <h3>STRATEGIC OPERATIONS</h3>
+  <!-- STRATEGIC INTELLIGENCE -->
+  <div class="card">
+    <h2>02 — STRATEGIC INTELLIGENCE</h2>
+    <p>Choose an operation to begin.</p>
 
-    <button class="action" onclick="document.getElementById('question').value='Analyze income opportunities I can pursue with zero dollars.'">
-      Income Opportunities
+    <button onclick="askFFEDOGE('Analyze my current situation and identify my three highest priorities.')">
+      Strategic Analysis
     </button>
 
-    <button class="action" onclick="document.getElementById('question').value='Help me organize my 3.5 hour workday.'">
-      Daily Strategy
+    <button onclick="askFFEDOGE('Find realistic income opportunities I can pursue with zero dollars.')">
+      Income Intelligence
     </button>
 
-    <button class="action" onclick="document.getElementById('question').value='Analyze my business ideas and recommend the strongest opportunity.'">
-      Business Analysis
+    <button onclick="askFFEDOGE('Research business opportunities and identify the best starting point.')">
+      Business Research
     </button>
 
-    <button class="action" onclick="document.getElementById('question').value='Challenge my thinking and identify what I might be overlooking.'">
+    <button onclick="askFFEDOGE('Challenge my current thinking. Identify weaknesses, risks and better approaches.')">
       Challenge My Thinking
     </button>
   </div>
+
+  <!-- DECISION CENTER -->
+  <div class="card">
+    <h2>03 — DECISION SUPPORT</h2>
+    <p>Make informed decisions before taking action.</p>
+
+    <button onclick="askFFEDOGE('Help me evaluate a decision by comparing benefits, risks, costs and possible outcomes.')">
+      Evaluate a Decision
+    </button>
+
+    <button onclick="askFFEDOGE('Identify the biggest risks in my current plans and suggest solutions.')">
+      Risk Assessment
+    </button>
+
+    <button onclick="askFFEDOGE('Create a practical action plan with clear steps and priorities.')">
+      Build an Action Plan
+    </button>
+  </div>
+
+  <!-- DAILY INTELLIGENCE -->
+  <div class="card">
+    <h2>04 — DAILY INTELLIGENCE BRIEFING</h2>
+    <p>Get organized and focus on what matters.</p>
+
+    <button onclick="askFFEDOGE('Create my daily intelligence briefing. Include priorities, opportunities, challenges and three actions I should complete today.')">
+      Generate Daily Briefing
+    </button>
+
+    <button onclick="askFFEDOGE('Review my 3.5 hour workday and recommend how to use my time most effectively.')">
+      Review My Workday
+    </button>
+  </div>
+
+  <!-- RESEARCH CENTER -->
+  <div class="card">
+    <h2>05 — RESEARCH CENTER</h2>
+    <p>Investigate ideas and opportunities.</p>
+
+    <textarea
+      id="researchTopic"
+      placeholder="Enter a topic, business idea or opportunity to investigate..."
+    ></textarea>
+
+    <button onclick="askFFEDOGE('Help me research this topic: ' + document.getElementById('researchTopic').value)">
+      Investigate Topic
+    </button>
+  </div>
+
+  <!-- PERSONAL ADVISOR -->
+  <div class="card">
+    <h2>06 — INDEPENDENT ADVISOR</h2>
+    <p>
+      FFEDOGE should not simply agree with everything.
+      It should identify blind spots, question assumptions
+      and recommend better strategies when appropriate.
+    </p>
+
+    <button onclick="askFFEDOGE('Act as my independent advisor. Review my goals, challenge my assumptions and tell me what I need to hear, not just what I want to hear.')">
+      Activate Independent Advisor
+    </button>
+  </div>
+
 </section>
+
 
 <!-- DAILY WORK SCHEDULE -->
 <section id="schedule" class="panel">
