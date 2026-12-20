@@ -494,6 +494,64 @@ recognition.start();
 }
 
 /* MEMORY CENTER */
+  /* MEMORY CENTER VOICE INPUT */
+let memoryRecognition = null;
+
+function startMemoryVoice(){
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if(!SR){
+$("memoryVoiceStatus").textContent =
+"Voice input is not supported here. Try Chrome.";
+return;
+}
+
+if(memoryRecognition){
+memoryRecognition.stop();
+}
+
+memoryRecognition = new SR();
+memoryRecognition.lang = "en-US";
+memoryRecognition.continuous = true;
+memoryRecognition.interimResults = false;
+
+$("memoryVoiceStatus").textContent = "Listening... Speak your memory.";
+
+memoryRecognition.onresult = function(event){
+let spokenText = "";
+
+for(let i = event.resultIndex; i < event.results.length; i++){
+if(event.results[i].isFinal){
+spokenText += event.results[i][0].transcript + " ";
+}
+}
+
+if(spokenText){
+const box = $("memoryContent");
+box.value += (box.value.trim() ? " " : "") + spokenText.trim();
+box.dispatchEvent(new Event("input"));
+$("memoryVoiceStatus").textContent = "Words captured. Keep speaking or tap Stop Recording.";
+}
+};
+
+memoryRecognition.onerror = function(event){
+$("memoryVoiceStatus").textContent = "Microphone message: " + event.error;
+};
+
+memoryRecognition.onend = function(){
+$("memoryVoiceStatus").textContent += " Recording stopped.";
+};
+
+memoryRecognition.start();
+}
+
+function stopMemoryVoice(){
+if(memoryRecognition){
+memoryRecognition.stop();
+memoryRecognition = null;
+$("memoryVoiceStatus").textContent = "Recording stopped. Review your words and save your memory.";
+}
+}
 function saveMemory(){
 const title=$("memoryTitle").value.trim();
 const content=$("memoryContent").value.trim();
