@@ -176,17 +176,34 @@ footer{text-align:center;color:#888;padding:25px;font-size:12px}
 <section id="memory" class="panel">
 <button class="secondary" onclick="showSection('home')">← Command Center</button>
 <h2>MEMORY CENTER</h2>
+
 <div class="card">
 <h3>01 — SAVE A MEMORY</h3>
+
 <input id="memoryTitle" placeholder="Give this memory a title">
+
 <select id="memoryCategory">
-<option>Personal</option><option>Business</option><option>Creative</option>
-<option>Mission</option><option>Research</option><option>Important Instructions</option>
+<option>Personal</option>
+<option>Business</option>
+<option>Creative</option>
+<option>Mission</option>
+<option>Research</option>
+<option>Important Instructions</option>
 </select>
+
 <textarea id="memoryContent" placeholder="What should FFEDOGE remember?"></textarea>
-<button onclick="saveMemory()">Save Memory</button>
+
+<button type="button" onclick="startMemoryVoice()">🎤 SPEAK YOUR MEMORY</button>
+
+<button type="button" class="secondary" onclick="stopMemoryVoice()">■ STOP RECORDING</button>
+
+<p id="memoryVoiceStatus" class="status">Tap the microphone and speak.</p>
+
+<button onclick="saveMemory()">SAVE MEMORY</button>
+
 <p id="memoryStatus" class="status">Memories are stored on this device.</p>
 </div>
+
 <div class="card">
 <h3>02 — SEARCH YOUR MEMORIES</h3>
 <input id="memorySearch" placeholder="Search saved memories..." oninput="renderMemories()">
