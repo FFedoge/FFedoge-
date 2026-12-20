@@ -486,7 +486,123 @@ recognition.onresult=e=>{$("question").value+= " "+e.results[0][0].transcript;$(
 recognition.onerror=e=>$("voiceStatus").textContent=e.error;
 recognition.start();
 }
+/* MEMORY CENTER */
 
+function saveMemory(){
+const title=$("memoryTitle").value.trim();
+const content=$("memoryContent").value.trim();
+const category=$("memoryCategory").value;
+
+if(!title||!content){
+alert("Enter a title and memory first.");
+return;
+}
+
+const memories=getData("memories",[]);
+
+memories.unshift({
+id:Date.now(),
+title,
+content,
+category,
+created:new Date().toLocaleString()
+});
+
+if(saveData("memories",memories)){
+$("memoryTitle").value="";
+$("memoryContent").value="";
+$("memoryStatus").textContent="Memory successfully saved.";
+renderMemories();
+}
+}
+
+function renderMemories(){
+const list=$("memoryList");
+list.replaceChildren();
+
+const search=$("memorySearch").value.toLowerCase().trim();
+const filter=$("memoryFilter").value;
+
+const memories=getData("memories",[]);
+
+const results=memories.filter(m=>{
+const matchesCategory=filter==="All"||m.category===filter;
+const matchesSearch=(m.title+" "+m.content+" "+m.category).toLowerCase().includes(search);
+return matchesCategory&&matchesSearch;
+});
+
+if(!results.length){
+const empty=document.createElement("p");
+empty.className="muted";
+empty.textContent="No matching memories found.";
+list.append(empty);
+return;
+}
+
+results.forEach(memory=>{
+const entry=document.createElement("div");
+entry.className="entry";
+
+const title=document.createElement("strong");
+title.textContent=memory.title;
+
+const category=document.createElement("p");
+category.className="status";
+category.textContent=memory.category+" • "+memory.created;
+
+const content=document.createElement("p");
+content.textContent=memory.content;
+
+const edit=document.createElement("button");
+edit.textContent="Edit";
+edit.onclick=()=>editMemory(memory.id);
+
+const del=document.createElement("button");
+del.className="secondary";
+del.textContent="Delete";
+del.onclick=()=>deleteMemory(memory.id);
+
+entry.append(title,category,content,edit,del);
+list.append(entry);
+});
+}
+
+function editMemory(id){
+const memories=getData("memories",[]);
+const memory=memories.find(m=>m.id===id);
+
+if(!memory)return;
+
+const title=prompt("Edit memory title:",memory.title);
+if(title===null)return;
+
+const content=prompt("Edit memory content:",memory.content);
+if(content===null)return;
+
+if(!title.trim()||!content.trim()){
+alert("Title and content cannot be empty.");
+return;
+}
+
+memory.title=title.trim();
+memory.content=content.trim();
+
+if(saveData("memories",memories)){
+$("memoryStatus").textContent="Memory updated.";
+renderMemories();
+}
+}
+
+function deleteMemory(id){
+if(!confirm("Delete this memory permanently?"))return;
+
+const memories=getData("memories",[]);
+const updated=memories.filter(m=>m.id!==id);
+
+if(saveData("memories",updated)){
+renderMemories();
+}
+}
 /* SCHEDULE */
 const tasks=[["Intelligence & Research",45],["Business Operations",45],["Creative Studio",60],["Strategy & Income",30],["Reflection",30]];
 function renderSchedule(){
