@@ -303,33 +303,14 @@ footer{text-align:center;color:#888;padding:25px;font-size:12px}
 
 <script>
 function $(id){return document.getElementById(id)}
+
 function showSection(id){
 document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
 $(id).classList.add("active");
 window.scrollTo(0,0);
-if(id==="capture")renderIdeas();
-}
-function getData(k,f){try{return JSON.parse(localStorage.getItem("ffedoge_"+k))??f}catch(e){return f}}
-function saveData(k,v){try{localStorage.setItem("ffedoge_"+k,JSON.stringify(v));return true}catch(e){alert("Storage unavailable or full.");return false}}
-function bindText(id,key){$(id).value=getData(key,"");$(id).addEventListener("input",()=>saveData(key,$(id).value))}
-["businessNotes","creativeIdeas","missionGoals","reflection"].forEach((id)=>bindText(id,id));
 
-/* PHOTO EDITOR */
-let cropper=null,editorFile=null,editorURL=null,editedBlob=null,rotation=0,flipped=false;
-function destroyCropper(){if(cropper){cropper.destroy();cropper=null}}
-function loadEditor(event){
-const file=event.target.files?.[0];
-if(!file||!file.type.startsWith("image/"))return;
-editorFile=file;
-destroyCropper();
-if(editorURL)URL.revokeObjectURL(editorURL);
-editorURL=URL.createObjectURL(file);
-const img=$("editorImage");
-img.src=editorURL;img.hidden=false;
-rotation=0;flipped=false;
-$("brightness").value=100;$("contrast").value=100;
-img.onload=()=>{cropper=new Cropper(img,{viewMode:1,autoCropArea:1,background:false, responsive:true})};
-$("editorStatus").textContent="Photo loaded. Drag the crop area to select what you want.";
+if(id==="capture")renderIdeas();
+if(id==="memory")renderMemories();
 }
 function rotateEditor(deg){if(cropper)cropper.rotate(deg)}
 function flipEditor(){if(cropper){flipped=!flipped;cropper.scaleX(flipped?-1:1)}}
