@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,8 +7,8 @@
 <title>FFEDOGE Command Center</title>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
 
 <style>
 :root{--black:#080808;--panel:#171717;--silver:#c0c0c0;--white:#f5f5f5}
@@ -19,10 +20,11 @@ header{text-align:center;padding:24px 12px;background:#101010;border-bottom:1px 
 .tagline{font-size:11px;color:#aaa;margin-top:8px;letter-spacing:2px}
 main{max-width:950px;margin:auto;padding:15px}
 h2,h3{color:silver}
-button{background:silver;color:#080808;border:0;padding:11px 13px;border-radius:7px;font-weight:bold;margin:5px 2px}
+button{background:silver;color:#080808;border:0;padding:11px 13px;border-radius:7px;font-weight:bold;margin:5px 2px;cursor:pointer}
 button.secondary{background:#292929;color:white;border:1px solid #777}
 button:disabled{opacity:.5}
 input,textarea,select{width:100%;padding:12px;margin:7px 0;background:#080808;color:white;border:1px solid #666;border-radius:7px;font-size:15px}
+input[type=range],input[type=checkbox]{width:auto}
 textarea{min-height:100px}
 .panel{display:none;background:#101010;border:1px solid #555;border-radius:12px;padding:15px;margin-top:15px}
 .panel.active{display:block}
@@ -34,7 +36,7 @@ textarea{min-height:100px}
 .dept-card small{display:block;color:#aaa;margin-top:8px}
 .wide{grid-column:span 2}
 .chat-box{min-height:150px;max-height:300px;overflow:auto;background:#050505;border:1px solid #555;padding:10px}
-.chat-message{padding:10px;margin:7px 0;background:#202020;overflow-wrap:anywhere}
+.chat-message{padding:10px;margin:7px 0;background:#202020;overflow-wrap:anywhere;white-space:pre-wrap}
 .ai-message{border:1px solid #555}
 .user-message{background:#333}
 .preview{display:block;max-width:100%;max-height:350px;margin:12px auto;border:1px solid #777}
@@ -63,6 +65,7 @@ footer{text-align:center;color:#888;padding:25px;font-size:12px}
 <div class="card">
 <h3>FFEDOGE ONLINE</h3>
 <p>What are we working on today?</p>
+<p class="muted">Your local tools are ready. AI chat requires an active API connection.</p>
 </div>
 <div class="home-grid">
 <div class="dept-card wide" onclick="showSection('capture')">
@@ -84,9 +87,7 @@ footer{text-align:center;color:#888;padding:25px;font-size:12px}
 <span class="symbol">✧</span><strong>CREATIVE STUDIO</strong><small>Content • Stories</small>
 </div>
 <div class="dept-card wide" onclick="showSection('memory')">
-<span class="symbol">🧠</span>
-<strong>MEMORY CENTER</strong>
-<small>Remember • Organize • Retrieve</small>
+<span class="symbol">🧠</span><strong>MEMORY CENTER</strong><small>Remember • Organize • Retrieve</small>
 </div>
 <div class="dept-card wide" onclick="showSection('mission')">
 <span class="symbol">☥</span><strong>MISSION CONTROL</strong><small>Purpose • Goals • Progress</small>
@@ -94,11 +95,9 @@ footer{text-align:center;color:#888;padding:25px;font-size:12px}
 </div>
 </section>
 
-<!-- PHOTO EDITOR -->
 <section id="editor" class="panel">
 <button class="secondary" onclick="showSection('home')">← Command Center</button>
 <h2>PHOTO EDITOR</h2>
-<p>Edit photographs before saving or extracting their words.</p>
 <div class="card">
 <h3>01 — SELECT YOUR PHOTO</h3>
 <input type="file" id="editorFile" accept="image/*" onchange="loadEditor(event)">
@@ -120,17 +119,15 @@ footer{text-align:center;color:#888;padding:25px;font-size:12px}
 <button onclick="cropEditor()">Apply Crop</button>
 <button onclick="saveEditor()">Save Edited Photo</button>
 <button onclick="sendEditorToCapture()">Send to Idea Capture</button>
-<p class="muted">Crop and enhancement happen on your device.</p>
 </div>
 </section>
 
-<!-- IDEA CAPTURE -->
 <section id="capture" class="panel">
 <button class="secondary" onclick="showSection('home')">← Command Center</button>
 <h2>IDEA CAPTURE & EXECUTION</h2>
 <div class="card">
 <h3>01 — CAPTURE A NOTE</h3>
-<input id="notePhoto" type="file" accept="image/*" onchange="previewNotePhoto(event)">
+<input type="file" id="notePhoto" accept="image/*" onchange="previewNotePhoto(event)">
 <img id="notePreview" class="preview" hidden alt="Note preview">
 <button onclick="openEditorFromCapture()">Open Photo Editor</button>
 <button onclick="readNotePhoto()" id="readPhotoButton">Read My Note</button>
@@ -149,7 +146,6 @@ footer{text-align:center;color:#888;padding:25px;font-size:12px}
 </div>
 </section>
 
-<!-- INTELLIGENCE -->
 <section id="intelligence" class="panel">
 <button class="secondary" onclick="showSection('home')">← Command Center</button>
 <h2>INTELLIGENCE CENTER</h2>
@@ -160,65 +156,49 @@ footer{text-align:center;color:#888;padding:25px;font-size:12px}
 <textarea id="question" placeholder="Ask FFEDOGE anything..."></textarea>
 <button onclick="sendMessage()" id="sendButton">Send Message</button>
 <button class="secondary" onclick="startVoice()">🎤 Speak</button>
-<p id="aiStatus" class="status">AI connection ready.</p>
+<p id="aiStatus" class="status">AI connection requires an active API account.</p>
 <p id="voiceStatus" class="status"></p>
 </div>
 <div class="card">
 <h3>STRATEGIC INTELLIGENCE</h3>
-<button onclick="askFFEDOGE('Analyze my current situation and identify my three highest priorities.')">Strategic Analysis</button>
-<button onclick="askFFEDOGE('Find realistic income opportunities I can pursue with zero dollars.')">Income Intelligence</button>
-<button onclick="askFFEDOGE('Challenge my thinking and recommend better strategies.')">Challenge My Thinking</button>
-<button onclick="askFFEDOGE('Create a practical action plan with clear steps.')">Build Action Plan</button>
+<button onclick="localAdvisor('Analyze my current situation and identify my three highest priorities.')">Strategic Analysis</button>
+<button onclick="localAdvisor('Find realistic income opportunities I can pursue with zero dollars.')">Income Intelligence</button>
+<button onclick="localAdvisor('Challenge my thinking and recommend better strategies.')">Challenge My Thinking</button>
+<button onclick="localAdvisor('Create a practical action plan with clear steps.')">Build Action Plan</button>
 </div>
 <div class="card">
 <h3>RESEARCH CENTER</h3>
 <textarea id="researchTopic" placeholder="What should we research?"></textarea>
-<button onclick="askFFEDOGE('Research this topic: '+document.getElementById('researchTopic').value)">Investigate Topic</button>
+<button onclick="localAdvisor('Research this topic: '+$('researchTopic').value)">Investigate Topic</button>
 </div>
 </section>
-<!-- MEMORY CENTER -->
+
 <section id="memory" class="panel">
 <button class="secondary" onclick="showSection('home')">← Command Center</button>
 <h2>MEMORY CENTER</h2>
-
 <div class="card">
 <h3>01 — SAVE A MEMORY</h3>
-
 <input id="memoryTitle" placeholder="Give this memory a title">
-
 <select id="memoryCategory">
-<option>Personal</option>
-<option>Business</option>
-<option>Creative</option>
-<option>Mission</option>
-<option>Research</option>
-<option>Important Instructions</option>
+<option>Personal</option><option>Business</option><option>Creative</option>
+<option>Mission</option><option>Research</option><option>Important Instructions</option>
 </select>
-
 <textarea id="memoryContent" placeholder="What should FFEDOGE remember?"></textarea>
-
 <button onclick="saveMemory()">Save Memory</button>
-<p id="memoryStatus" class="status">Your memories are stored on this device.</p>
+<p id="memoryStatus" class="status">Memories are stored on this device.</p>
 </div>
-
 <div class="card">
 <h3>02 — SEARCH YOUR MEMORIES</h3>
 <input id="memorySearch" placeholder="Search saved memories..." oninput="renderMemories()">
-
 <select id="memoryFilter" onchange="renderMemories()">
 <option value="All">All Categories</option>
-<option>Personal</option>
-<option>Business</option>
-<option>Creative</option>
-<option>Mission</option>
-<option>Research</option>
-<option>Important Instructions</option>
+<option>Personal</option><option>Business</option><option>Creative</option>
+<option>Mission</option><option>Research</option><option>Important Instructions</option>
 </select>
-
 <div id="memoryList"></div>
 </div>
 </section>
-<!-- SCHEDULE -->
+
 <section id="schedule" class="panel">
 <button class="secondary" onclick="showSection('home')">← Dashboard</button>
 <h2>DAILY WORK SCHEDULE</h2>
@@ -227,7 +207,6 @@ footer{text-align:center;color:#888;padding:25px;font-size:12px}
 <button onclick="resetSchedule()">Reset Checklist</button>
 </section>
 
-<!-- BUSINESS -->
 <section id="business" class="panel">
 <button class="secondary" onclick="showSection('home')">← Dashboard</button>
 <h2>BUSINESS OPERATIONS</h2>
@@ -261,25 +240,26 @@ footer{text-align:center;color:#888;padding:25px;font-size:12px}
 </div>
 </section>
 
-<!-- CREATIVE -->
 <section id="creative" class="panel">
 <button class="secondary" onclick="showSection('home')">← Dashboard</button>
 <h2>CREATIVE STUDIO</h2>
 <div class="card">
 <input id="creativeTitle" placeholder="Project title">
-<select id="creativeType"><option>Motivational Video</option><option>Facebook Post</option><option>TikTok Video</option><option>Original Story</option><option>Brand Content</option></select>
+<select id="creativeType">
+<option>Motivational Video</option><option>Facebook Post</option>
+<option>TikTok Video</option><option>Original Story</option><option>Brand Content</option>
+</select>
 <textarea id="creativeNotes" placeholder="Write your content..."></textarea>
 <button onclick="saveCreative()">Save Project</button>
 <div id="creativeList"></div>
 </div>
 <div class="card">
 <textarea id="creativeIdeas" placeholder="Creative ideas..."></textarea>
-<button onclick="askFFEDOGE('Create three original motivational video ideas.')">Generate Video Ideas</button>
-<button onclick="askFFEDOGE('Write a motivational social media post in my black and silver brand voice.')">Create Social Post</button>
+<button onclick="localAdvisor('Create three original motivational video ideas.')">Generate Video Ideas</button>
+<button onclick="localAdvisor('Write a motivational social media post in my black and silver brand voice.')">Create Social Post</button>
 </div>
 </section>
 
-<!-- MISSION -->
 <section id="mission" class="panel">
 <button class="secondary" onclick="showSection('home')">← Dashboard</button>
 <h2>MISSION CONTROL</h2>
@@ -294,7 +274,7 @@ footer{text-align:center;color:#888;padding:25px;font-size:12px}
 <textarea id="missionGoals" placeholder="Your goals..."></textarea>
 <h3>DAILY REFLECTION</h3>
 <textarea id="reflection" placeholder="What did you learn today?"></textarea>
-<button onclick="askFFEDOGE('Help me turn my mission into practical daily actions.')">Mission Advisor</button>
+<button onclick="localAdvisor('Help me turn my mission into practical daily actions.')">Mission Advisor</button>
 </div>
 </section>
 
@@ -304,23 +284,56 @@ footer{text-align:center;color:#888;padding:25px;font-size:12px}
 <script>
 function $(id){return document.getElementById(id)}
 
+function getData(key,fallback){
+try{return JSON.parse(localStorage.getItem("ffedoge_"+key))??fallback}
+catch(e){return fallback}
+}
+function saveData(key,value){
+try{localStorage.setItem("ffedoge_"+key,JSON.stringify(value));return true}
+catch(e){alert("Storage unavailable or full.");return false}
+}
+function bindText(id){
+const el=$(id);
+el.value=getData(id,"");
+el.addEventListener("input",()=>saveData(id,el.value));
+}
 function showSection(id){
 document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
 $(id).classList.add("active");
 window.scrollTo(0,0);
-
 if(id==="capture")renderIdeas();
 if(id==="memory")renderMemories();
+if(id==="schedule")renderSchedule();
+if(id==="business"){renderOpportunities();renderBusinessTasks();renderIncome()}
+if(id==="creative")renderCreative();
+}
+
+/* PHOTO EDITOR */
+let cropper=null,editorFile=null,editorURL=null,editedBlob=null,flipped=false;
+function destroyCropper(){if(cropper){cropper.destroy();cropper=null}}
+function loadEditor(event){
+const file=event.target.files?.[0];
+if(!file||!file.type.startsWith("image/"))return;
+editorFile=file;destroyCropper();
+if(editorURL)URL.revokeObjectURL(editorURL);
+editorURL=URL.createObjectURL(file);
+const img=$("editorImage");
+img.src=editorURL;img.hidden=false;
+$("brightness").value=100;$("contrast").value=100;flipped=false;
+img.onload=()=>{cropper=new Cropper(img,{viewMode:1,autoCropArea:1,background:false,responsive:true})};
+$("editorStatus").textContent="Photo loaded. Drag the crop area to select what you want.";
 }
 function rotateEditor(deg){if(cropper)cropper.rotate(deg)}
 function flipEditor(){if(cropper){flipped=!flipped;cropper.scaleX(flipped?-1:1)}}
 function resetEditor(){
 if(!editorFile)return;
-$("brightness").value=100;$("contrast").value=100;
-destroyCropper();
-$("editorImage").src=editorURL;
-$("editorImage").onload=()=>{cropper=new Cropper($("editorImage"),{viewMode:1,autoCropArea:1,background:false})};
-flipped=false;rotation=0;
+$("brightness").value=100;$("contrast").value=100;flipped=false;
+destroyCropper();$("editorImage").src=editorURL;
+$("editorImage").onload=()=>{cropper=new Cropper($("editorImage"),{viewMode:1,autoCropArea:1,background:false,responsive:true})};
+applyEditor();
+}
+function applyEditor(){
+$("editorImage").style.filter="brightness("+$("brightness").value+"%) contrast("+$("contrast").value+"%)";
 }
 function cropEditor(){
 if(!cropper)return alert("Choose a photo first.");
@@ -331,20 +344,16 @@ if(!blob)return;
 editedBlob=blob;
 const url=URL.createObjectURL(blob);
 if(editorURL)URL.revokeObjectURL(editorURL);
-editorURL=url;
-destroyCropper();
+editorURL=url;destroyCropper();
 $("editorImage").src=url;
-$("editorImage").onload=()=>{cropper=new Cropper($("editorImage"),{viewMode:1,autoCropArea:1,background:false})};
-$("editorStatus").textContent="Crop applied. You can continue editing.";
-}, "image/jpeg",.92);
-}
-function applyEditor(){
-$("editorImage").style.filter="brightness("+$("brightness").value+"%) contrast("+$("contrast").value+"%)";
+$("editorImage").onload=()=>{cropper=new Cropper($("editorImage"),{viewMode:1,autoCropArea:1,background:false,responsive:true})};
+$("editorStatus").textContent="Crop applied.";
+},"image/jpeg",.92);
 }
 function saveEditor(){
-if(!cropper&&!editorFile)return alert("Choose a photo first.");
-const source=cropper?cropper.getCroppedCanvas({maxWidth:2500,maxHeight:2500}):null;
-if(!source)return alert("Select your crop first.");
+if(!cropper)return alert("Choose a photo first.");
+const source=cropper.getCroppedCanvas({maxWidth:2500,maxHeight:2500});
+if(!source)return;
 const canvas=document.createElement("canvas");
 canvas.width=source.width;canvas.height=source.height;
 const ctx=canvas.getContext("2d");
@@ -352,24 +361,22 @@ ctx.filter="brightness("+$("brightness").value+"%) contrast("+$("contrast").valu
 ctx.drawImage(source,0,0);
 canvas.toBlob(blob=>{
 if(!blob)return;
-editedBlob=blob;
 const link=document.createElement("a");
-link.href=URL.createObjectURL(blob);
-link.download="FFEDOGE-edited-photo.jpg";
+const url=URL.createObjectURL(blob);
+link.href=url;link.download="FFEDOGE-edited-photo.jpg";
 link.click();
-$("editorStatus").textContent="Edited image prepared for saving.";
-setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+$("editorStatus").textContent="Edited photo ready to save.";
+setTimeout(()=>URL.revokeObjectURL(url),30000);
 },"image/jpeg",.92);
 }
 function sendEditorToCapture(){
-if(!editorFile)return alert("Choose a photo first.");
-if(!cropper)return alert("Load a photo first.");
+if(!cropper)return alert("Choose and load a photo first.");
 cropper.getCroppedCanvas({maxWidth:2500,maxHeight:2500}).toBlob(blob=>{
 if(!blob)return;
 const file=new File([blob],"FFEDOGE-edited-note.jpg",{type:"image/jpeg"});
 const dt=new DataTransfer();dt.items.add(file);
 $("notePhoto").files=dt.files;
-$("notePhoto").dispatchEvent(new Event("change"));
+previewNotePhoto({target:$("notePhoto")});
 showSection("capture");
 $("ocrStatus").textContent="Edited photo ready. Tap Read My Note.";
 });
@@ -395,8 +402,7 @@ $("ocrStatus").textContent="Photo ready. You can edit or read it.";
 async function readNotePhoto(){
 if(!selectedPhoto)return alert("Choose a photo first.");
 if(!window.Tesseract)return alert("OCR library did not load. Check internet.");
-const b=$("readPhotoButton");
-b.disabled=true;
+const b=$("readPhotoButton");b.disabled=true;
 $("ocrStatus").textContent="Reading your note...";
 try{
 const result=await Tesseract.recognize(selectedPhoto,"eng",{logger:m=>{
@@ -407,20 +413,24 @@ $("ocrStatus").textContent="Extraction complete. Review the words below.";
 }catch(e){$("ocrStatus").textContent="Could not read photo. Try brighter lighting."}
 finally{b.disabled=false}
 }
-function makePlan(text){
-return "GOAL / IDEA\n"+text+"\n\nACTION STEPS\n"+text.split(/\n+/).filter(x=>x.trim()).map((x,i)=>(i+1)+". Review and clarify: "+x.trim()).join("\n")+"\n\nNEXT STEP\nChoose the most important action and begin.";
+function makePlan(value){
+return "GOAL / IDEA\n"+value+"\n\nACTION STEPS\n"+
+value.split(/\n+/).filter(x=>x.trim()).map((x,i)=>(i+1)+". Review and clarify: "+x.trim()).join("\n")+
+"\n\nNEXT STEP\nChoose the most important action and begin.";
 }
 function saveRawIdea(){
-const text=$("capturedText").value.trim();if(!text)return alert("Enter a note first.");
+const value=$("capturedText").value.trim();
+if(!value)return alert("Enter a note first.");
 const a=getData("captured_ideas",[]);
-a.unshift({text,created:new Date().toLocaleString(),plan:"",status:"Saved note"});
-if(saveData("captured_ideas",a)){$("capturedText").value="";renderIdeas();alert("Note saved.");}
+a.unshift({text:value,created:new Date().toLocaleString(),plan:"",status:"Saved note"});
+if(saveData("captured_ideas",a)){$("capturedText").value="";renderIdeas();alert("Note saved.")}
 }
 function organizeIdea(){
-const text=$("capturedText").value.trim();if(!text)return alert("Enter a note first.");
-const plan=makePlan(text),a=getData("captured_ideas",[]);
-a.unshift({text,created:new Date().toLocaleString(),plan,status:"Action plan drafted"});
-if(saveData("captured_ideas",a)){$("ideaResult").hidden=false;$("ideaResult").textContent=plan;renderIdeas();}
+const value=$("capturedText").value.trim();
+if(!value)return alert("Enter a note first.");
+const plan=makePlan(value),a=getData("captured_ideas",[]);
+a.unshift({text:value,created:new Date().toLocaleString(),plan,status:"Action plan drafted"});
+if(saveData("captured_ideas",a)){$("ideaResult").hidden=false;$("ideaResult").textContent=plan;renderIdeas()}
 }
 function renderIdeas(){
 const list=$("ideaList");list.replaceChildren();
@@ -441,7 +451,9 @@ e.append(send,del);list.append(e);
 /* AI CHAT */
 const API_URL="https://ffedoge.onrender.com/chat";
 function addChatMessage(name,msg,cls){
-const d=document.createElement("div");d.className="chat-message "+cls;d.textContent=name+": "+msg;$("chatBox").append(d);$("chatBox").scrollTop=$("chatBox").scrollHeight;return d;
+const d=document.createElement("div");d.className="chat-message "+cls;
+d.textContent=name+": "+msg;$("chatBox").append(d);
+$("chatBox").scrollTop=$("chatBox").scrollHeight;return d;
 }
 async function sendMessage(){
 const message=$("question").value.trim();if(!message)return;
@@ -453,188 +465,176 @@ const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/
 const data=await r.json();
 if(!r.ok)throw Error(data.error||"Server error "+r.status);
 load.textContent="FFEDOGE: "+(data.reply||"No response.");
-}catch(e){load.textContent="FFEDOGE ERROR: "+e.message}
+}catch(e){
+load.textContent="FFEDOGE ERROR: "+e.message;
+if(String(e.message).includes("429"))$("aiStatus").textContent="API credits unavailable. Local tools remain available.";
+}
 finally{$("sendButton").disabled=false}
 }
-function askFFEDOGE(msg){showSection("intelligence");$("question").value=msg;sendMessage()}
+function localAdvisor(message){
+showSection("intelligence");
+$("question").value=message;
+addChatMessage("FFEDOGE LOCAL ADVISOR",
+"Your request is saved in the question box. AI replies require API access. You can use your saved memories, notes and local planning tools without API credits.",
+"ai-message");
+}
+function askFFEDOGE(message){localAdvisor(message)}
 let recognition=null;
 function startVoice(){
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR){$("voiceStatus").textContent="Try Chrome for voice input.";return}
 recognition=new SR();recognition.lang="en-US";recognition.interimResults=false;
 $("voiceStatus").textContent="Listening...";
-recognition.onresult=e=>{$("question").value+= " "+e.results[0][0].transcript;$("voiceStatus").textContent="Voice captured. Tap Send Message."};
+recognition.onresult=e=>{
+$("question").value+=" "+e.results[0][0].transcript;
+$("voiceStatus").textContent="Voice captured. Tap Send Message.";
+};
 recognition.onerror=e=>$("voiceStatus").textContent=e.error;
 recognition.start();
 }
-/* MEMORY CENTER */
 
+/* MEMORY CENTER */
 function saveMemory(){
 const title=$("memoryTitle").value.trim();
 const content=$("memoryContent").value.trim();
 const category=$("memoryCategory").value;
-
-if(!title||!content){
-alert("Enter a title and memory first.");
-return;
-}
-
+if(!title||!content)return alert("Enter a title and memory first.");
 const memories=getData("memories",[]);
-
-memories.unshift({
-id:Date.now(),
-title,
-content,
-category,
-created:new Date().toLocaleString()
-});
-
+memories.unshift({id:Date.now(),title,content,category,created:new Date().toLocaleString()});
 if(saveData("memories",memories)){
-$("memoryTitle").value="";
-$("memoryContent").value="";
+$("memoryTitle").value="";$("memoryContent").value="";
 $("memoryStatus").textContent="Memory successfully saved.";
 renderMemories();
 }
 }
-
 function renderMemories(){
-const list=$("memoryList");
-list.replaceChildren();
-
+const list=$("memoryList");list.replaceChildren();
 const search=$("memorySearch").value.toLowerCase().trim();
 const filter=$("memoryFilter").value;
-
 const memories=getData("memories",[]);
-
-const results=memories.filter(m=>{
-const matchesCategory=filter==="All"||m.category===filter;
-const matchesSearch=(m.title+" "+m.content+" "+m.category).toLowerCase().includes(search);
-return matchesCategory&&matchesSearch;
-});
-
+const results=memories.filter(m=>(filter==="All"||m.category===filter)&&
+(m.title+" "+m.content+" "+m.category).toLowerCase().includes(search));
 if(!results.length){
-const empty=document.createElement("p");
-empty.className="muted";
-empty.textContent="No matching memories found.";
-list.append(empty);
-return;
+const empty=document.createElement("p");empty.className="muted";
+empty.textContent="No matching memories found.";list.append(empty);return;
 }
-
 results.forEach(memory=>{
-const entry=document.createElement("div");
-entry.className="entry";
-
-const title=document.createElement("strong");
-title.textContent=memory.title;
-
-const category=document.createElement("p");
-category.className="status";
+const entry=document.createElement("div");entry.className="entry";
+const title=document.createElement("strong");title.textContent=memory.title;
+const category=document.createElement("p");category.className="status";
 category.textContent=memory.category+" • "+memory.created;
-
-const content=document.createElement("p");
-content.textContent=memory.content;
-
-const edit=document.createElement("button");
-edit.textContent="Edit";
+const content=document.createElement("p");content.textContent=memory.content;
+const edit=document.createElement("button");edit.textContent="Edit";
 edit.onclick=()=>editMemory(memory.id);
-
-const del=document.createElement("button");
-del.className="secondary";
-del.textContent="Delete";
+const del=document.createElement("button");del.className="secondary";del.textContent="Delete";
 del.onclick=()=>deleteMemory(memory.id);
-
-entry.append(title,category,content,edit,del);
-list.append(entry);
+entry.append(title,category,content,edit,del);list.append(entry);
 });
 }
-
 function editMemory(id){
 const memories=getData("memories",[]);
-const memory=memories.find(m=>m.id===id);
-
-if(!memory)return;
-
-const title=prompt("Edit memory title:",memory.title);
-if(title===null)return;
-
-const content=prompt("Edit memory content:",memory.content);
-if(content===null)return;
-
-if(!title.trim()||!content.trim()){
-alert("Title and content cannot be empty.");
-return;
+const memory=memories.find(m=>m.id===id);if(!memory)return;
+const title=prompt("Edit memory title:",memory.title);if(title===null)return;
+const content=prompt("Edit memory content:",memory.content);if(content===null)return;
+if(!title.trim()||!content.trim())return alert("Title and content cannot be empty.");
+memory.title=title.trim();memory.content=content.trim();
+if(saveData("memories",memories)){$("memoryStatus").textContent="Memory updated.";renderMemories()}
 }
-
-memory.title=title.trim();
-memory.content=content.trim();
-
-if(saveData("memories",memories)){
-$("memoryStatus").textContent="Memory updated.";
-renderMemories();
-}
-}
-
 function deleteMemory(id){
 if(!confirm("Delete this memory permanently?"))return;
-
-const memories=getData("memories",[]);
-const updated=memories.filter(m=>m.id!==id);
-
-if(saveData("memories",updated)){
-renderMemories();
+const updated=getData("memories",[]).filter(m=>m.id!==id);
+if(saveData("memories",updated))renderMemories();
 }
-}
+
 /* SCHEDULE */
 const tasks=[["Intelligence & Research",45],["Business Operations",45],["Creative Studio",60],["Strategy & Income",30],["Reflection",30]];
 function renderSchedule(){
-const list=$("scheduleList");list.replaceChildren();let total=0;const checked=getData("schedule_checked",[]);
-tasks.forEach((t,i)=>{
+const list=$("scheduleList");list.replaceChildren();
+let total=0;const checked=getData("schedule_checked",[]);
+tasks.forEach((task,i)=>{
 const label=document.createElement("label");label.className="entry";
-const cb=document.createElement("input");cb.type="checkbox";cb.style.width="auto";cb.checked=checked.includes(i);
-cb.onchange=()=>{let a=getData("schedule_checked",[]);a=cb.checked?[...a,i]:a.filter(x=>x!==i);saveData("schedule_checked",a);renderSchedule()};
-label.append(cb,document.createTextNode(t[0]+" — "+t[1]+" minutes"));list.append(label);if(cb.checked)total+=t[1];
+const cb=document.createElement("input");cb.type="checkbox";cb.checked=checked.includes(i);
+cb.onchange=()=>{
+let a=getData("schedule_checked",[]);
+a=cb.checked?[...a,i]:a.filter(x=>x!==i);
+saveData("schedule_checked",a);renderSchedule();
+};
+label.append(cb,document.createTextNode(" "+task[0]+" — "+task[1]+" minutes"));
+list.append(label);if(cb.checked)total+=task[1];
 });
 $("completedTime").textContent=total;
 }
-function resetSchedule(){if(confirm("Reset checklist?")){saveData("schedule_checked",[]);renderSchedule()}}
+function resetSchedule(){
+if(confirm("Reset checklist?")){saveData("schedule_checked",[]);renderSchedule()}
+}
 
 /* BUSINESS */
 function addOpportunity(){
 const name=$("oppName").value.trim();if(!name)return;
-const a=getData("opportunities",[]);a.push({name,status:$("oppStatus").value});saveData("opportunities",a);$("oppName").value="";renderOpportunities();
+const a=getData("opportunities",[]);
+a.push({name,status:$("oppStatus").value});
+if(saveData("opportunities",a)){$("oppName").value="";renderOpportunities()}
 }
 function renderOpportunities(){
 const l=$("opportunityList");l.replaceChildren();
 getData("opportunities",[]).forEach((x,i)=>{
-const e=document.createElement("div");e.className="entry";e.textContent=x.name+" — "+x.status;
-const b=document.createElement("button");b.textContent="Delete";b.onclick=()=>{const a=getData("opportunities",[]);a.splice(i,1);saveData("opportunities",a);renderOpportunities()};e.append(b);l.append(e);
+const e=document.createElement("div");e.className="entry";
+e.textContent=x.name+" — "+x.status;
+const b=document.createElement("button");b.textContent="Delete";
+b.onclick=()=>{
+const a=getData("opportunities",[]);a.splice(i,1);
+if(saveData("opportunities",a))renderOpportunities();
+};
+e.append(b);l.append(e);
 });
 }
 function addBusinessTask(){
 const task=$("businessTaskInput").value.trim();if(!task)return;
-const a=getData("business_tasks",[]);a.push({task,done:false});saveData("business_tasks",a);$("businessTaskInput").value="";renderBusinessTasks();
+const a=getData("business_tasks",[]);
+a.push({task,done:false});
+if(saveData("business_tasks",a)){$("businessTaskInput").value="";renderBusinessTasks()}
 }
 function renderBusinessTasks(){
 const l=$("businessTaskList");l.replaceChildren();
 getData("business_tasks",[]).forEach((x,i)=>{
 const e=document.createElement("div");e.className="entry";
-const cb=document.createElement("input");cb.type="checkbox";cb.style.width="auto";cb.checked=x.done;
-cb.onchange=()=>{const a=getData("business_tasks",[]);a[i].done=cb.checked;saveData("business_tasks",a);renderBusinessTasks()};
-e.append(cb,document.createTextNode(" "+x.task));const b=document.createElement("button");b.textContent="Delete";b.onclick=()=>{const a=getData("business_tasks",[]);a.splice(i,1);saveData("business_tasks",a);renderBusinessTasks()};e.append(b);l.append(e);
+const cb=document.createElement("input");cb.type="checkbox";cb.checked=x.done;
+cb.onchange=()=>{
+const a=getData("business_tasks",[]);a[i].done=cb.checked;
+if(saveData("business_tasks",a))renderBusinessTasks();
+};
+e.append(cb,document.createTextNode(" "+x.task));
+const b=document.createElement("button");b.textContent="Delete";
+b.onclick=()=>{
+const a=getData("business_tasks",[]);a.splice(i,1);
+if(saveData("business_tasks",a))renderBusinessTasks();
+};
+e.append(b);l.append(e);
 });
 }
 function addIncomeEntry(){
-const description=$("incomeDescription").value.trim(),amount=Number($("incomeAmount").value),type=$("incomeType").value;
+const description=$("incomeDescription").value.trim();
+const amount=Number($("incomeAmount").value);
+const type=$("incomeType").value;
 if(!description||!Number.isFinite(amount)||amount<=0)return alert("Enter description and amount.");
-const a=getData("income_entries",[]);a.push({description,amount,type});saveData("income_entries",a);
+const a=getData("income_entries",[]);
+a.push({description,amount,type});
+if(saveData("income_entries",a)){
 $("incomeDescription").value="";$("incomeAmount").value="";renderIncome();
+}
 }
 function renderIncome(){
 const l=$("incomeList");l.replaceChildren();let earned=0,expenses=0;
 getData("income_entries",[]).forEach((x,i)=>{
 if(x.type==="earning")earned+=x.amount;else expenses+=x.amount;
-const e=document.createElement("div");e.className="entry";e.textContent=x.type+" — "+x.description+" $"+x.amount.toFixed(2);
-const b=document.createElement("button");b.textContent="Delete";b.onclick=()=>{const a=getData("income_entries",[]);a.splice(i,1);saveData("income_entries",a);renderIncome()};e.append(b);l.append(e);
+const e=document.createElement("div");e.className="entry";
+e.textContent=x.type+" — "+x.description+" $"+x.amount.toFixed(2);
+const b=document.createElement("button");b.textContent="Delete";
+b.onclick=()=>{
+const a=getData("income_entries",[]);a.splice(i,1);
+if(saveData("income_entries",a))renderIncome();
+};
+e.append(b);l.append(e);
 });
 $("totalEarned").textContent="$"+earned.toFixed(2);
 $("totalExpenses").textContent="$"+expenses.toFixed(2);
@@ -643,10 +643,14 @@ $("netProfit").textContent="$"+(earned-expenses).toFixed(2);
 
 /* CREATIVE */
 function saveCreative(){
-const title=$("creativeTitle").value.trim(),notes=$("creativeNotes").value.trim();
+const title=$("creativeTitle").value.trim();
+const notes=$("creativeNotes").value.trim();
 if(!title||!notes)return alert("Enter title and content.");
-const a=getData("creative_projects",[]);a.push({title,notes,type:$("creativeType").value});saveData("creative_projects",a);
+const a=getData("creative_projects",[]);
+a.push({title,notes,type:$("creativeType").value});
+if(saveData("creative_projects",a)){
 $("creativeTitle").value="";$("creativeNotes").value="";renderCreative();
+}
 }
 function renderCreative(){
 const l=$("creativeList");l.replaceChildren();
@@ -654,11 +658,17 @@ getData("creative_projects",[]).forEach((x,i)=>{
 const e=document.createElement("div");e.className="entry";
 const t=document.createElement("strong");t.textContent=x.title+" — "+x.type;
 const p=document.createElement("p");p.textContent=x.notes;
-const b=document.createElement("button");b.textContent="Delete";b.onclick=()=>{const a=getData("creative_projects",[]);a.splice(i,1);saveData("creative_projects",a);renderCreative()};
+const b=document.createElement("button");b.textContent="Delete";
+b.onclick=()=>{
+const a=getData("creative_projects",[]);a.splice(i,1);
+if(saveData("creative_projects",a))renderCreative();
+};
 e.append(t,p,b);l.append(e);
 });
 }
 
+/* STARTUP */
+["businessNotes","creativeIdeas","missionGoals","reflection"].forEach(bindText);
 renderSchedule();
 renderOpportunities();
 renderBusinessTasks();
