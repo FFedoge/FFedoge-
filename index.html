@@ -394,63 +394,116 @@ function saveData(key,value){
 try{localStorage.setItem("ffedoge_"+key,JSON.stringify(value));return true}
 catch(e){alert("Storage unavailable or full.");return false}
 }
+/* FFEDOGE ENTERPRISE BACKUP */
+
 function exportFFEDOGEData(){
 const backup={
+app:"FFEDOGE",
 version:1,
 exportedAt:new Date().toISOString(),
 data:{}
 };
-for(let i=0;i<localStorage.length;i++){
-const key=localStorage.key(i);
-if(key&&key.startsWith("ffedoge_")){
+Object.keys(localStorage).forEach(key=>{
+if(key.startsWith("ffedoge_")){
 backup.data[key]=localStorage.getItem(key);
 }
-}
-const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+});
+const blob=new Blob(
+[JSON.stringify(backup,null,2)],
+{type:"application/json"}
+);
 const url=URL.createObjectURL(blob);
 const link=document.createElement("a");
 link.href=url;
-link.download="FFEDOGE-backup-"+new Date().toISOString().slice(0,10)+".json";
+link.download="FFEDOGE-Enterprise-Backup.json";
 link.click();
 setTimeout(()=>URL.revokeObjectURL(url),30000);
-$("backupStatus").textContent="Backup downloaded successfully.";
+$("backupStatus").textContent=
+"Backup created successfully.";
 }
+
 function importFFEDOGEData(event){
+
 const file=event.target.files?.[0];
 if(!file)return;
+
 const reader=new FileReader();
-reader.onload=()=>{
+
+reader.onload=function(){
+
 try{
-const backup=JSON.parse(String(reader.result));
-if(!backup||backup.version!==1||!backup.data||typeof backup.data!=="object"){
-throw new Error("Invalid backup file.");
+const backup=JSON.parse(reader.result);
+
+if(
+backup.app!=="FFEDOGE" ||
+!backup.data ||
+typeof backup.data!=="object" ||
+Array.isArray(backup.data)
+){
+throw Error("Invalid FFEDOGE backup.");
 }
-if(!confirm("Restore this backup? This replaces all saved FFEDOGE data on this device."))return;
-const keysToRemove=[];
-for(let i=0;i<localStorage.length;i++){
-const key=localStorage.key(i);
-if(key&&key.startsWith("ffedoge_"))keysToRemove.push(key);
-}
-keysToRemove.forEach(key=>localStorage.removeItem(key));
-Object.entries(backup.data).forEach(([key,value])=>{
-if(key.startsWith("ffedoge_")&&typeof value==="string"){
-localStorage.setItem(key,value);
+
+if(!confirm(
+"Restore this backup? Existing FFEDOGE data will be replaced."
+))return;
+
+const previous={};
+
+Object.keys(localStorage).forEach(key=>{
+if(key.startsWith("ffedoge_")){
+previous[key]=localStorage.getItem(key);
 }
 });
-$("backupStatus").textContent="Backup restored successfully. Reloading...";
-setTimeout(()=>location.reload(),500);
-}catch(e){
-$("backupStatus").textContent=e.message||"Could not restore backup.";
+
+try{
+
+Object.keys(previous).forEach(key=>
+localStorage.removeItem(key)
+);
+
+Object.entries(backup.data).forEach(([key,value])=>{
+
+if(
+!key.startsWith("ffedoge_") ||
+typeof value!=="string"
+){
+throw Error("Invalid backup entry.");
 }
-finally{
-event.target.value="";
+
+JSON.parse(value);
+localStorage.setItem(key,value);
+
+});
+
+$("backupStatus").textContent=
+"Backup restored successfully. Reload the page.";
+
+}catch(error){
+
+Object.keys(localStorage).forEach(key=>{
+if(key.startsWith("ffedoge_")){
+localStorage.removeItem(key);
 }
+});
+
+Object.entries(previous).forEach(([key,value])=>{
+localStorage.setItem(key,value);
+});
+
+throw error;
+
+}
+
+}catch(error){
+
+alert("Restore failed: "+error.message);
+
+}
+
 };
-reader.onerror=()=>{
-$("backupStatus").textContent="Could not read the backup file.";
-event.target.value="";
-};
+
 reader.readAsText(file);
+event.target.value="";
 }
 function bindText(id){
 const el=$(id);
