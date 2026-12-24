@@ -2,126 +2,1323 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FFEDOGE AI</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FFEDOGE Command Center</title>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: #080808;
-  color: #eeeeee;
-  font-family: Arial, sans-serif;
-}
-header {
-  padding: 22px;
-  border-bottom: 1px solid #555;
-  text-align: center;
-}
-.ankh {
-  color: silver;
-  font-size: 42px;
-}
-h1 {
-  margin: 5px;
-  letter-spacing: 4px;
-  color: #ddd;
-}
-.subtitle {
-  color: #999;
-  font-size: 12px;
-}
-main {
-  max-width: 650px;
-  margin: 35px auto;
-  padding: 20px;
-}
-.welcome {
-  text-align: center;
-  margin: 50px 0;
-}
-.welcome h2 { color: silver; }
-.welcome p { color: #aaa; line-height: 1.6; }
-#messages {
-  min-height: 180px;
-  line-height: 1.6;
-}
-.message {
-  background: #171717;
-  border: 1px solid #444;
-  border-radius: 12px;
-  padding: 14px;
-  margin: 12px 0;
-}
-.input-area {
-  display: flex;
-  gap: 8px;
-  margin-top: 20px;
-}
-input {
-  flex: 1;
-  min-width: 0;
-  padding: 15px;
-  border: 1px solid #777;
-  border-radius: 8px;
-  background: #151515;
-  color: white;
-  font-size: 16px;
-}
-button {
-  padding: 14px;
-  background: silver;
-  color: black;
-  border: 0;
-  border-radius: 8px;
-  font-weight: bold;
-}
-footer {
-  text-align: center;
-  color: #777;
-  font-size: 12px;
-  padding: 25px;
-}
+:root{--black:#080808;--panel:#171717;--silver:#c0c0c0;--white:#f5f5f5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--black);color:var(--white);font-family:Arial,sans-serif}
+header{text-align:center;padding:24px 12px;background:#101010;border-bottom:1px solid silver}
+.logo{font-size:32px;font-weight:bold;letter-spacing:5px;color:silver}
+.ankh{font-size:30px;color:silver}
+.tagline{font-size:11px;color:#aaa;margin-top:8px;letter-spacing:2px}
+main{max-width:950px;margin:auto;padding:15px}
+h2,h3{color:silver}
+button{background:silver;color:#080808;border:0;padding:11px 13px;border-radius:7px;font-weight:bold;margin:5px 2px;cursor:pointer}
+button.secondary{background:#292929;color:white;border:1px solid #777}
+button:disabled{opacity:.5}
+input,textarea,select{width:100%;padding:12px;margin:7px 0;background:#080808;color:white;border:1px solid #666;border-radius:7px;font-size:15px}
+input[type=range],input[type=checkbox]{width:auto}
+textarea{min-height:100px}
+.panel{display:none;background:#101010;border:1px solid #555;border-radius:12px;padding:15px;margin-top:15px}
+.panel.active{display:block}
+.card{background:var(--panel);border:1px solid #555;border-radius:10px;padding:14px;margin:13px 0}
+.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dept-card{background:#171717;border:1px solid #888;border-radius:10px;padding:20px 8px;text-align:center;min-height:120px;cursor:pointer}
+.dept-card strong{display:block;font-size:13px;color:white}
+.symbol{display:block;font-size:27px;margin-bottom:10px;color:silver}
+.dept-card small{display:block;color:#aaa;margin-top:8px}
+.wide{grid-column:span 2}
+.chat-box{min-height:150px;max-height:300px;overflow:auto;background:#050505;border:1px solid #555;padding:10px}
+.chat-message{padding:10px;margin:7px 0;background:#202020;overflow-wrap:anywhere;white-space:pre-wrap}
+.ai-message{border:1px solid #555}
+.user-message{background:#333}
+.preview{display:block;max-width:100%;max-height:350px;margin:12px auto;border:1px solid #777}
+#editorImage{max-width:100%;display:block}
+.editor-frame{max-height:420px;overflow:hidden;background:#050505;margin:10px 0}
+.entry{padding:12px 3px;border-bottom:1px solid #444;overflow-wrap:anywhere}
+.summary{border:1px solid #666;padding:12px;margin-top:10px;white-space:pre-wrap}
+.status,.muted{font-size:13px;color:#aaa}
+footer{text-align:center;color:#888;padding:25px;font-size:12px}
+@media(max-width:420px){.logo{font-size:27px}main{padding:10px}}
 </style>
 </head>
+
 <body>
 <header>
-  <div class="ankh">☥</div>
-  <h1>FFEDOGE</h1>
-  <div class="subtitle">INDEPENDENT INTELLIGENCE</div>
+<div class="ankh">☥</div>
+<div class="logo">FFEDOGE</div>
+<div class="tagline">LOYAL ASSISTANT • INDEPENDENT ADVISOR</div>
+<div class="tagline">THINK • PLAN • BUILD • GROW</div>
 </header>
+
 <main>
-  <div class="welcome">
-    <h2>Awaken Your Potential</h2>
-    <p>A loyal assistant. An independent mind.<br>
-    Built to question, create, and elevate.</p>
-  </div>
-  <div id="messages"></div>
-  <div class="input-area">
-    <input id="question" placeholder="Talk to FFEDOGE...">
-    <button onclick="sendMessage()">SEND</button>
-  </div>
+
+<section id="home" class="panel active">
+<h2>COMMAND CENTER</h2>
+<div class="card">
+<h3>FFEDOGE ONLINE</h3>
+<p>What are we working on today?</p>
+<p class="muted">Your local tools are ready. AI chat requires an active API connection.</p>
+</div><div class="card">
+    <h3>ENTERPRISE DATA PROTECTION</h3>
+      <p class="muted">
+          Protect your memories, customers, business records and creative projects.
+            </p>
+
+              <button onclick="exportFFEDOGEData()">
+                  ⬇ BACK UP ALL DATA
+                    </button>
+
+                      <input
+                          type="file"
+                              id="restoreFile"
+                                  accept=".json,application/json"
+                                      onchange="importFFEDOGEData(event)"
+                                        >
+
+                                          <button class="secondary" onclick="$('restoreFile').click()">
+                                              RESTORE FROM BACKUP
+                                                </button>
+
+                                                  <p id="backupStatus" class="status">
+                                                      Your information is stored on this device.
+                                                        </p>
+                                                        </div>
+<div class="card">
+<h3>ENTERPRISE DATA PROTECTION</h3>
+<p class="muted">Protect your memories, customers, business records and creative projects.</p>
+
+<button onclick="exportFFEDOGEData()">⬇ BACK UP ALL DATA</button>
+
+<input type="file" id="restoreFile" accept=".json,application/json"
+onchange="importFFEDOGEData(event)">
+
+<button class="secondary" onclick="$('restoreFile').click()">
+RESTORE FROM BACKUP
+</button>
+
+<p id="backupStatus" class="status">Your information is stored on this device.</p>
+</div>
+<div class="home-grid">
+<div class="dept-card wide" onclick="showSection('capture')">
+<span class="symbol">📸</span><strong>IDEA CAPTURE & EXECUTION</strong><small>Capture • Organize • Execute</small>
+</div>
+<div class="dept-card" onclick="showSection('editor')">
+<span class="symbol">✂️</span><strong>PHOTO EDITOR</strong><small>Crop • Enhance • Save</small>
+</div>
+<div class="dept-card" onclick="showSection('intelligence')">
+<span class="symbol">◈</span><strong>INTELLIGENCE CENTER</strong><small>Think • Research • Ask</small>
+</div>
+<div class="dept-card" onclick="showSection('schedule')">
+<span class="symbol">◷</span><strong>DAILY WORK SCHEDULE</strong><small>3.5 Hour Workday</small>
+</div>
+<div class="dept-card" onclick="showSection('business')">
+<span class="symbol">◇</span><strong>BUSINESS OPERATIONS</strong><small>Income • Tasks</small>
+</div>
+<div class="dept-card" onclick="showSection('homeservices')">
+<span class="symbol">🏠</span>
+<strong>HOME SERVICES OPERATIONS</strong>
+<small>Customers • Leads • Contractors • Jobs</small>
+</div>
+<div class="dept-card" onclick="showSection('creative')">
+<span class="symbol">✧</span><strong>CREATIVE STUDIO</strong><small>Content • Stories</small>
+</div>
+<div class="dept-card wide" onclick="showSection('memory')">
+<span class="symbol">🧠</span><strong>MEMORY CENTER</strong><small>Remember • Organize • Retrieve</small>
+</div>
+<div class="dept-card wide" onclick="showSection('dataintelligence')">
+<span class="symbol">◈</span>
+<strong>DATA INTELLIGENCE</strong>
+<small>Mine • Discover • Organize • Monetize</small>
+</div>
+<div class="dept-card wide" onclick="showSection('cyber')">
+<span class="symbol">🛡️</span>
+<strong>FFEDOGE CYBER DEFENSE</strong>
+<small>Protect • Monitor • Audit • Secure</small>
+</div>
+<div class="dept-card wide" onclick="showSection('mission')">
+<span class="symbol">☥</span><strong>MISSION CONTROL</strong><small>Purpose • Goals • Progress</small>
+</div>
+</div>
+</section>
+
+<section id="editor" class="panel">
+<button class="secondary" onclick="showSection('home')">← Command Center</button>
+<h2>PHOTO EDITOR</h2>
+<div class="card">
+<h3>01 — SELECT YOUR PHOTO</h3>
+<input type="file" id="editorFile" accept="image/*" onchange="loadEditor(event)">
+<div class="editor-frame">
+<img id="editorImage" alt="Photo editing preview" hidden>
+</div>
+<p class="status" id="editorStatus">Waiting for a photo.</p>
+</div>
+<div class="card">
+<h3>02 — EDIT YOUR PHOTO</h3>
+<button onclick="rotateEditor(-90)">↶ Rotate Left</button>
+<button onclick="rotateEditor(90)">↷ Rotate Right</button>
+<button onclick="flipEditor()">Flip</button>
+<button onclick="resetEditor()">Reset</button>
+<p>Brightness</p>
+<input id="brightness" type="range" min="50" max="200" value="100" oninput="applyEditor()">
+<p>Contrast</p>
+<input id="contrast" type="range" min="50" max="200" value="100" oninput="applyEditor()">
+<button onclick="cropEditor()">Apply Crop</button>
+<button onclick="saveEditor()">Save Edited Photo</button>
+<button onclick="sendEditorToCapture()">Send to Idea Capture</button>
+</div>
+</section>
+
+<section id="capture" class="panel">
+<button class="secondary" onclick="showSection('home')">← Command Center</button>
+<h2>IDEA CAPTURE & EXECUTION</h2>
+<div class="card">
+<h3>01 — CAPTURE A NOTE</h3>
+<input type="file" id="notePhoto" accept="image/*" onchange="previewNotePhoto(event)">
+<img id="notePreview" class="preview" hidden alt="Note preview">
+<button onclick="openEditorFromCapture()">Open Photo Editor</button>
+<button onclick="readNotePhoto()" id="readPhotoButton">Read My Note</button>
+<p id="ocrStatus" class="status">Waiting for a photo.</p>
+</div>
+<div class="card">
+<h3>02 — REVIEW EXTRACTED WORDS</h3>
+<textarea id="capturedText" placeholder="Extracted words appear here. You can edit them."></textarea>
+<button onclick="organizeIdea()">Turn Into Action Plan</button>
+<button class="secondary" onclick="saveRawIdea()">Save Note Only</button>
+<div id="ideaResult" class="summary" hidden></div>
+</div>
+<div class="card">
+<h3>03 — SAVED IDEAS</h3>
+<div id="ideaList"></div>
+</div>
+</section>
+
+<section id="dataintelligence" class="panel">
+<button class="secondary" onclick="showSection('home')">← Command Center</button>
+
+<h2>FFEDOGE DATA INTELLIGENCE</h2>
+<p class="muted">PERSONAL KNOWLEDGE • ENTERPRISE INTELLIGENCE</p>
+
+<div class="card">
+<h3>01 — DATA VAULT</h3>
+<p class="muted">Import your ChatGPT, Claude and other personal data exports.</p>
+
+<input type="file" id="dataImportFile"
+accept=".json,.txt,.html,.md,.csv">
+
+<button onclick="minePersonalData()">IMPORT & ANALYZE DATA</button>
+
+<p id="miningStatus" class="status">Waiting for data.</p>
+</div>
+
+<div class="card">
+<h3>02 — MINING ENGINE</h3>
+<p>Discover ideas, strategies, business plans and opportunities.</p>
+<strong id="minedCount">0</strong>
+<p class="muted">Knowledge records collected</p>
+</div>
+
+<div class="card">
+<h3>03 — KNOWLEDGE LIBRARY</h3>
+<input id="knowledgeSearch"
+placeholder="Search your mined information..."
+oninput="renderKnowledge()">
+
+<div id="knowledgeList"></div>
+</div>
+
+<div class="card">
+<h3>04 — OPPORTUNITY RADAR</h3>
+<div id="minedOpportunities"></div>
+</div>
+
+<div class="card">
+<h3>05 — CONTINUOUS SYNC</h3>
+<p class="muted">
+This browser cannot scan local folders automatically. Import an export above to add it to your local knowledge library.
+</p>
+<button onclick="checkDataVault()">CHECK DATA VAULT</button>
+<p id="syncStatus" class="status">Manual import is available.</p>
+</div>
+</section>
+
+<section id="homeservices" class="panel">
+<button class="secondary" onclick="showSection('home')">← Command Center</button>
+
+<h2>HOME SERVICES OPERATIONS</h2>
+<p class="muted">Gary, Indiana • Customer Acquisition & Project Management</p>
+
+<div class="home-grid">
+<div class="card">
+<h3>NEW LEADS</h3>
+<strong id="homeLeadCount">0</strong>
+</div>
+<div class="card">
+<h3>ACTIVE JOBS</h3>
+<strong id="homeJobCount">0</strong>
+</div>
+</div>
+
+<div class="card">
+<h3>01 — REGISTER CUSTOMER LEAD</h3>
+<input id="leadName" placeholder="Customer name">
+<input id="leadPhone" type="tel" placeholder="Phone number">
+<input id="leadEmail" type="email" placeholder="Email address (optional)">
+<input id="leadAddress" placeholder="Property address or service area">
+
+<select id="leadService">
+<option value="">Select service requested</option>
+<option>Painting</option>
+<option>Home Cleaning</option>
+<option>Lawn Maintenance</option>
+<option>Minor Home Repairs</option>
+<option>Flooring</option>
+<option>Property Maintenance</option>
+<option>Other</option>
+</select>
+
+<textarea id="leadNotes" placeholder="Describe the customer's request"></textarea>
+<button onclick="addHomeLead()">SAVE CUSTOMER LEAD</button>
+<p id="leadStatusMessage" class="status"></p>
+</div>
+
+<div class="card">
+<h3>02 — CUSTOMER PIPELINE</h3>
+<select id="leadFilter" onchange="renderHomeLeads()">
+<option value="All">All Leads</option>
+<option>New</option>
+<option>Contacted</option>
+<option>Estimate Pending</option>
+<option>Approved</option>
+<option>In Progress</option>
+<option>Completed</option>
+<option>Closed</option>
+</select>
+<div id="homeLeadList"></div>
+</div>
+
+<div class="card">
+<h3>03 — CONTRACTOR DIRECTORY</h3>
+<p class="muted">Verify qualifications, insurance and applicable licensing before assigning work.</p>
+<input id="contractorName" placeholder="Contractor or business name">
+<input id="contractorPhone" type="tel" placeholder="Contact number">
+<input id="contractorService" placeholder="Services offered">
+<button onclick="addContractor()">SAVE CONTRACTOR</button>
+<div id="contractorList"></div>
+</div>
+</section>
+
+<section id="intelligence" class="panel">
+<button class="secondary" onclick="showSection('home')">← Command Center</button>
+<h2>INTELLIGENCE CENTER</h2>
+<div class="card">
+<div id="chatBox" class="chat-box">
+<div class="chat-message ai-message">FFEDOGE: I'm online. What are we building today?</div>
+</div>
+<textarea id="question" placeholder="Ask FFEDOGE anything..."></textarea>
+<button onclick="sendMessage()" id="sendButton">Send Message</button>
+<button class="secondary" onclick="startVoice()">🎤 Speak</button>
+<p id="aiStatus" class="status">AI connection requires an active API account.</p>
+<p id="voiceStatus" class="status"></p>
+</div>
+<div class="card">
+<h3>STRATEGIC INTELLIGENCE</h3>
+<button onclick="localAdvisor('Analyze my current situation and identify my three highest priorities.')">Strategic Analysis</button>
+<button onclick="localAdvisor('Find realistic income opportunities I can pursue with zero dollars.')">Income Intelligence</button>
+<button onclick="localAdvisor('Challenge my thinking and recommend better strategies.')">Challenge My Thinking</button>
+<button onclick="localAdvisor('Create a practical action plan with clear steps.')">Build Action Plan</button>
+</div>
+<div class="card">
+<h3>RESEARCH CENTER</h3>
+<textarea id="researchTopic" placeholder="What should we research?"></textarea>
+<button onclick="localAdvisor('Research this topic: '+$('researchTopic').value)">Investigate Topic</button>
+</div>
+</section>
+
+<section id="memory" class="panel">
+<button class="secondary" onclick="showSection('home')">← Command Center</button>
+<h2>MEMORY CENTER</h2>
+
+<div class="card">
+<h3>01 — SAVE A MEMORY</h3>
+
+<input id="memoryTitle" placeholder="Give this memory a title">
+
+<select id="memoryCategory">
+<option>Personal</option>
+<option>Business</option>
+<option>Creative</option>
+<option>Mission</option>
+<option>Research</option>
+<option>Important Instructions</option>
+</select>
+
+<textarea id="memoryContent" placeholder="What should FFEDOGE remember?"></textarea>
+
+<button type="button" onclick="startMemoryVoice()">🎤 SPEAK YOUR MEMORY</button>
+
+<button type="button" class="secondary" onclick="stopMemoryVoice()">■ STOP RECORDING</button>
+
+<p id="memoryVoiceStatus" class="status">Tap the microphone and speak.</p>
+
+<button onclick="saveMemory()">SAVE MEMORY</button>
+
+<p id="memoryStatus" class="status">Memories are stored on this device.</p>
+</div>
+
+<div class="card">
+<h3>02 — SEARCH YOUR MEMORIES</h3>
+<input id="memorySearch" placeholder="Search saved memories..." oninput="renderMemories()">
+<select id="memoryFilter" onchange="renderMemories()">
+<option value="All">All Categories</option>
+<option>Personal</option><option>Business</option><option>Creative</option>
+<option>Mission</option><option>Research</option><option>Important Instructions</option>
+</select>
+<div id="memoryList"></div>
+</div>
+</section>
+
+<section id="schedule" class="panel">
+<button class="secondary" onclick="showSection('home')">← Dashboard</button>
+<h2>DAILY WORK SCHEDULE</h2>
+<p>Completed time: <strong id="completedTime">0</strong> / 210 minutes</p>
+<div id="scheduleList"></div>
+<button onclick="resetSchedule()">Reset Checklist</button>
+</section>
+
+<section id="business" class="panel">
+<button class="secondary" onclick="showSection('home')">← Dashboard</button>
+<h2>BUSINESS OPERATIONS</h2>
+<div class="card">
+<h3>OPPORTUNITY TRACKER</h3>
+<input id="oppName" placeholder="Income opportunity">
+<select id="oppStatus"><option>Researching</option><option>In Progress</option><option>Completed</option></select>
+<button onclick="addOpportunity()">Add Opportunity</button>
+<div id="opportunityList"></div>
+</div>
+<div class="card">
+<h3>BUSINESS TASKS</h3>
+<input id="businessTaskInput" placeholder="Task">
+<button onclick="addBusinessTask()">Add Task</button>
+<div id="businessTaskList"></div>
+</div>
+<div class="card">
+<h3>INCOME TRACKER</h3>
+<input id="incomeDescription" placeholder="Description">
+<input id="incomeAmount" type="number" min="0" step=".01" placeholder="Amount">
+<select id="incomeType"><option value="earning">Money Earned</option><option value="expense">Business Expense</option></select>
+<button onclick="addIncomeEntry()">Record Transaction</button>
+<p>Total Earned: <strong id="totalEarned">$0.00</strong></p>
+<p>Total Expenses: <strong id="totalExpenses">$0.00</strong></p>
+<p>Net Profit: <strong id="netProfit">$0.00</strong></p>
+<div id="incomeList"></div>
+</div>
+<div class="card">
+<h3>BUSINESS NOTES</h3>
+<textarea id="businessNotes"></textarea>
+</div>
+</section>
+
+<section id="creative" class="panel">
+<button class="secondary" onclick="showSection('home')">← Dashboard</button>
+<h2>CREATIVE STUDIO</h2>
+<div class="card">
+<input id="creativeTitle" placeholder="Project title">
+<select id="creativeType">
+<option>Motivational Video</option><option>Facebook Post</option>
+<option>TikTok Video</option><option>Original Story</option><option>Brand Content</option>
+</select>
+<textarea id="creativeNotes" placeholder="Write your content..."></textarea>
+<button onclick="saveCreative()">Save Project</button>
+<div id="creativeList"></div>
+</div>
+<div class="card">
+<textarea id="creativeIdeas" placeholder="Creative ideas..."></textarea>
+<button onclick="localAdvisor('Create three original motivational video ideas.')">Generate Video Ideas</button>
+<button onclick="localAdvisor('Write a motivational social media post in my black and silver brand voice.')">Create Social Post</button>
+</div>
+</section>
+
+<section id="mission" class="panel">
+<button class="secondary" onclick="showSection('home')">← Dashboard</button>
+<h2>MISSION CONTROL</h2>
+<div class="card">
+<h3>THE MISSION</h3>
+<p>To humbly bring consciousness to the masses of the Black community while living it in my relationship with family, friends, associates, and the self. Bringing the world back into balance.</p>
+<p>LIVE. ELEVATE. INSPIRE.</p>
+<p>Truth crushed to the earth shall rise again.</p>
+</div>
+<div class="card">
+<h3>GOALS & PROGRESS</h3>
+<textarea id="missionGoals" placeholder="Your goals..."></textarea>
+<h3>DAILY REFLECTION</h3>
+<textarea id="reflection" placeholder="What did you learn today?"></textarea>
+<button onclick="localAdvisor('Help me turn my mission into practical daily actions.')">Mission Advisor</button>
+</div>
+</section>
+
 </main>
-<footer>LIVE. ELEVATE. INSPIRE.</footer>
+<footer>FFEDOGE • THINK • PLAN • BUILD • GROW</footer>
+
 <script>
-function sendMessage() {
-  const input = document.getElementById("question");
-  const messages = document.getElementById("messages");
-  const question = input.value.trim();
-  if (!question) return;
+function $(id){return document.getElementById(id)}
 
-  const message = document.createElement("div");
-  message.className = "message";
-  message.textContent = "YOU: " + question;
-  messages.appendChild(message);
-
-  const reply = document.createElement("div");
-  reply.className = "message";
-  reply.textContent =
-    "FFEDOGE: I'm here. My intelligence connection is not set up yet. That is our next step.";
-  messages.appendChild(reply);
-
-  input.value = "";
+function getData(key,fallback){
+try{return JSON.parse(localStorage.getItem("ffedoge_"+key))??fallback}
+catch(e){return fallback}
 }
+function saveData(key,value){
+try{localStorage.setItem("ffedoge_"+key,JSON.stringify(value));return true}
+catch(e){alert("Storage unavailable or full.");return false}
+}
+/* FFEDOGE ENTERPRISE BACKUP */
+
+function exportFFEDOGEData(){
+const backup={
+app:"FFEDOGE",
+version:1,
+exportedAt:new Date().toISOString(),
+data:{}
+};
+Object.keys(localStorage).forEach(key=>{
+if(key.startsWith("ffedoge_")){
+backup.data[key]=localStorage.getItem(key);
+}
+});
+const blob=new Blob(
+[JSON.stringify(backup,null,2)],
+{type:"application/json"}
+);
+const url=URL.createObjectURL(blob);
+const link=document.createElement("a");
+link.href=url;
+link.download="FFEDOGE-Enterprise-Backup.json";
+link.click();
+setTimeout(()=>URL.revokeObjectURL(url),30000);
+$("backupStatus").textContent=
+"Backup created successfully.";
+}
+
+function importFFEDOGEData(event){
+
+const file=event.target.files?.[0];
+if(!file)return;
+
+const reader=new FileReader();
+
+reader.onload=function(){
+
+try{
+const backup=JSON.parse(reader.result);
+
+if(
+backup.app!=="FFEDOGE" ||
+!backup.data ||
+typeof backup.data!=="object" ||
+Array.isArray(backup.data)
+){
+throw Error("Invalid FFEDOGE backup.");
+}
+
+if(!confirm(
+"Restore this backup? Existing FFEDOGE data will be replaced."
+))return;
+
+const previous={};
+
+Object.keys(localStorage).forEach(key=>{
+if(key.startsWith("ffedoge_")){
+previous[key]=localStorage.getItem(key);
+}
+});
+
+try{
+
+Object.keys(previous).forEach(key=>
+localStorage.removeItem(key)
+);
+
+Object.entries(backup.data).forEach(([key,value])=>{
+
+if(
+!key.startsWith("ffedoge_") ||
+typeof value!=="string"
+){
+throw Error("Invalid backup entry.");
+}
+
+JSON.parse(value);
+localStorage.setItem(key,value);
+
+});
+
+$("backupStatus").textContent=
+"Backup restored successfully. Reload the page.";
+
+}catch(error){
+
+Object.keys(localStorage).forEach(key=>{
+if(key.startsWith("ffedoge_")){
+localStorage.removeItem(key);
+}
+});
+
+Object.entries(previous).forEach(([key,value])=>{
+localStorage.setItem(key,value);
+});
+
+throw error;
+
+}
+
+}catch(error){
+
+alert("Restore failed: "+error.message);
+
+}
+
+};
+
+reader.readAsText(file);
+event.target.value="";
+}
+function bindText(id){
+const el=$(id);
+el.value=getData(id,"");
+el.addEventListener("input",()=>saveData(id,el.value));
+}
+function importedTextValues(value,output){
+if(typeof value==="string"){
+const text=value.trim();
+if(text.length>2)output.push(text);
+return;
+}
+if(Array.isArray(value)){
+value.forEach(item=>importedTextValues(item,output));
+return;
+}
+if(value&&typeof value==="object"){
+Object.values(value).forEach(item=>importedTextValues(item,output));
+}
+}
+function makeKnowledgeRecords(text,filename){
+let values=[];
+if(/\.json$/i.test(filename)){
+const parsed=JSON.parse(text);
+importedTextValues(parsed,values);
+}else if(/\.html?$/i.test(filename)){
+const doc=new DOMParser().parseFromString(text,"text/html");
+doc.querySelectorAll("script,style,noscript").forEach(element=>element.remove());
+values=[doc.body.textContent||""];
+}else{
+values=[text];
+}
+const chunks=[];
+values.forEach(value=>{
+value.split(/\n{2,}/).forEach(paragraph=>{
+const clean=paragraph.replace(/\s+/g," ").trim();
+if(!clean)return;
+for(let start=0;start<clean.length;start+=1600){
+const chunk=clean.slice(start,start+1600).trim();
+if(chunk)chunks.push(chunk);
+}
+});
+});
+return [...new Set(chunks)].map((value,index)=>({
+id:Date.now()+"-"+index,
+text:value,
+source:filename,
+importedAt:new Date().toLocaleString()
+}));
+}
+function minePersonalData(){
+const file=$("dataImportFile").files?.[0];
+const status=$("miningStatus");
+if(!file){
+status.textContent="Choose an export file first.";
+return;
+}
+const reader=new FileReader();
+reader.onload=()=>{
+try{
+const records=makeKnowledgeRecords(String(reader.result||""),file.name);
+if(!records.length){
+status.textContent="No readable text was found in that file.";
+return;
+}
+const all=getData("data_knowledge",[]);
+const combined=all.concat(records);
+if(!saveData("data_knowledge",combined))return;
+status.textContent="Imported "+records.length+" knowledge records from "+file.name+". Data stays in this browser.";
+renderKnowledge();
+}catch(error){
+status.textContent="Import failed: "+error.message;
+}
+};
+reader.onerror=()=>{
+status.textContent="Could not read the selected file.";
+};
+reader.readAsText(file);
+}
+function renderKnowledge(){
+const records=getData("data_knowledge",[]);
+const query=($("knowledgeSearch").value||"").trim().toLowerCase();
+const matches=records.filter(record=>!query||record.text.toLowerCase().includes(query));
+const list=$("knowledgeList");
+const opportunities=$("minedOpportunities");
+list.replaceChildren();
+opportunities.replaceChildren();
+$("minedCount").textContent=String(records.length);
+matches.slice(0,100).forEach(record=>{
+const item=document.createElement("div");
+item.className="card";
+const source=document.createElement("strong");
+source.textContent=record.source+" — "+record.importedAt;
+const text=document.createElement("p");
+text.textContent=record.text;
+item.append(source,text);
+list.append(item);
+});
+const opportunityPattern=/opportunit|business|revenue|income|client|customer|product|service|market|strategy|monetiz|profit|sales/i;
+records.filter(record=>opportunityPattern.test(record.text)).slice(0,20).forEach(record=>{
+const item=document.createElement("p");
+item.textContent=record.text;
+opportunities.append(item);
+});
+if(!matches.length){
+list.textContent=query?"No matching knowledge records.":"No imported records yet.";
+}
+if(!opportunities.childElementCount){
+opportunities.textContent="No potential opportunities found yet.";
+}
+}
+function checkDataVault(){
+$("syncStatus").textContent="Automatic folder scanning is not available here. Select and import files manually above.";
+}
+function showSection(id){
+document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+$(id).classList.add("active");
+window.scrollTo(0,0);
+if(id==="capture")renderIdeas();
+if(id==="dataintelligence")renderKnowledge();
+if(id==="homeservices"){
+renderHomeLeads();
+renderContractors();
+}
+if(id==="memory")renderMemories();
+if(id==="schedule")renderSchedule();
+if(id==="business"){renderOpportunities();renderBusinessTasks();renderIncome()}
+if(id==="creative")renderCreative();
+}
+
+/* PHOTO EDITOR */
+let cropper=null,editorFile=null,editorURL=null,editedBlob=null,flipped=false;
+function destroyCropper(){if(cropper){cropper.destroy();cropper=null}}
+function loadEditor(event){
+const file=event.target.files?.[0];
+if(!file||!file.type.startsWith("image/"))return;
+editorFile=file;destroyCropper();
+if(editorURL)URL.revokeObjectURL(editorURL);
+editorURL=URL.createObjectURL(file);
+const img=$("editorImage");
+img.src=editorURL;img.hidden=false;
+$("brightness").value=100;$("contrast").value=100;flipped=false;
+img.onload=()=>{cropper=new Cropper(img,{viewMode:1,autoCropArea:1,background:false,responsive:true})};
+$("editorStatus").textContent="Photo loaded. Drag the crop area to select what you want.";
+}
+function rotateEditor(deg){if(cropper)cropper.rotate(deg)}
+function flipEditor(){if(cropper){flipped=!flipped;cropper.scaleX(flipped?-1:1)}}
+function resetEditor(){
+if(!editorFile)return;
+$("brightness").value=100;$("contrast").value=100;flipped=false;
+destroyCropper();$("editorImage").src=editorURL;
+$("editorImage").onload=()=>{cropper=new Cropper($("editorImage"),{viewMode:1,autoCropArea:1,background:false,responsive:true})};
+applyEditor();
+}
+function applyEditor(){
+$("editorImage").style.filter="brightness("+$("brightness").value+"%) contrast("+$("contrast").value+"%)";
+}
+function cropEditor(){
+if(!cropper)return alert("Choose a photo first.");
+const canvas=cropper.getCroppedCanvas({maxWidth:2500,maxHeight:2500});
+if(!canvas)return;
+canvas.toBlob(blob=>{
+if(!blob)return;
+editedBlob=blob;
+const url=URL.createObjectURL(blob);
+if(editorURL)URL.revokeObjectURL(editorURL);
+editorURL=url;destroyCropper();
+$("editorImage").src=url;
+$("editorImage").onload=()=>{cropper=new Cropper($("editorImage"),{viewMode:1,autoCropArea:1,background:false,responsive:true})};
+$("editorStatus").textContent="Crop applied.";
+},"image/jpeg",.92);
+}
+function saveEditor(){
+if(!cropper)return alert("Choose a photo first.");
+const source=cropper.getCroppedCanvas({maxWidth:2500,maxHeight:2500});
+if(!source)return;
+const canvas=document.createElement("canvas");
+canvas.width=source.width;canvas.height=source.height;
+const ctx=canvas.getContext("2d");
+ctx.filter="brightness("+$("brightness").value+"%) contrast("+$("contrast").value+"%)";
+ctx.drawImage(source,0,0);
+canvas.toBlob(blob=>{
+if(!blob)return;
+const link=document.createElement("a");
+const url=URL.createObjectURL(blob);
+link.href=url;link.download="FFEDOGE-edited-photo.jpg";
+link.click();
+$("editorStatus").textContent="Edited photo ready to save.";
+setTimeout(()=>URL.revokeObjectURL(url),30000);
+},"image/jpeg",.92);
+}
+function sendEditorToCapture(){
+if(!cropper)return alert("Choose and load a photo first.");
+cropper.getCroppedCanvas({maxWidth:2500,maxHeight:2500}).toBlob(blob=>{
+if(!blob)return;
+const file=new File([blob],"FFEDOGE-edited-note.jpg",{type:"image/jpeg"});
+const dt=new DataTransfer();dt.items.add(file);
+$("notePhoto").files=dt.files;
+previewNotePhoto({target:$("notePhoto")});
+showSection("capture");
+$("ocrStatus").textContent="Edited photo ready. Tap Read My Note.";
+});
+}
+function openEditorFromCapture(){
+const file=$("notePhoto").files?.[0];
+if(!file)return alert("Choose a photo first.");
+const dt=new DataTransfer();dt.items.add(file);
+$("editorFile").files=dt.files;
+loadEditor({target:$("editorFile")});
+showSection("editor");
+}
+
+/* PHOTO CAPTURE AND OCR */
+let selectedPhoto=null;
+function previewNotePhoto(event){
+selectedPhoto=event.target.files?.[0];
+if(!selectedPhoto)return;
+$("notePreview").src=URL.createObjectURL(selectedPhoto);
+$("notePreview").hidden=false;
+$("ocrStatus").textContent="Photo ready. You can edit or read it.";
+}
+async function readNotePhoto(){
+if(!selectedPhoto)return alert("Choose a photo first.");
+if(!window.Tesseract)return alert("OCR library did not load. Check internet.");
+const b=$("readPhotoButton");b.disabled=true;
+$("ocrStatus").textContent="Reading your note...";
+try{
+const result=await Tesseract.recognize(selectedPhoto,"eng",{logger:m=>{
+if(m.status==="recognizing text")$("ocrStatus").textContent="Reading "+Math.round(m.progress*100)+"%";
+}});
+$("capturedText").value=result.data.text.trim();
+$("ocrStatus").textContent="Extraction complete. Review the words below.";
+}catch(e){$("ocrStatus").textContent="Could not read photo. Try brighter lighting."}
+finally{b.disabled=false}
+}
+function makePlan(value){
+return "GOAL / IDEA\n"+value+"\n\nACTION STEPS\n"+
+value.split(/\n+/).filter(x=>x.trim()).map((x,i)=>(i+1)+". Review and clarify: "+x.trim()).join("\n")+
+"\n\nNEXT STEP\nChoose the most important action and begin.";
+}
+function saveRawIdea(){
+const value=$("capturedText").value.trim();
+if(!value)return alert("Enter a note first.");
+const a=getData("captured_ideas",[]);
+a.unshift({text:value,created:new Date().toLocaleString(),plan:"",status:"Saved note"});
+if(saveData("captured_ideas",a)){$("capturedText").value="";renderIdeas();alert("Note saved.")}
+}
+function organizeIdea(){
+const value=$("capturedText").value.trim();
+if(!value)return alert("Enter a note first.");
+const plan=makePlan(value),a=getData("captured_ideas",[]);
+a.unshift({text:value,created:new Date().toLocaleString(),plan,status:"Action plan drafted"});
+if(saveData("captured_ideas",a)){$("ideaResult").hidden=false;$("ideaResult").textContent=plan;renderIdeas()}
+}
+function renderIdeas(){
+const list=$("ideaList");list.replaceChildren();
+getData("captured_ideas",[]).forEach((item,i)=>{
+const e=document.createElement("div");e.className="entry";
+const p=document.createElement("p");p.textContent=item.text;
+const t=document.createElement("strong");t.textContent=item.status+" — "+item.created;
+e.append(t,p);
+if(item.plan){const plan=document.createElement("pre");plan.textContent=item.plan;e.append(plan)}
+const send=document.createElement("button");send.textContent="Send to FFEDOGE AI";
+send.onclick=()=>{showSection("intelligence");$("question").value="Create an action plan for this note:\n\n"+item.text};
+const del=document.createElement("button");del.className="secondary";del.textContent="Delete";
+del.onclick=()=>{const a=getData("captured_ideas",[]);a.splice(i,1);saveData("captured_ideas",a);renderIdeas()};
+e.append(send,del);list.append(e);
+});
+}
+
+/* AI CHAT */
+const API_URL="https://ffedoge.onrender.com/chat";
+function addChatMessage(name,msg,cls){
+const d=document.createElement("div");d.className="chat-message "+cls;
+d.textContent=name+": "+msg;$("chatBox").append(d);
+$("chatBox").scrollTop=$("chatBox").scrollHeight;return d;
+}
+async function sendMessage(){
+const message=$("question").value.trim();if(!message)return;
+addChatMessage("You",message,"user-message");$("question").value="";
+$("sendButton").disabled=true;
+const load=addChatMessage("FFEDOGE","Thinking...","ai-message");
+try{
+const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});
+const data=await r.json();
+if(!r.ok)throw Error(data.error||"Server error "+r.status);
+load.textContent="FFEDOGE: "+(data.reply||"No response.");
+}catch(e){
+load.textContent="FFEDOGE ERROR: "+e.message;
+if(String(e.message).includes("429"))$("aiStatus").textContent="API credits unavailable. Local tools remain available.";
+}
+finally{$("sendButton").disabled=false}
+}
+function localAdvisor(message){
+showSection("intelligence");
+$("question").value=message;
+addChatMessage("FFEDOGE LOCAL ADVISOR",
+"Your request is saved in the question box. AI replies require API access. You can use your saved memories, notes and local planning tools without API credits.",
+"ai-message");
+}
+function askFFEDOGE(message){localAdvisor(message)}
+let recognition=null;
+function startVoice(){
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR){$("voiceStatus").textContent="Try Chrome for voice input.";return}
+recognition=new SR();recognition.lang="en-US";recognition.interimResults=false;
+$("voiceStatus").textContent="Listening...";
+recognition.onresult=e=>{
+$("question").value+=" "+e.results[0][0].transcript;
+$("voiceStatus").textContent="Voice captured. Tap Send Message.";
+};
+recognition.onerror=e=>$("voiceStatus").textContent=e.error;
+recognition.start();
+}
+
+/* MEMORY CENTER */
+  /* MEMORY CENTER VOICE INPUT */
+let memoryRecognition = null;
+
+function startMemoryVoice(){
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if(!SR){
+$("memoryVoiceStatus").textContent =
+"Voice input is not supported here. Try Chrome.";
+return;
+}
+
+if(memoryRecognition){
+memoryRecognition.stop();
+}
+
+memoryRecognition = new SR();
+memoryRecognition.lang = "en-US";
+memoryRecognition.continuous = true;
+memoryRecognition.interimResults = false;
+
+$("memoryVoiceStatus").textContent = "Listening... Speak your memory.";
+
+memoryRecognition.onresult = function(event){
+let spokenText = "";
+
+for(let i = event.resultIndex; i < event.results.length; i++){
+if(event.results[i].isFinal){
+spokenText += event.results[i][0].transcript + " ";
+}
+}
+
+if(spokenText){
+const box = $("memoryContent");
+box.value += (box.value.trim() ? " " : "") + spokenText.trim();
+box.dispatchEvent(new Event("input"));
+$("memoryVoiceStatus").textContent = "Words captured. Keep speaking or tap Stop Recording.";
+}
+};
+
+memoryRecognition.onerror = function(event){
+$("memoryVoiceStatus").textContent = "Microphone message: " + event.error;
+};
+
+memoryRecognition.onend = function(){
+$("memoryVoiceStatus").textContent += " Recording stopped.";
+};
+
+memoryRecognition.start();
+}
+
+function stopMemoryVoice(){
+if(memoryRecognition){
+memoryRecognition.stop();
+memoryRecognition = null;
+$("memoryVoiceStatus").textContent = "Recording stopped. Review your words and save your memory.";
+}
+}
+function saveMemory(){
+const title=$("memoryTitle").value.trim();
+const content=$("memoryContent").value.trim();
+const category=$("memoryCategory").value;
+if(!title||!content)return alert("Enter a title and memory first.");
+const memories=getData("memories",[]);
+memories.unshift({id:Date.now(),title,content,category,created:new Date().toLocaleString()});
+if(saveData("memories",memories)){
+$("memoryTitle").value="";$("memoryContent").value="";
+$("memoryStatus").textContent="Memory successfully saved.";
+renderMemories();
+}
+}
+function renderMemories(){
+const list=$("memoryList");list.replaceChildren();
+const search=$("memorySearch").value.toLowerCase().trim();
+const filter=$("memoryFilter").value;
+const memories=getData("memories",[]);
+const results=memories.filter(m=>(filter==="All"||m.category===filter)&&
+(m.title+" "+m.content+" "+m.category).toLowerCase().includes(search));
+if(!results.length){
+const empty=document.createElement("p");empty.className="muted";
+empty.textContent="No matching memories found.";list.append(empty);return;
+}
+results.forEach(memory=>{
+const entry=document.createElement("div");entry.className="entry";
+const title=document.createElement("strong");title.textContent=memory.title;
+const category=document.createElement("p");category.className="status";
+category.textContent=memory.category+" • "+memory.created;
+const content=document.createElement("p");content.textContent=memory.content;
+const edit=document.createElement("button");edit.textContent="Edit";
+edit.onclick=()=>editMemory(memory.id);
+const del=document.createElement("button");del.className="secondary";del.textContent="Delete";
+del.onclick=()=>deleteMemory(memory.id);
+entry.append(title,category,content,edit,del);list.append(entry);
+});
+}
+function editMemory(id){
+const memories=getData("memories",[]);
+const memory=memories.find(m=>m.id===id);if(!memory)return;
+const title=prompt("Edit memory title:",memory.title);if(title===null)return;
+const content=prompt("Edit memory content:",memory.content);if(content===null)return;
+if(!title.trim()||!content.trim())return alert("Title and content cannot be empty.");
+memory.title=title.trim();memory.content=content.trim();
+if(saveData("memories",memories)){$("memoryStatus").textContent="Memory updated.";renderMemories()}
+}
+function deleteMemory(id){
+if(!confirm("Delete this memory permanently?"))return;
+const updated=getData("memories",[]).filter(m=>m.id!==id);
+if(saveData("memories",updated))renderMemories();
+}
+
+/* SCHEDULE */
+const tasks=[["Intelligence & Research",45],["Business Operations",45],["Creative Studio",60],["Strategy & Income",30],["Reflection",30]];
+function renderSchedule(){
+const list=$("scheduleList");list.replaceChildren();
+let total=0;const checked=getData("schedule_checked",[]);
+tasks.forEach((task,i)=>{
+const label=document.createElement("label");label.className="entry";
+const cb=document.createElement("input");cb.type="checkbox";cb.checked=checked.includes(i);
+cb.onchange=()=>{
+let a=getData("schedule_checked",[]);
+a=cb.checked?[...a,i]:a.filter(x=>x!==i);
+saveData("schedule_checked",a);renderSchedule();
+};
+label.append(cb,document.createTextNode(" "+task[0]+" — "+task[1]+" minutes"));
+list.append(label);if(cb.checked)total+=task[1];
+});
+$("completedTime").textContent=total;
+}
+function resetSchedule(){
+if(confirm("Reset checklist?")){saveData("schedule_checked",[]);renderSchedule()}
+}
+
+/* BUSINESS */
+function addOpportunity(){
+const name=$("oppName").value.trim();if(!name)return;
+const a=getData("opportunities",[]);
+a.push({name,status:$("oppStatus").value});
+if(saveData("opportunities",a)){$("oppName").value="";renderOpportunities()}
+}
+function renderOpportunities(){
+const l=$("opportunityList");l.replaceChildren();
+getData("opportunities",[]).forEach((x,i)=>{
+const e=document.createElement("div");e.className="entry";
+e.textContent=x.name+" — "+x.status;
+const b=document.createElement("button");b.textContent="Delete";
+b.onclick=()=>{
+const a=getData("opportunities",[]);a.splice(i,1);
+if(saveData("opportunities",a))renderOpportunities();
+};
+e.append(b);l.append(e);
+});
+}
+function addBusinessTask(){
+const task=$("businessTaskInput").value.trim();if(!task)return;
+const a=getData("business_tasks",[]);
+a.push({task,done:false});
+if(saveData("business_tasks",a)){$("businessTaskInput").value="";renderBusinessTasks()}
+}
+function renderBusinessTasks(){
+const l=$("businessTaskList");l.replaceChildren();
+getData("business_tasks",[]).forEach((x,i)=>{
+const e=document.createElement("div");e.className="entry";
+const cb=document.createElement("input");cb.type="checkbox";cb.checked=x.done;
+cb.onchange=()=>{
+const a=getData("business_tasks",[]);a[i].done=cb.checked;
+if(saveData("business_tasks",a))renderBusinessTasks();
+};
+e.append(cb,document.createTextNode(" "+x.task));
+const b=document.createElement("button");b.textContent="Delete";
+b.onclick=()=>{
+const a=getData("business_tasks",[]);a.splice(i,1);
+if(saveData("business_tasks",a))renderBusinessTasks();
+};
+e.append(b);l.append(e);
+});
+}
+function addIncomeEntry(){
+const description=$("incomeDescription").value.trim();
+const amount=Number($("incomeAmount").value);
+const type=$("incomeType").value;
+if(!description||!Number.isFinite(amount)||amount<=0)return alert("Enter description and amount.");
+const a=getData("income_entries",[]);
+a.push({description,amount,type});
+if(saveData("income_entries",a)){
+$("incomeDescription").value="";$("incomeAmount").value="";renderIncome();
+}
+}
+function renderIncome(){
+const l=$("incomeList");l.replaceChildren();let earned=0,expenses=0;
+getData("income_entries",[]).forEach((x,i)=>{
+if(x.type==="earning")earned+=x.amount;else expenses+=x.amount;
+const e=document.createElement("div");e.className="entry";
+e.textContent=x.type+" — "+x.description+" $"+x.amount.toFixed(2);
+const b=document.createElement("button");b.textContent="Delete";
+b.onclick=()=>{
+const a=getData("income_entries",[]);a.splice(i,1);
+if(saveData("income_entries",a))renderIncome();
+};
+e.append(b);l.append(e);
+});
+$("totalEarned").textContent="$"+earned.toFixed(2);
+$("totalExpenses").textContent="$"+expenses.toFixed(2);
+$("netProfit").textContent="$"+(earned-expenses).toFixed(2);
+}
+
+/* CREATIVE */
+function saveCreative(){
+const title=$("creativeTitle").value.trim();
+const notes=$("creativeNotes").value.trim();
+if(!title||!notes)return alert("Enter title and content.");
+const a=getData("creative_projects",[]);
+a.push({title,notes,type:$("creativeType").value});
+if(saveData("creative_projects",a)){
+$("creativeTitle").value="";$("creativeNotes").value="";renderCreative();
+}
+}
+function renderCreative(){
+const l=$("creativeList");l.replaceChildren();
+getData("creative_projects",[]).forEach((x,i)=>{
+const e=document.createElement("div");e.className="entry";
+const t=document.createElement("strong");t.textContent=x.title+" — "+x.type;
+const p=document.createElement("p");p.textContent=x.notes;
+const b=document.createElement("button");b.textContent="Delete";
+b.onclick=()=>{
+const a=getData("creative_projects",[]);a.splice(i,1);
+if(saveData("creative_projects",a))renderCreative();
+};
+e.append(t,p,b);l.append(e);
+});
+}
+
+/* HOME SERVICES OPERATIONS */
+
+function addHomeLead(){
+const name=$("leadName").value.trim();
+const phone=$("leadPhone").value.trim();
+const service=$("leadService").value;
+
+if(!name||!service){
+alert("Customer name and requested service are required.");
+return;
+}
+
+const leads=getData("home_leads",[]);
+
+leads.unshift({
+id:Date.now(),
+name,
+phone,
+email:$("leadEmail").value.trim(),
+address:$("leadAddress").value.trim(),
+service,
+notes:$("leadNotes").value.trim(),
+status:"New",
+created:new Date().toLocaleString()
+});
+
+if(saveData("home_leads",leads)){
+["leadName","leadPhone","leadEmail","leadAddress","leadNotes"].forEach(id=>$(id).value="");
+$("leadService").value="";
+$("leadStatusMessage").textContent="Customer lead saved successfully.";
+renderHomeLeads();
+}
+}
+
+function renderHomeLeads(){
+const list=$("homeLeadList");
+list.replaceChildren();
+
+const leads=getData("home_leads",[]);
+const filter=$("leadFilter").value;
+
+$("homeLeadCount").textContent=
+leads.filter(x=>x.status==="New").length;
+
+$("homeJobCount").textContent=
+leads.filter(x=>x.status==="In Progress").length;
+
+const filtered=leads.filter(x=>
+filter==="All"||x.status===filter
+);
+
+if(!filtered.length){
+const empty=document.createElement("p");
+empty.className="muted";
+empty.textContent="No matching customer leads yet.";
+list.append(empty);
+return;
+}
+
+filtered.forEach(lead=>{
+const card=document.createElement("div");
+card.className="entry";
+
+const title=document.createElement("strong");
+title.textContent=lead.name+" — "+lead.service;
+
+const details=document.createElement("p");
+details.textContent=
+"Phone: "+(lead.phone||"Not provided")+
+"\nEmail: "+(lead.email||"Not provided")+
+"\nLocation: "+(lead.address||"Not provided")+
+"\nNotes: "+(lead.notes||"None")+
+"\nCreated: "+lead.created;
+
+details.style.whiteSpace="pre-wrap";
+
+const status=document.createElement("select");
+
+[
+"New","Contacted","Estimate Pending",
+"Approved","In Progress","Completed","Closed"
+].forEach(value=>{
+const option=document.createElement("option");
+option.value=value;
+option.textContent=value;
+status.append(option);
+});
+
+status.value=lead.status;
+
+status.onchange=()=>{
+const all=getData("home_leads",[]);
+const item=all.find(x=>x.id===lead.id);
+if(item){
+item.status=status.value;
+saveData("home_leads",all);
+renderHomeLeads();
+}
+};
+
+const remove=document.createElement("button");
+remove.className="secondary";
+remove.textContent="Delete Lead";
+
+remove.onclick=()=>{
+if(!confirm("Delete this customer lead?"))return;
+const all=getData("home_leads",[]);
+saveData("home_leads",all.filter(x=>x.id!==lead.id));
+renderHomeLeads();
+};
+
+card.append(title,details,status,remove);
+list.append(card);
+});
+}
+
+function addContractor(){
+const name=$("contractorName").value.trim();
+
+if(!name){
+alert("Enter a contractor name.");
+return;
+}
+
+const contractors=getData("home_contractors",[]);
+
+contractors.unshift({
+id:Date.now(),
+name,
+phone:$("contractorPhone").value.trim(),
+service:$("contractorService").value.trim()
+});
+
+if(saveData("home_contractors",contractors)){
+$("contractorName").value="";
+$("contractorPhone").value="";
+$("contractorService").value="";
+renderContractors();
+}
+}
+
+function renderContractors(){
+const list=$("contractorList");
+list.replaceChildren();
+
+getData("home_contractors",[]).forEach(contractor=>{
+const entry=document.createElement("div");
+entry.className="entry";
+
+const title=document.createElement("strong");
+title.textContent=contractor.name;
+
+const details=document.createElement("p");
+details.textContent=
+"Phone: "+(contractor.phone||"Not provided")+
+"\nServices: "+(contractor.service||"Not specified");
+details.style.whiteSpace="pre-wrap";
+
+const remove=document.createElement("button");
+remove.className="secondary";
+remove.textContent="Delete";
+
+remove.onclick=()=>{
+if(!confirm("Delete this contractor record?"))return;
+const all=getData("home_contractors",[]);
+saveData("home_contractors",
+all.filter(x=>x.id!==contractor.id));
+renderContractors();
+};
+
+entry.append(title,details,remove);
+list.append(entry);
+});
+}
+
+/* STARTUP */
+["businessNotes","creativeIdeas","missionGoals","reflection"].forEach(bindText);
+renderSchedule();
+renderHomeLeads();
+renderContractors();
+renderOpportunities();
+renderBusinessTasks();
+renderIncome();
+renderCreative();
+renderIdeas();
 </script>
 </body>
 </html>
