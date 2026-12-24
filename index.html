@@ -132,6 +132,11 @@ RESTORE FROM BACKUP
 <div class="dept-card wide" onclick="showSection('memory')">
 <span class="symbol">🧠</span><strong>MEMORY CENTER</strong><small>Remember • Organize • Retrieve</small>
 </div>
+<div class="dept-card wide" onclick="showSection('dataintelligence')">
+<span class="symbol">◈</span>
+<strong>DATA INTELLIGENCE</strong>
+<small>Mine • Discover • Organize • Monetize</small>
+</div>
 <div class="dept-card wide" onclick="showSection('mission')">
 <span class="symbol">☥</span><strong>MISSION CONTROL</strong><small>Purpose • Goals • Progress</small>
 </div>
@@ -383,6 +388,16 @@ RESTORE FROM BACKUP
 <textarea id="creativeIdeas" placeholder="Creative ideas..."></textarea>
 <button onclick="localAdvisor('Create three original motivational video ideas.')">Generate Video Ideas</button>
 <button onclick="localAdvisor('Write a motivational social media post in my black and silver brand voice.')">Create Social Post</button>
+</div>
+</section>
+
+<section id="dataintelligence" class="panel">
+<button class="secondary" onclick="showSection('home')">← Dashboard</button>
+<h2>DATA INTELLIGENCE</h2>
+<div class="card">
+<h3>DATA WORKSPACE</h3>
+<textarea id="dataIntelligenceNotes" placeholder="Notes, discoveries, datasets, and monetization ideas..."></textarea>
+<button onclick="localAdvisor('Help me organize this data intelligence workspace: '+$('dataIntelligenceNotes').value)">Analyze Workspace</button>
 </div>
 </section>
 
@@ -1142,7 +1157,7 @@ list.append(entry);
 }
 
 /* STARTUP */
-["businessNotes","creativeIdeas","missionGoals","reflection"].forEach(bindText);
+["businessNotes","creativeIdeas","missionGoals","reflection","dataIntelligenceNotes"].forEach(bindText);
 renderSchedule();
 renderHomeLeads();
 renderContractors();
