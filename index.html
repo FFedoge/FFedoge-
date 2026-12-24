@@ -386,10 +386,13 @@ document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
 $(id).classList.add("active");
 window.scrollTo(0,0);
 if(id==="capture")renderIdeas();
+if(id==="homeservices"){
+renderHomeLeads();
+renderContractors();
+}
 if(id==="memory")renderMemories();
 if(id==="schedule")renderSchedule();
 if(id==="business"){renderOpportunities();renderBusinessTasks();renderIncome()}
-if(id==="homeservices"){renderHomeLeads();renderContractors();}
 if(id==="creative")renderCreative();
 }
 
