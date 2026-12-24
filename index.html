@@ -29,9 +29,32 @@ input[type=checkbox],input[type=range]{width:auto}textarea{min-height:100px;resi
 footer{text-align:center;color:#888;padding:24px;font-size:12px}
 .good{color:var(--good)}.warn{color:var(--warn)}.bad{color:var(--bad)}
 @media(max-width:420px){.logo{font-size:26px}main{padding:9px}.home-grid{gap:7px}}
+
+/* FFEDOGE local PIN shield */
+#securityGate{display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.97);align-items:center;justify-content:center;padding:18px}
+#securityGate.visible{display:flex}#securityGate .gate-card{width:min(100%,420px);background:#111;border:1px solid #aaa;border-radius:14px;padding:22px;box-shadow:0 12px 50px #000}
+#securityGate h2{margin-top:0;color:#ddd}#securityGate .gate-note{font-size:13px;color:#aaa;line-height:1.5}
+#securityGate input{letter-spacing:8px;text-align:center;font-size:24px;max-width:100%}
+#securityGate .gate-error{min-height:20px;color:#e18c8c;font-size:13px;white-space:pre-wrap}
+
 </style>
 </head>
 <body>
+
+<div id="securityGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+ <div class="gate-card">
+  <div class="ankh">☥</div><h2 id="gateTitle">FFEDOGE SECURITY SHIELD</h2>
+  <p id="gateMessage">Create a 4-digit PIN to lock this Command Center.</p>
+  <form id="pinForm" onsubmit="event.preventDefault();submitSecurityPin()">
+   <input id="pinInput" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="one-time-code" placeholder="••••" aria-label="4-digit PIN" required>
+   <input id="pinConfirm" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="Confirm PIN" aria-label="Confirm 4-digit PIN" style="display:none">
+   <button id="pinSubmit" type="submit" style="width:100%">SET MY PIN</button>
+  </form>
+  <p id="pinError" class="gate-error" aria-live="polite"></p>
+  <p class="gate-note">This PIN is a local convenience lock for this browser. It is not server authentication or full device security. Someone with access to browser developer tools or the device's site data may bypass or reset it. Do not store highly sensitive information here.</p>
+ </div>
+</div>
+
 <header><div class="ankh">☥</div><div class="logo">FFEDOGE</div>
 <div class="tagline">LOYAL ASSISTANT • INDEPENDENT ADVISOR</div>
 <div class="tagline">THINK • PLAN • BUILD • GROW</div></header>
@@ -111,6 +134,7 @@ footer{text-align:center;color:#888;padding:24px;font-size:12px}
 <section id="mission" class="panel"><button class="secondary" onclick="showSection('home')">← Command Center</button><h2>MISSION CONTROL</h2><div class="card"><h3>THE MISSION</h3><p>To humbly bring consciousness to the masses of the Black community while living it in my relationship with family, friends, associates, and the self. Bringing the world back into balance.</p><p>LIVE. ELEVATE. INSPIRE.</p><p>Truth crushed to the earth shall rise again.</p></div><div class="card"><h3>GOALS & PROGRESS</h3><textarea id="missionGoals" placeholder="Your goals…"></textarea><h3>DAILY REFLECTION</h3><textarea id="reflection" placeholder="What did you learn today?"></textarea></div></section>
 
 <section id="cyber" class="panel"><button class="secondary" onclick="showSection('home')">← Command Center</button><h2>FFEDOGE CYBER DEFENSE</h2>
+<div class="card"><h3>COMMAND CENTER LOCK</h3><p class="muted">Set or change your 4-digit local PIN. The dashboard automatically locks after 3 minutes without activity.</p><button onclick="changeSecurityPin()">SET / CHANGE PIN</button><button class="secondary" onclick="lockSecurityNow()">LOCK NOW</button><p id="pinStatus" class="status">PIN setup is checked when the page loads.</p></div>
 <div class="card"><h3>SECURITY SCOPE</h3><p>This is a defensive check of this web app and its browser storage. It does not scan your whole phone, detect all malware, secure your accounts, or replace Android security tools.</p><button onclick="runSecurityAudit()">RUN LOCAL SECURITY AUDIT</button><div id="securityResults" class="summary">No audit run yet.</div></div>
 <div class="card"><h3>PROTECTION CHECKLIST</h3><div id="securityChecklist"></div></div>
 <div class="card"><h3>DATA RECOVERY</h3><p class="muted">Create a fresh backup before major edits. Never upload backups containing private customer details to public websites.</p><button onclick="exportBackup()">CREATE SECURE BACKUP FILE</button></div>
@@ -168,6 +192,24 @@ function localAdvisor(message){showSection("intelligence");$("question").value=m
 function startVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){setText("voiceStatus","Voice input is not supported by this browser. Try Chrome.");return}const rec=new SR();rec.lang="en-US";rec.interimResults=false;setText("voiceStatus","Listening…");rec.onresult=e=>{$("question").value+=($("question").value?" ":"")+e.results[0][0].transcript;setText("voiceStatus","Voice captured. Review and tap Send Message.")};rec.onerror=e=>setText("voiceStatus","Microphone: "+e.error);rec.start()}
 function runSecurityAudit(){const results=[];const secure=window.isSecureContext;results.push((secure?"PASS":"CHECK")+": Secure context (HTTPS): "+(secure?"yes":"no"));results.push("INFO: Browser: "+navigator.userAgent);results.push("INFO: Local FFEDOGE records: "+Object.keys(localStorage).filter(k=>k.startsWith(PREFIX)).length+" keys");try{const k=PREFIX+"security_test";localStorage.setItem(k,"ok");localStorage.removeItem(k);results.push("PASS: Browser storage can be written and removed")}catch(e){results.push("WARNING: Browser storage test failed: "+e.message)}results.push("LIMIT: This page cannot inspect Android apps, scan the whole phone, test your Wi-Fi router, or verify account passwords.");$("securityResults").textContent=results.join("\n");}
 function renderSecurityChecklist(){const items=["Use a screen lock and keep Android updated.","Install apps only from trusted sources; review permissions.","Enable two-factor authentication on email, GitHub and hosting accounts.","Never put API keys, passwords or private tokens in this HTML file or GitHub.","Keep FFEDOGE backups private; they may contain customer contact details.","Use HTTPS for the deployed dashboard and backend.","Review connected sessions and revoke ones you do not recognize."];const l=$("securityChecklist");items.forEach((x,i)=>{const label=document.createElement("label");label.className="entry";const cb=document.createElement("input");cb.type="checkbox";cb.checked=getData("security_checks",[]).includes(i);cb.onchange=()=>{let a=getData("security_checks",[]);a=cb.checked?[...a,i]:a.filter(n=>n!==i);saveData("security_checks",a)};label.append(cb,document.createTextNode(" "+x));l.append(label)})}
+
+// Local PIN shield. Authentication is client-side only; it is not a secure server login.
+const AUTH_SALT_KEY="ffedoge_auth_salt", AUTH_HASH_KEY="ffedoge_auth_hash", AUTH_FAIL_KEY="ffedoge_auth_failures", AUTH_LOCK_KEY="ffedoge_auth_locked_until";
+let securityUnlocked=false, securityTimer=null, pinMode="unlock", pendingNewPin="";
+function bytesToHex(bytes){return Array.from(new Uint8Array(bytes)).map(b=>b.toString(16).padStart(2,"0")).join("")}
+async function hashPin(pin,saltHex){const salt=new Uint8Array(saltHex.match(/.{2}/g).map(x=>parseInt(x,16)));const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:150000,hash:"SHA-256"},key,256);return bytesToHex(bits)}
+function gateShow(mode,message){pinMode=mode;const gate=$("securityGate");gate.classList.add("visible");$("pinError").textContent="";$("pinInput").value="";$("pinConfirm").value="";$("pinConfirm").style.display=mode==="setup"?"block":"none";$("gateTitle").textContent=mode==="setup"?"CREATE YOUR 4-DIGIT PIN":mode==="change"?"VERIFY CURRENT PIN":"FFEDOGE SECURITY SHIELD";$("gateMessage").textContent=message|| (mode==="setup"?"Choose a 4-digit PIN, then confirm it.":mode==="change"?"Enter your current PIN to continue.":"Enter your 4-digit PIN to unlock FFEDOGE.");$("pinSubmit").textContent=mode==="setup"?"SAVE PIN":mode==="change"?"VERIFY PIN":"UNLOCK FFEDOGE";$("pinInput").focus()}
+function gateHide(){ $("securityGate").classList.remove("visible");securityUnlocked=true;resetSecurityTimer();setText("pinStatus","PIN protection is active. Auto-lock is set to 3 minutes.") }
+async function submitSecurityPin(){const pin=$("pinInput").value;const confirmPin=$("pinConfirm").value;if(!/^\d{4}$/.test(pin)){setText("pinError","Enter exactly 4 digits.");return}try{if(pinMode==="setup"){if(pin!==confirmPin){setText("pinError","The PINs do not match. Try again.");return}const salt=bytesToHex(crypto.getRandomValues(new Uint8Array(16)));const hash=await hashPin(pin,salt);localStorage.setItem(AUTH_SALT_KEY,salt);localStorage.setItem(AUTH_HASH_KEY,hash);localStorage.removeItem(AUTH_FAIL_KEY);localStorage.removeItem(AUTH_LOCK_KEY);gateHide();return}
+const salt=localStorage.getItem(AUTH_SALT_KEY),stored=localStorage.getItem(AUTH_HASH_KEY);if(!salt||!stored){gateShow("setup","No PIN is configured. Create a new 4-digit PIN.");return}const lockedUntil=Number(localStorage.getItem(AUTH_LOCK_KEY)||0);if(Date.now()<lockedUntil){setText("pinError","Too many incorrect attempts. Try again in "+Math.ceil((lockedUntil-Date.now())/1000)+" seconds.");return}const entered=await hashPin(pin,salt);if(entered!==stored){let fails=Number(localStorage.getItem(AUTH_FAIL_KEY)||0)+1;localStorage.setItem(AUTH_FAIL_KEY,String(fails));if(fails>=5){localStorage.setItem(AUTH_LOCK_KEY,String(Date.now()+60000));localStorage.setItem(AUTH_FAIL_KEY,"0");setText("pinError","Five incorrect attempts. Locked for 60 seconds.")}else setText("pinError","Incorrect PIN. Attempts remaining: "+(5-fails));$("pinInput").value="";return}
+localStorage.removeItem(AUTH_FAIL_KEY);localStorage.removeItem(AUTH_LOCK_KEY);if(pinMode==="change"){pendingNewPin="";gateShow("setup","Choose and confirm your new 4-digit PIN.");}else gateHide();
+}catch(e){setText("pinError","Security setup failed: "+e.message+". Use an up-to-date browser with secure HTTPS.")}}
+function changeSecurityPin(){if(!localStorage.getItem(AUTH_HASH_KEY)){gateShow("setup");return}gateShow("change")}
+function lockSecurityNow(){securityUnlocked=false;clearTimeout(securityTimer);gateShow("unlock","FFEDOGE is locked. Enter your 4-digit PIN.")}
+function resetSecurityTimer(){if(!securityUnlocked)return;clearTimeout(securityTimer);securityTimer=setTimeout(lockSecurityNow,180000)}
+function initSecurityShield(){if(!window.crypto||!crypto.subtle||!crypto.getRandomValues){gateShow("setup","Secure browser cryptography is unavailable. Update Chrome and use the HTTPS website.");$("pinSubmit").disabled=true;return}if(!localStorage.getItem(AUTH_HASH_KEY)||!localStorage.getItem(AUTH_SALT_KEY)){securityUnlocked=false;gateShow("setup")}else{securityUnlocked=false;gateShow("unlock")} ["pointerdown","keydown","touchstart"].forEach(evt=>document.addEventListener(evt,resetSecurityTimer,{passive:true}));document.addEventListener("visibilitychange",()=>{if(document.hidden&&securityUnlocked)lockSecurityNow()})}
+
 try{renderSchedule();renderHomeLeads();renderContractors();renderOpportunities();renderBusinessTasks();renderIncome();renderCreative();renderIdeas();renderSecurityChecklist();setText("coreStatus","Local storage ready. "+Object.keys(localStorage).filter(k=>k.startsWith(PREFIX)).length+" FFEDOGE data keys detected.");}catch(e){setText("coreStatus","Startup issue: "+e.message)}
+initSecurityShield();
 </script>
 </body></html>
