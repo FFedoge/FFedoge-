@@ -83,6 +83,9 @@ footer{text-align:center;color:#888;padding:25px;font-size:12px}
 <div class="dept-card" onclick="showSection('business')">
 <span class="symbol">◇</span><strong>BUSINESS OPERATIONS</strong><small>Income • Tasks</small>
 </div>
+<div class="dept-card" onclick="showSection('homeservices')">
+<span class="symbol">⌂</span><strong>HOME SERVICES</strong><small>Leads • Contractors</small>
+</div>
 <div class="dept-card" onclick="showSection('creative')">
 <span class="symbol">✧</span><strong>CREATIVE STUDIO</strong><small>Content • Stories</small>
 </div>
@@ -257,6 +260,19 @@ footer{text-align:center;color:#888;padding:25px;font-size:12px}
 </div>
 </section>
 
+<section id="homeservices" class="panel">
+<button class="secondary" onclick="showSection('home')">← Dashboard</button>
+<h2>HOME SERVICES</h2>
+<div class="card">
+<h3>HOME LEADS</h3>
+<div id="homeLeads"></div>
+</div>
+<div class="card">
+<h3>CONTRACTORS</h3>
+<div id="contractors"></div>
+</div>
+</section>
+
 <section id="creative" class="panel">
 <button class="secondary" onclick="showSection('home')">← Dashboard</button>
 <h2>CREATIVE STUDIO</h2>
@@ -322,6 +338,7 @@ if(id==="capture")renderIdeas();
 if(id==="memory")renderMemories();
 if(id==="schedule")renderSchedule();
 if(id==="business"){renderOpportunities();renderBusinessTasks();renderIncome()}
+if(id==="homeservices"){renderHomeLeads();renderContractors();}
 if(id==="creative")renderCreative();
 }
 
@@ -714,6 +731,13 @@ e.append(b);l.append(e);
 $("totalEarned").textContent="$"+earned.toFixed(2);
 $("totalExpenses").textContent="$"+expenses.toFixed(2);
 $("netProfit").textContent="$"+(earned-expenses).toFixed(2);
+}
+
+function renderHomeLeads(){
+$("homeLeads").textContent="No home leads yet.";
+}
+function renderContractors(){
+$("contractors").textContent="No contractors yet.";
 }
 
 /* CREATIVE */
