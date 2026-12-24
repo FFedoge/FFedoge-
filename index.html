@@ -194,6 +194,55 @@ RESTORE FROM BACKUP
 </div>
 </section>
 
+<section id="dataintelligence" class="panel">
+<button class="secondary" onclick="showSection('home')">← Command Center</button>
+
+<h2>FFEDOGE DATA INTELLIGENCE</h2>
+<p class="muted">PERSONAL KNOWLEDGE • ENTERPRISE INTELLIGENCE</p>
+
+<div class="card">
+<h3>01 — DATA VAULT</h3>
+<p class="muted">Import your ChatGPT, Claude and other personal data exports.</p>
+
+<input type="file" id="dataImportFile"
+accept=".json,.txt,.html,.md,.csv">
+
+<button onclick="minePersonalData()">IMPORT & ANALYZE DATA</button>
+
+<p id="miningStatus" class="status">Waiting for data.</p>
+</div>
+
+<div class="card">
+<h3>02 — MINING ENGINE</h3>
+<p>Discover ideas, strategies, business plans and opportunities.</p>
+<strong id="minedCount">0</strong>
+<p class="muted">Knowledge records collected</p>
+</div>
+
+<div class="card">
+<h3>03 — KNOWLEDGE LIBRARY</h3>
+<input id="knowledgeSearch"
+placeholder="Search your mined information..."
+oninput="renderKnowledge()">
+
+<div id="knowledgeList"></div>
+</div>
+
+<div class="card">
+<h3>04 — OPPORTUNITY RADAR</h3>
+<div id="minedOpportunities"></div>
+</div>
+
+<div class="card">
+<h3>05 — CONTINUOUS SYNC</h3>
+<p class="muted">
+This browser cannot scan local folders automatically. Import an export above to add it to your local knowledge library.
+</p>
+<button onclick="checkDataVault()">CHECK DATA VAULT</button>
+<p id="syncStatus" class="status">Manual import is available.</p>
+</div>
+</section>
+
 <section id="homeservices" class="panel">
 <button class="secondary" onclick="showSection('home')">← Command Center</button>
 
@@ -391,16 +440,6 @@ RESTORE FROM BACKUP
 </div>
 </section>
 
-<section id="dataintelligence" class="panel">
-<button class="secondary" onclick="showSection('home')">← Dashboard</button>
-<h2>DATA INTELLIGENCE</h2>
-<div class="card">
-<h3>DATA WORKSPACE</h3>
-<textarea id="dataIntelligenceNotes" placeholder="Notes, discoveries, datasets, and monetization ideas..."></textarea>
-<button onclick="localAdvisor('Help me organize this data intelligence workspace: '+$('dataIntelligenceNotes').value)">Analyze Workspace</button>
-</div>
-</section>
-
 <section id="mission" class="panel">
 <button class="secondary" onclick="showSection('home')">← Dashboard</button>
 <h2>MISSION CONTROL</h2>
@@ -549,11 +588,120 @@ const el=$(id);
 el.value=getData(id,"");
 el.addEventListener("input",()=>saveData(id,el.value));
 }
+function importedTextValues(value,output){
+if(typeof value==="string"){
+const text=value.trim();
+if(text.length>2)output.push(text);
+return;
+}
+if(Array.isArray(value)){
+value.forEach(item=>importedTextValues(item,output));
+return;
+}
+if(value&&typeof value==="object"){
+Object.values(value).forEach(item=>importedTextValues(item,output));
+}
+}
+function makeKnowledgeRecords(text,filename){
+let values=[];
+if(/\.json$/i.test(filename)){
+const parsed=JSON.parse(text);
+importedTextValues(parsed,values);
+}else if(/\.html?$/i.test(filename)){
+const doc=new DOMParser().parseFromString(text,"text/html");
+doc.querySelectorAll("script,style,noscript").forEach(element=>element.remove());
+values=[doc.body.textContent||""];
+}else{
+values=[text];
+}
+const chunks=[];
+values.forEach(value=>{
+value.split(/\n{2,}/).forEach(paragraph=>{
+const clean=paragraph.replace(/\s+/g," ").trim();
+if(!clean)return;
+for(let start=0;start<clean.length;start+=1600){
+const chunk=clean.slice(start,start+1600).trim();
+if(chunk)chunks.push(chunk);
+}
+});
+});
+return [...new Set(chunks)].map((value,index)=>({
+id:Date.now()+"-"+index,
+text:value,
+source:filename,
+importedAt:new Date().toLocaleString()
+}));
+}
+function minePersonalData(){
+const file=$("dataImportFile").files?.[0];
+const status=$("miningStatus");
+if(!file){
+status.textContent="Choose an export file first.";
+return;
+}
+const reader=new FileReader();
+reader.onload=()=>{
+try{
+const records=makeKnowledgeRecords(String(reader.result||""),file.name);
+if(!records.length){
+status.textContent="No readable text was found in that file.";
+return;
+}
+const all=getData("data_knowledge",[]);
+const combined=all.concat(records);
+if(!saveData("data_knowledge",combined))return;
+status.textContent="Imported "+records.length+" knowledge records from "+file.name+". Data stays in this browser.";
+renderKnowledge();
+}catch(error){
+status.textContent="Import failed: "+error.message;
+}
+};
+reader.onerror=()=>{
+status.textContent="Could not read the selected file.";
+};
+reader.readAsText(file);
+}
+function renderKnowledge(){
+const records=getData("data_knowledge",[]);
+const query=($("knowledgeSearch").value||"").trim().toLowerCase();
+const matches=records.filter(record=>!query||record.text.toLowerCase().includes(query));
+const list=$("knowledgeList");
+const opportunities=$("minedOpportunities");
+list.replaceChildren();
+opportunities.replaceChildren();
+$("minedCount").textContent=String(records.length);
+matches.slice(0,100).forEach(record=>{
+const item=document.createElement("div");
+item.className="card";
+const source=document.createElement("strong");
+source.textContent=record.source+" — "+record.importedAt;
+const text=document.createElement("p");
+text.textContent=record.text;
+item.append(source,text);
+list.append(item);
+});
+const opportunityPattern=/opportunit|business|revenue|income|client|customer|product|service|market|strategy|monetiz|profit|sales/i;
+records.filter(record=>opportunityPattern.test(record.text)).slice(0,20).forEach(record=>{
+const item=document.createElement("p");
+item.textContent=record.text;
+opportunities.append(item);
+});
+if(!matches.length){
+list.textContent=query?"No matching knowledge records.":"No imported records yet.";
+}
+if(!opportunities.childElementCount){
+opportunities.textContent="No potential opportunities found yet.";
+}
+}
+function checkDataVault(){
+$("syncStatus").textContent="Automatic folder scanning is not available here. Select and import files manually above.";
+}
 function showSection(id){
 document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
 $(id).classList.add("active");
 window.scrollTo(0,0);
 if(id==="capture")renderIdeas();
+if(id==="dataintelligence")renderKnowledge();
 if(id==="homeservices"){
 renderHomeLeads();
 renderContractors();
@@ -1157,7 +1305,7 @@ list.append(entry);
 }
 
 /* STARTUP */
-["businessNotes","creativeIdeas","missionGoals","reflection","dataIntelligenceNotes"].forEach(bindText);
+["businessNotes","creativeIdeas","missionGoals","reflection"].forEach(bindText);
 renderSchedule();
 renderHomeLeads();
 renderContractors();
