@@ -200,3 +200,27 @@ test("wrong password and corrupted ciphertext fail without changing stored data"
   assert.equal(harness.reloadCount, 0);
   assert.match(harness.elements.get("backupStatus").textContent, /Restore failed/);
 });
+
+test("restore rolls back existing records when a storage write fails", async () => {
+  const harness = createHarness(startingData);
+  const envelope = await createEncryptedDownload(harness);
+  const before = new Map(harness.values);
+  let writeFailed = false;
+  const setItem = harness.localStorage.setItem;
+  harness.localStorage.setItem = (key, value) => {
+    if (!writeFailed && key === "ffedoge_preferences") {
+      writeFailed = true;
+      throw new Error("simulated storage write failure");
+    }
+    setItem(key, value);
+  };
+  harness.elements.get("restoreFile").files = [{ contents: JSON.stringify(envelope) }];
+  harness.elements.get("restorePassword").value = "correct horse battery";
+
+  await harness.api.restoreBackup();
+
+  assert.equal(writeFailed, true);
+  assert.deepEqual(harness.values, before);
+  assert.equal(harness.reloadCount, 0);
+  assert.match(harness.elements.get("backupStatus").textContent, /Restore failed: simulated storage write failure/);
+});

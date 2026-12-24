@@ -3,7 +3,12 @@ name: FFEDOGE Code Test
 
 on:
   push:
+  pull_request:
+    branches: ["main"]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -13,16 +18,17 @@ jobs:
       - name: Get FFEDOGE code
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Validate JavaScript syntax
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const vm = require("node:vm");
+          const html = fs.readFileSync("index.html", "utf8");
+          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+          if (scripts.length === 0) throw new Error("No inline JavaScript found");
+          for (const [, source] of scripts) new vm.Script(source);
+          NODE
+          node --check tests/backup.test.js
 
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
-      - name: Test FFEDOGE
-        env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          OPENAI_MODEL: gpt-6-luna
-        run: python core.py
+      - name: Test encrypted backups
+        run: node --test tests/backup.test.js
