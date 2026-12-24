@@ -65,7 +65,31 @@ footer{text-align:center;color:#888;padding:25px;font-size:12px}
 <h3>FFEDOGE ONLINE</h3>
 <p>What are we working on today?</p>
 <p class="muted">Your local tools are ready. AI chat requires an active API connection.</p>
-</div>
+</div><div class="card">
+    <h3>ENTERPRISE DATA PROTECTION</h3>
+      <p class="muted">
+          Protect your memories, customers, business records and creative projects.
+            </p>
+
+              <button onclick="exportFFEDOGEData()">
+                  ⬇ BACK UP ALL DATA
+                    </button>
+
+                      <input
+                          type="file"
+                              id="restoreFile"
+                                  accept=".json,application/json"
+                                      onchange="importFFEDOGEData(event)"
+                                        >
+
+                                          <button class="secondary" onclick="$('restoreFile').click()">
+                                              RESTORE FROM BACKUP
+                                                </button>
+
+                                                  <p id="backupStatus" class="status">
+                                                      Your information is stored on this device.
+                                                        </p>
+                                                        </div>
 <div class="card">
 <h3>ENTERPRISE DATA PROTECTION</h3>
 <p class="muted">Protect your memories, customers, business records and creative projects.</p>
