@@ -8,7 +8,7 @@ const vm = require("node:vm");
 const { webcrypto } = require("node:crypto");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-const start = html.indexOf("function backupManagedKey");
+const start = html.indexOf("function backupProtectedKey");
 const end = html.indexOf("function addItem", start);
 assert.notEqual(start, -1, "backup implementation must be present");
 assert.notEqual(end, -1, "backup implementation must end before addItem");
@@ -111,6 +111,7 @@ const startingData = {
   "ffedoge_recovery_history": JSON.stringify([{ id: "keep-recovery" }]),
   "ffedoge_recovery_last_known_good": "keep-last-good",
   "ffedoge_recovery_status": "keep-status",
+  "ffedoge_recovery_future_key": "keep-future-recovery-key",
   "unrelated_key": "untouched"
 };
 
@@ -153,7 +154,7 @@ test("backup creation rejects short or mismatched passwords without downloading"
   assert.match(harness.elements.get("backupStatus").textContent, /do not match/);
 });
 
-test("restore decrypts valid backup and preserves authentication, recovery, and unrelated keys", async () => {
+test("version-3 restore decrypts backup and preserves authentication, recovery, and local-only records", async () => {
   const harness = createHarness(startingData);
   const envelope = await createEncryptedDownload(harness);
   const protectedBefore = Object.fromEntries(
@@ -168,11 +169,45 @@ test("restore decrypts valid backup and preserves authentication, recovery, and 
 
   assert.equal(harness.localStorage.getItem("ffedoge_notes"), startingData.ffedoge_notes);
   assert.equal(harness.localStorage.getItem("ffedoge_preferences"), startingData.ffedoge_preferences);
-  assert.equal(harness.localStorage.getItem("ffedoge_new_record"), null);
+  assert.equal(harness.localStorage.getItem("ffedoge_new_record"), JSON.stringify({ value: "remove on restore" }));
+  assert.equal(harness.localStorage.getItem("ffedoge_recovery_future_key"), "keep-future-recovery-key");
   assert.equal(harness.localStorage.getItem("unrelated_key"), "untouched");
   for (const [key, value] of Object.entries(protectedBefore)) {
     assert.equal(harness.localStorage.getItem(key), value, key + " must remain unchanged");
   }
+  assert.equal(harness.reloadCount, 1);
+  assert.match(harness.elements.get("backupStatus").textContent, /^Restore complete/);
+});
+
+test("version-2 plaintext restore skips protected data and keeps local-only records", async () => {
+  const harness = createHarness(startingData);
+  harness.localStorage.setItem("ffedoge_local_only", JSON.stringify({ value: "keep local data" }));
+  const backup = {
+    app: "FFEDOGE",
+    version: 2,
+    exportedAt: "2024-01-01T00:00:00.000Z",
+    data: {
+      ffedoge_notes: JSON.stringify([{ text: "legacy backup fixture" }]),
+      ffedoge_business_tasks: JSON.stringify([{ task: "legacy task" }]),
+      ffedoge_auth_hash: "legacy-pin-hash",
+      ffedoge_recovery_history: "legacy-recovery-history",
+      ffedoge_recovery_future_key: "legacy-recovery-key"
+    }
+  };
+  const protectedBefore = Object.fromEntries(
+    [...harness.values].filter(([key]) => key.startsWith("ffedoge_auth_") || key.startsWith("ffedoge_recovery_"))
+  );
+  harness.elements.get("restoreFile").files = [{ contents: JSON.stringify(backup) }];
+
+  await harness.api.restoreBackup();
+
+  assert.equal(harness.localStorage.getItem("ffedoge_notes"), backup.data.ffedoge_notes);
+  assert.equal(harness.localStorage.getItem("ffedoge_business_tasks"), backup.data.ffedoge_business_tasks);
+  assert.equal(harness.localStorage.getItem("ffedoge_local_only"), JSON.stringify({ value: "keep local data" }));
+  for (const [key, value] of Object.entries(protectedBefore)) {
+    assert.equal(harness.localStorage.getItem(key), value, key + " must remain unchanged");
+  }
+  assert.equal(harness.localStorage.getItem("ffedoge_recovery_future_key"), "keep-future-recovery-key");
   assert.equal(harness.reloadCount, 1);
   assert.match(harness.elements.get("backupStatus").textContent, /^Restore complete/);
 });
