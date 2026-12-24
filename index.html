@@ -1309,7 +1309,73 @@ list.append(entry);
 });
 }
 
-/* STARTUP */
+/* FFEDOGE CYBER DEFENSE ENGINE */
+
+function runCyberAudit(){
+  let findings=[];
+
+  if(location.protocol!=="https:"){
+    findings.push("WARNING: HTTPS is not enabled.");
+  }
+
+  const ids=[...document.querySelectorAll("[id]")].map(x=>x.id);
+  if(ids.length!==new Set(ids).size){
+    findings.push("WARNING: Duplicate HTML IDs detected.");
+  }
+
+  if(localStorage.length>0){
+    findings.push("NOTICE: Local storage contains application data. Protect this device.");
+  }
+
+  if(findings.length===0){
+    findings.push("No basic configuration issues detected. This is not a complete security assessment.");
+  }
+
+  $("cyberStatus").textContent="AUDIT COMPLETED";
+  $("cyberResults").textContent=findings.join("\n");
+}
+
+function inspectCyberFile(){
+  const file=$("cyberFile").files[0];
+
+  if(!file){
+    $("fileStatus").textContent="Select a file first.";
+    return;
+  }
+
+  const allowed=["application/json","text/plain","text/csv"];
+
+  if(!allowed.includes(file.type)){
+    $("fileStatus").textContent="File type not approved for basic inspection.";
+    return;
+  }
+
+  if(file.size>10*1024*1024){
+    $("fileStatus").textContent="File exceeds the 10 MB limit.";
+    return;
+  }
+
+  $("fileStatus").textContent=
+    "Basic file checks passed. This does NOT prove the file is malware-free.";
+}
+
+function auditStorage(){
+  let total=0;
+  let count=0;
+
+  for(let i=0;i<localStorage.length;i++){
+    const key=localStorage.key(i);
+
+    if(key && key.startsWith("ffedoge_")){
+      count++;
+      total+=localStorage.getItem(key).length;
+    }
+  }
+
+  $("storageStatus").textContent=
+    count+" FFEDOGE records detected. Approximate storage: "+
+    (total/1024).toFixed(2)+" KB. Storage is not encrypted by this audit.";
+}
 ["businessNotes","creativeIdeas","missionGoals","reflection"].forEach(bindText);
 renderSchedule();
 renderHomeLeads();
