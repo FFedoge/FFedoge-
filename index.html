@@ -176,6 +176,70 @@ footer{text-align:center;color:#888;padding:25px;font-size:12px}
 </div>
 </section>
 
+<section id="homeservices" class="panel">
+<button class="secondary" onclick="showSection('home')">← Command Center</button>
+
+<h2>HOME SERVICES OPERATIONS</h2>
+<p class="muted">Gary, Indiana • Customer Acquisition & Project Management</p>
+
+<div class="home-grid">
+<div class="card">
+<h3>NEW LEADS</h3>
+<strong id="homeLeadCount">0</strong>
+</div>
+<div class="card">
+<h3>ACTIVE JOBS</h3>
+<strong id="homeJobCount">0</strong>
+</div>
+</div>
+
+<div class="card">
+<h3>01 — REGISTER CUSTOMER LEAD</h3>
+<input id="leadName" placeholder="Customer name">
+<input id="leadPhone" type="tel" placeholder="Phone number">
+<input id="leadEmail" type="email" placeholder="Email address (optional)">
+<input id="leadAddress" placeholder="Property address or service area">
+<select id="leadService">
+<option value="">Select service requested</option>
+<option>Painting</option>
+<option>Home Cleaning</option>
+<option>Lawn Maintenance</option>
+<option>Minor Home Repairs</option>
+<option>Flooring</option>
+<option>Property Maintenance</option>
+<option>Other</option>
+</select>
+<textarea id="leadNotes" placeholder="Describe the customer's request"></textarea>
+<button onclick="addHomeLead()">SAVE CUSTOMER LEAD</button>
+<p id="leadStatusMessage" class="status"></p>
+</div>
+
+<div class="card">
+<h3>02 — CUSTOMER PIPELINE</h3>
+<select id="leadFilter" onchange="renderHomeLeads()">
+<option value="All">All Leads</option>
+<option>New</option>
+<option>Contacted</option>
+<option>Estimate Pending</option>
+<option>Approved</option>
+<option>In Progress</option>
+<option>Completed</option>
+<option>Closed</option>
+</select>
+<div id="homeLeadList"></div>
+</div>
+
+<div class="card">
+<h3>03 — CONTRACTOR DIRECTORY</h3>
+<p class="muted">Record potential service providers. Verify qualifications, insurance and applicable licensing before assigning work.</p>
+<input id="contractorName" placeholder="Contractor or business name">
+<input id="contractorPhone" type="tel" placeholder="Contact number">
+<input id="contractorService" placeholder="Services offered">
+<button onclick="addContractor()">SAVE CONTRACTOR</button>
+<div id="contractorList"></div>
+</div>
+</section>
+
 <section id="memory" class="panel">
 <button class="secondary" onclick="showSection('home')">← Command Center</button>
 <h2>MEMORY CENTER</h2>
@@ -257,19 +321,6 @@ footer{text-align:center;color:#888;padding:25px;font-size:12px}
 <div class="card">
 <h3>BUSINESS NOTES</h3>
 <textarea id="businessNotes"></textarea>
-</div>
-</section>
-
-<section id="homeservices" class="panel">
-<button class="secondary" onclick="showSection('home')">← Dashboard</button>
-<h2>HOME SERVICES</h2>
-<div class="card">
-<h3>HOME LEADS</h3>
-<div id="homeLeads"></div>
-</div>
-<div class="card">
-<h3>CONTRACTORS</h3>
-<div id="contractors"></div>
 </div>
 </section>
 
@@ -733,11 +784,121 @@ $("totalExpenses").textContent="$"+expenses.toFixed(2);
 $("netProfit").textContent="$"+(earned-expenses).toFixed(2);
 }
 
+function addHomeLead(){
+const lead={
+name:$("leadName").value.trim(),
+phone:$("leadPhone").value.trim(),
+email:$("leadEmail").value.trim(),
+address:$("leadAddress").value.trim(),
+service:$("leadService").value,
+notes:$("leadNotes").value.trim(),
+status:"New",
+created:new Date().toLocaleString()
+};
+if(!lead.name||!lead.phone||!lead.address||!lead.service){
+$("leadStatusMessage").textContent="Enter the customer name, phone, address and service.";
+return;
+}
+const leads=getData("home_leads",[]);
+leads.push(lead);
+if(saveData("home_leads",leads)){
+$("leadName").value="";
+$("leadPhone").value="";
+$("leadEmail").value="";
+$("leadAddress").value="";
+$("leadService").value="";
+$("leadNotes").value="";
+$("leadStatusMessage").textContent="Customer lead saved.";
+renderHomeLeads();
+}
+}
 function renderHomeLeads(){
-$("homeLeads").textContent="No home leads yet.";
+const leads=getData("home_leads",[]);
+const filter=$("leadFilter").value;
+const filtered=filter==="All"?leads:leads.filter(lead=>lead.status===filter);
+const list=$("homeLeadList");
+list.replaceChildren();
+$("homeLeadCount").textContent=leads.filter(lead=>lead.status==="New").length;
+$("homeJobCount").textContent=leads.filter(lead=>lead.status==="In Progress").length;
+if(!filtered.length){
+const empty=document.createElement("p");
+empty.className="muted";
+empty.textContent="No leads in this pipeline stage.";
+list.append(empty);
+return;
+}
+filtered.forEach((lead)=>{
+const index=leads.indexOf(lead);
+const entry=document.createElement("div");
+entry.className="entry";
+const details=document.createElement("div");
+details.textContent=lead.name+" — "+lead.service+" — "+lead.status;
+const contact=document.createElement("small");
+contact.textContent=lead.phone+(lead.email?" • "+lead.email:"")+" • "+lead.address+(lead.notes?" • "+lead.notes:"");
+const status=document.createElement("select");
+["New","Contacted","Estimate Pending","Approved","In Progress","Completed","Closed"].forEach(stage=>{
+const option=document.createElement("option");
+option.textContent=stage;
+option.selected=lead.status===stage;
+status.append(option);
+});
+status.onchange=()=>{
+const updated=getData("home_leads",[]);
+updated[index].status=status.value;
+if(saveData("home_leads",updated))renderHomeLeads();
+};
+const remove=document.createElement("button");
+remove.className="secondary";
+remove.textContent="Delete";
+remove.onclick=()=>{
+const updated=getData("home_leads",[]);
+updated.splice(index,1);
+if(saveData("home_leads",updated))renderHomeLeads();
+};
+entry.append(details,contact,status,remove);
+list.append(entry);
+});
+}
+function addContractor(){
+const contractor={
+name:$("contractorName").value.trim(),
+phone:$("contractorPhone").value.trim(),
+service:$("contractorService").value.trim()
+};
+if(!contractor.name||!contractor.phone||!contractor.service)return alert("Enter contractor name, phone and services.");
+const contractors=getData("contractors",[]);
+contractors.push(contractor);
+if(saveData("contractors",contractors)){
+$("contractorName").value="";
+$("contractorPhone").value="";
+$("contractorService").value="";
+renderContractors();
+}
 }
 function renderContractors(){
-$("contractors").textContent="No contractors yet.";
+const list=$("contractorList");list.replaceChildren();
+const contractors=getData("contractors",[]);
+if(!contractors.length){
+const empty=document.createElement("p");
+empty.className="muted";
+empty.textContent="No contractors recorded.";
+list.append(empty);
+return;
+}
+contractors.forEach((contractor,i)=>{
+const entry=document.createElement("div");
+entry.className="entry";
+entry.textContent=contractor.name+" — "+contractor.service+" — "+contractor.phone;
+const remove=document.createElement("button");
+remove.className="secondary";
+remove.textContent="Delete";
+remove.onclick=()=>{
+const updated=getData("contractors",[]);
+updated.splice(i,1);
+if(saveData("contractors",updated))renderContractors();
+};
+entry.append(remove);list.append(entry);
+});
 }
 
 /* CREATIVE */
@@ -774,6 +935,8 @@ renderBusinessTasks();
 renderIncome();
 renderCreative();
 renderIdeas();
+renderHomeLeads();
+renderContractors();
 </script>
 </body>
 </html>
