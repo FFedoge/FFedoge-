@@ -151,6 +151,72 @@ footer{text-align:center;color:#888;padding:25px;font-size:12px}
 </div>
 </section>
 
+<section id="homeservices" class="panel">
+<button class="secondary" onclick="showSection('home')">← Command Center</button>
+
+<h2>HOME SERVICES OPERATIONS</h2>
+<p class="muted">Gary, Indiana • Customer Acquisition & Project Management</p>
+
+<div class="home-grid">
+<div class="card">
+<h3>NEW LEADS</h3>
+<strong id="homeLeadCount">0</strong>
+</div>
+<div class="card">
+<h3>ACTIVE JOBS</h3>
+<strong id="homeJobCount">0</strong>
+</div>
+</div>
+
+<div class="card">
+<h3>01 — REGISTER CUSTOMER LEAD</h3>
+<input id="leadName" placeholder="Customer name">
+<input id="leadPhone" type="tel" placeholder="Phone number">
+<input id="leadEmail" type="email" placeholder="Email address (optional)">
+<input id="leadAddress" placeholder="Property address or service area">
+
+<select id="leadService">
+<option value="">Select service requested</option>
+<option>Painting</option>
+<option>Home Cleaning</option>
+<option>Lawn Maintenance</option>
+<option>Minor Home Repairs</option>
+<option>Flooring</option>
+<option>Property Maintenance</option>
+<option>Other</option>
+</select>
+
+<textarea id="leadNotes" placeholder="Describe the customer's request"></textarea>
+<button onclick="addHomeLead()">SAVE CUSTOMER LEAD</button>
+<p id="leadStatusMessage" class="status"></p>
+</div>
+
+<div class="card">
+<h3>02 — CUSTOMER PIPELINE</h3>
+<select id="leadFilter" onchange="renderHomeLeads()">
+<option value="All">All Leads</option>
+<option>New</option>
+<option>Contacted</option>
+<option>Estimate Pending</option>
+<option>Approved</option>
+<option>In Progress</option>
+<option>Completed</option>
+<option>Closed</option>
+</select>
+<div id="homeLeadList"></div>
+</div>
+
+<div class="card">
+<h3>03 — CONTRACTOR DIRECTORY</h3>
+<p class="muted">Verify qualifications, insurance and applicable licensing before assigning work.</p>
+<input id="contractorName" placeholder="Contractor or business name">
+<input id="contractorPhone" type="tel" placeholder="Contact number">
+<input id="contractorService" placeholder="Services offered">
+<button onclick="addContractor()">SAVE CONTRACTOR</button>
+<div id="contractorList"></div>
+</div>
+</section>
+
 <section id="intelligence" class="panel">
 <button class="secondary" onclick="showSection('home')">← Command Center</button>
 <h2>INTELLIGENCE CENTER</h2>
@@ -175,70 +241,6 @@ footer{text-align:center;color:#888;padding:25px;font-size:12px}
 <h3>RESEARCH CENTER</h3>
 <textarea id="researchTopic" placeholder="What should we research?"></textarea>
 <button onclick="localAdvisor('Research this topic: '+$('researchTopic').value)">Investigate Topic</button>
-</div>
-</section>
-
-<section id="homeservices" class="panel">
-<button class="secondary" onclick="showSection('home')">← Command Center</button>
-
-<h2>HOME SERVICES OPERATIONS</h2>
-<p class="muted">Gary, Indiana • Customer Acquisition & Project Management</p>
-
-<div class="home-grid">
-<div class="card">
-<h3>NEW LEADS</h3>
-<strong id="homeLeadCount">0</strong>
-</div>
-<div class="card">
-<h3>ACTIVE JOBS</h3>
-<strong id="homeJobCount">0</strong>
-</div>
-</div>
-
-<div class="card">
-<h3>01 — REGISTER CUSTOMER LEAD</h3>
-<input id="leadName" placeholder="Customer name">
-<input id="leadPhone" type="tel" placeholder="Phone number">
-<input id="leadEmail" type="email" placeholder="Email address (optional)">
-<input id="leadAddress" placeholder="Property address or service area">
-<select id="leadService">
-<option value="">Select service requested</option>
-<option>Painting</option>
-<option>Home Cleaning</option>
-<option>Lawn Maintenance</option>
-<option>Minor Home Repairs</option>
-<option>Flooring</option>
-<option>Property Maintenance</option>
-<option>Other</option>
-</select>
-<textarea id="leadNotes" placeholder="Describe the customer's request"></textarea>
-<button onclick="addHomeLead()">SAVE CUSTOMER LEAD</button>
-<p id="leadStatusMessage" class="status"></p>
-</div>
-
-<div class="card">
-<h3>02 — CUSTOMER PIPELINE</h3>
-<select id="leadFilter" onchange="renderHomeLeads()">
-<option value="All">All Leads</option>
-<option>New</option>
-<option>Contacted</option>
-<option>Estimate Pending</option>
-<option>Approved</option>
-<option>In Progress</option>
-<option>Completed</option>
-<option>Closed</option>
-</select>
-<div id="homeLeadList"></div>
-</div>
-
-<div class="card">
-<h3>03 — CONTRACTOR DIRECTORY</h3>
-<p class="muted">Record potential service providers. Verify qualifications, insurance and applicable licensing before assigning work.</p>
-<input id="contractorName" placeholder="Contractor or business name">
-<input id="contractorPhone" type="tel" placeholder="Contact number">
-<input id="contractorService" placeholder="Services offered">
-<button onclick="addContractor()">SAVE CONTRACTOR</button>
-<div id="contractorList"></div>
 </div>
 </section>
 
