@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -66,6 +65,21 @@ footer{text-align:center;color:#888;padding:25px;font-size:12px}
 <h3>FFEDOGE ONLINE</h3>
 <p>What are we working on today?</p>
 <p class="muted">Your local tools are ready. AI chat requires an active API connection.</p>
+</div>
+<div class="card">
+<h3>ENTERPRISE DATA PROTECTION</h3>
+<p class="muted">Protect your memories, customers, business records and creative projects.</p>
+
+<button onclick="exportFFEDOGEData()">⬇ BACK UP ALL DATA</button>
+
+<input type="file" id="restoreFile" accept=".json,application/json"
+onchange="importFFEDOGEData(event)">
+
+<button class="secondary" onclick="$('restoreFile').click()">
+RESTORE FROM BACKUP
+</button>
+
+<p id="backupStatus" class="status">Your information is stored on this device.</p>
 </div>
 <div class="home-grid">
 <div class="dept-card wide" onclick="showSection('capture')">
@@ -379,6 +393,64 @@ catch(e){return fallback}
 function saveData(key,value){
 try{localStorage.setItem("ffedoge_"+key,JSON.stringify(value));return true}
 catch(e){alert("Storage unavailable or full.");return false}
+}
+function exportFFEDOGEData(){
+const backup={
+version:1,
+exportedAt:new Date().toISOString(),
+data:{}
+};
+for(let i=0;i<localStorage.length;i++){
+const key=localStorage.key(i);
+if(key&&key.startsWith("ffedoge_")){
+backup.data[key]=localStorage.getItem(key);
+}
+}
+const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+const url=URL.createObjectURL(blob);
+const link=document.createElement("a");
+link.href=url;
+link.download="FFEDOGE-backup-"+new Date().toISOString().slice(0,10)+".json";
+link.click();
+setTimeout(()=>URL.revokeObjectURL(url),30000);
+$("backupStatus").textContent="Backup downloaded successfully.";
+}
+function importFFEDOGEData(event){
+const file=event.target.files?.[0];
+if(!file)return;
+const reader=new FileReader();
+reader.onload=()=>{
+try{
+const backup=JSON.parse(String(reader.result));
+if(!backup||backup.version!==1||!backup.data||typeof backup.data!=="object"){
+throw new Error("Invalid backup file.");
+}
+if(!confirm("Restore this backup? This replaces all saved FFEDOGE data on this device."))return;
+const keysToRemove=[];
+for(let i=0;i<localStorage.length;i++){
+const key=localStorage.key(i);
+if(key&&key.startsWith("ffedoge_"))keysToRemove.push(key);
+}
+keysToRemove.forEach(key=>localStorage.removeItem(key));
+Object.entries(backup.data).forEach(([key,value])=>{
+if(key.startsWith("ffedoge_")&&typeof value==="string"){
+localStorage.setItem(key,value);
+}
+});
+$("backupStatus").textContent="Backup restored successfully. Reloading...";
+setTimeout(()=>location.reload(),500);
+}catch(e){
+$("backupStatus").textContent=e.message||"Could not restore backup.";
+}
+finally{
+event.target.value="";
+}
+};
+reader.onerror=()=>{
+$("backupStatus").textContent="Could not read the backup file.";
+event.target.value="";
+};
+reader.readAsText(file);
 }
 function bindText(id){
 const el=$(id);
