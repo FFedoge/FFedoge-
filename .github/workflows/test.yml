@@ -29,6 +29,7 @@ jobs:
           for (const [, source] of scripts) new vm.Script(source);
           NODE
           node --check tests/backup.test.js
+          node --check tests/recovery.test.js
 
-      - name: Test encrypted backups
-        run: node --test tests/backup.test.js
+      - name: Test backups and recovery
+        run: node --test tests/*.test.js
