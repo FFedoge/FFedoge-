@@ -104,10 +104,10 @@ function createHarness(initialData) {
 const startingData = {
   "ffedoge_notes": JSON.stringify([{ text: "private backup fixture" }]),
   "ffedoge_preferences": JSON.stringify({ theme: "dark" }),
-  "ffedoge_auth_salt": "keep-salt",
-  "ffedoge_auth_hash": "keep-hash",
+  "ffedoge_auth_salt": "0123456789abcdef0123456789abcdef",
+  "ffedoge_auth_hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
   "ffedoge_auth_failures": "2",
-  "ffedoge_auth_locked_until": "12345",
+  "ffedoge_auth_locked_until": "1798156800000",
   "ffedoge_recovery_history": JSON.stringify([{ id: "keep-recovery" }]),
   "ffedoge_recovery_last_known_good": "keep-last-good",
   "ffedoge_recovery_status": "keep-status",

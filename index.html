@@ -238,10 +238,13 @@ if(!data||typeof data!=="object"||Array.isArray(data))return{valid:false,errors:
 const errors=[];
 Object.entries(data).forEach(([key,value])=>{
 if(typeof value!=="string"){errors.push(key+": value is not a string");return}
+if(!recoveryManagedKey(key)||recoveryInternalKey(key)){errors.push(key+": unexpected recovery data key");return}
+if(key==="ffedoge_auth_salt"){if(!/^[0-9a-f]{32}$/i.test(value))errors.push(key+": invalid value");return}
+if(key==="ffedoge_auth_hash"){if(!/^[0-9a-f]{64}$/i.test(value))errors.push(key+": invalid value");return}
+if(key==="ffedoge_auth_failures"){if(!/^[0-4]$/.test(value))errors.push(key+": invalid value");return}
+if(key==="ffedoge_auth_locked_until"){if(!/^(0|[1-9]\d*)$/.test(value)||!Number.isSafeInteger(Number(value)))errors.push(key+": invalid value");return}
 if(key.startsWith(PREFIX)){try{JSON.parse(value)}catch(e){errors.push(key+": JSON is corrupted")}}
 });
-if(data["ffedoge_auth_salt"]&&!/^[0-9a-f]{32}$/i.test(data["ffedoge_auth_salt"]))errors.push("ffedoge_auth_salt: invalid value");
-if(data["ffedoge_auth_hash"]&&!/^[0-9a-f]{64}$/i.test(data["ffedoge_auth_hash"]))errors.push("ffedoge_auth_hash: invalid value");
 return{valid:errors.length===0,errors};
 }
 async function recoveryHashText(text){
@@ -255,10 +258,67 @@ return"fallback:"+("00000000"+(hash>>>0).toString(16)).slice(-8);
 function recoveryCanonical(snapshot){const sorted={};Object.keys(snapshot.data||{}).sort().forEach(key=>{sorted[key]=snapshot.data[key]});return JSON.stringify(sorted)}
 function loadRecoveryHistory(){try{const raw=localStorage.getItem(RECOVERY_HISTORY_KEY);if(!raw)return[];const parsed=JSON.parse(raw);if(!Array.isArray(parsed))return[];return parsed.filter(item=>item&&typeof item.id==="string"&&typeof item.created==="string"&&item.data&&typeof item.data==="object"&&typeof item.checksum==="string")}catch(e){return[]}}
 async function recoverySnapshotValid(snapshot){if(!snapshot||typeof snapshot!=="object")return false;const validation=validateRecoveryData(snapshot.data||{});if(!validation.valid)return false;if(typeof snapshot.checksum!=="string")return false;const checksum=await recoveryHashText(recoveryCanonical(snapshot));return checksum===snapshot.checksum}
-async function createRecoverySnapshot(source="automatic"){const data=collectRecoveryData(),validation=validateRecoveryData(data);if(!validation.valid){setText("recoveryStatus","Snapshot blocked: current data failed integrity validation. The last known good snapshot was not changed.");setText("recoveryIntegrity","BLOCKED — "+validation.errors.join("; "));recordSecurityEvent("Recovery snapshot blocked","Potentially corrupted local data detected");return null}const snapshot={id:Date.now()+"-"+Math.random().toString(36).slice(2,8),created:new Date().toISOString(),source,data,checksum:""};snapshot.checksum=await recoveryHashText(recoveryCanonical(snapshot));let history=loadRecoveryHistory();if(source==="automatic"&&history[0]&&await recoverySnapshotValid(history[0])&&history[0].checksum===snapshot.checksum){setText("recoveryStatus","Automatic snapshot check complete. Current data matches the latest valid snapshot.");renderRecoveryHistory();return history[0]}history.unshift(snapshot);history=history.slice(0,RECOVERY_MAX_HISTORY);try{localStorage.setItem(RECOVERY_HISTORY_KEY,JSON.stringify(history));localStorage.setItem(LAST_GOOD_KEY,JSON.stringify(snapshot));setText("recoveryStatus",source==="manual"?"Manual snapshot created and verified.":"Automatic snapshot created and verified.");recordSecurityEvent("Recovery snapshot saved",source+" snapshot passed integrity validation");renderRecoveryHistory()}catch(e){setText("recoveryStatus","Snapshot could not be saved: "+e.message)}return snapshot}
+async function createRecoverySnapshot(source="automatic"){
+let data=collectRecoveryData(),validation=validateRecoveryData(data);
+if(!validation.valid){setText("recoveryStatus","Snapshot blocked: current data failed integrity validation. The last known good snapshot was not changed.");setText("recoveryIntegrity","BLOCKED — "+validation.errors.join("; "));recordSecurityEvent("Recovery snapshot blocked","Potentially corrupted local data detected");return null}
+let snapshot={id:Date.now()+"-"+Math.random().toString(36).slice(2,8),created:new Date().toISOString(),source,data,checksum:""};
+snapshot.checksum=await recoveryHashText(recoveryCanonical(snapshot));
+let history=loadRecoveryHistory();
+if(source==="automatic"&&history[0]&&await recoverySnapshotValid(history[0])&&history[0].checksum===snapshot.checksum){setText("recoveryStatus","Automatic snapshot check complete. Current data matches the latest valid snapshot.");renderRecoveryHistory();return history[0]}
+recordSecurityEvent("Recovery snapshot started",source+" snapshot requested");
+data=collectRecoveryData();validation=validateRecoveryData(data);
+if(!validation.valid){setText("recoveryStatus","Snapshot blocked: current data failed integrity validation. The last known good snapshot was not changed.");setText("recoveryIntegrity","BLOCKED — "+validation.errors.join("; "));return null}
+snapshot={...snapshot,data,checksum:""};snapshot.checksum=await recoveryHashText(recoveryCanonical(snapshot));
+history.unshift(snapshot);history=history.slice(0,RECOVERY_MAX_HISTORY);
+const previousHistory=localStorage.getItem(RECOVERY_HISTORY_KEY),previousLastGood=localStorage.getItem(LAST_GOOD_KEY);
+try{
+localStorage.setItem(RECOVERY_HISTORY_KEY,JSON.stringify(history));
+localStorage.setItem(LAST_GOOD_KEY,JSON.stringify(snapshot));
+setText("recoveryStatus",source==="manual"?"Manual snapshot created and verified.":"Automatic snapshot created and verified.");
+renderRecoveryHistory();
+return snapshot;
+}catch(e){
+let rollbackError;
+try{if(previousHistory===null)localStorage.removeItem(RECOVERY_HISTORY_KEY);else localStorage.setItem(RECOVERY_HISTORY_KEY,previousHistory)}catch(error){rollbackError=error}
+try{if(previousLastGood===null)localStorage.removeItem(LAST_GOOD_KEY);else localStorage.setItem(LAST_GOOD_KEY,previousLastGood)}catch(error){rollbackError=rollbackError||error}
+setText("recoveryStatus",rollbackError?"Snapshot save failed and recovery metadata rollback was incomplete.":"Snapshot could not be saved: "+e.message);
+return null;
+}
+}
 async function renderRecoveryHistory(){const select=$("recoverySnapshotSelect"),list=$("recoveryHistoryList");if(!select||!list)return;const rawHistory=loadRecoveryHistory();const valid=[];for(const item of rawHistory){if(await recoverySnapshotValid(item))valid.push(item)}select.replaceChildren();if(!valid.length){const option=document.createElement("option");option.value="";option.textContent="No valid snapshots available";select.append(option);list.textContent="No valid recovery snapshots recorded yet.";await runRecoveryIntegrityCheck();return}valid.forEach(item=>{const option=document.createElement("option");option.value=item.id;const date=new Date(item.created);option.textContent=(Number.isNaN(date.getTime())?item.created:date.toLocaleString())+" — "+(item.source||"snapshot");select.append(option)});list.textContent="";valid.forEach(item=>{const row=document.createElement("div");row.className="entry";const date=new Date(item.created);row.textContent=(Number.isNaN(date.getTime())?item.created:date.toLocaleString())+" | "+(item.source||"snapshot")+" | "+Object.keys(item.data||{}).length+" local data keys | CHECKSUM VALID";list.append(row)});await runRecoveryIntegrityCheck()}
 async function runRecoveryIntegrityCheck(){const data=collectRecoveryData(),validation=validateRecoveryData(data);const target=$("recoveryIntegrity");if(!target)return validation.valid;let lastGood=null;try{const raw=localStorage.getItem(LAST_GOOD_KEY);if(raw)lastGood=JSON.parse(raw)}catch(e){lastGood=null}const lastGoodValid=lastGood&&await recoverySnapshotValid(lastGood);const currentHash=validation.valid?await recoveryHashText(recoveryCanonical({created:"",source:"",data})):"";const lastGoodHash=lastGoodValid?lastGood.checksum:"";const same=lastGoodValid&&currentHash===lastGoodHash;let message;if(!validation.valid)message="CURRENT DATA — CORRUPTED\n"+validation.errors.join("; ");else if(!lastGoodValid)message="CURRENT DATA — VALID\nLAST KNOWN GOOD — Missing or failed validation";else if(same)message="CURRENT DATA — VALID\nLAST KNOWN GOOD — Verified and matches current data";else message="CURRENT DATA — VALID\nLAST KNOWN GOOD — Verified but differs from current data";target.textContent=message;if(!validation.valid){setText("recoveryStatus","Integrity check failed. Restore a valid snapshot when ready. The last known good snapshot remains unchanged.");recordSecurityEvent("Recovery integrity check","Corrupted local data detected")}else{setText("recoveryStatus",lastGoodValid?(same?"Integrity check passed. Current data matches the verified last known good snapshot.":"Integrity check passed. Current data is valid and differs from the last known good snapshot."):"Integrity check passed. No verified last known good snapshot exists yet.");}return validation.valid}
-async function restoreSelectedRecoverySnapshot(){const select=$("recoverySnapshotSelect");if(!select||!select.value){setText("recoveryStatus","Choose a valid recovery snapshot first.");return}const history=loadRecoveryHistory();const snapshot=history.find(item=>item&&item.id===select.value);if(!snapshot||!await recoverySnapshotValid(snapshot)){setText("recoveryStatus","Restore blocked. The selected snapshot failed integrity validation.");return}if(!confirm("Restore the selected FFEDOGE snapshot? Current FFEDOGE records will be replaced, and the page will reload."))return;const validation=validateRecoveryData(snapshot.data);if(!validation.valid){setText("recoveryStatus","Restore blocked: selected snapshot data is corrupted.");return}try{await createRecoverySnapshot("pre-restore");for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if((recoveryManagedKey(key)&&!recoveryInternalKey(key))){localStorage.removeItem(key);i--}}Object.entries(snapshot.data).forEach(([key,value])=>localStorage.setItem(key,value));setText("recoveryStatus","Snapshot restored successfully. Verifying data and reloading…");recordSecurityEvent("Recovery snapshot restored",snapshot.created);await runRecoveryIntegrityCheck();setTimeout(()=>location.reload(),700)}catch(e){setText("recoveryStatus","Restore failed: "+e.message)}}
+async function replaceRecoveryData(data){for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(recoveryManagedKey(key)&&!recoveryInternalKey(key)){localStorage.removeItem(key);i--}}Object.entries(data).forEach(([key,value])=>localStorage.setItem(key,value))}
+async function restoreSelectedRecoverySnapshot(){
+const select=$("recoverySnapshotSelect");
+if(!select||!select.value){setText("recoveryStatus","Choose a valid recovery snapshot first.");return}
+const history=loadRecoveryHistory(),snapshot=history.find(item=>item&&item.id===select.value);
+if(!snapshot||!await recoverySnapshotValid(snapshot)){setText("recoveryStatus","Restore blocked. The selected snapshot failed integrity validation.");return}
+if(!confirm("Restore the selected FFEDOGE snapshot? Current FFEDOGE records will be replaced, and the page will reload."))return;
+const validation=validateRecoveryData(snapshot.data);
+if(!validation.valid){setText("recoveryStatus","Restore blocked: selected snapshot data is corrupted.");return}
+const currentData=collectRecoveryData(),currentValidation=validateRecoveryData(currentData);
+let rollbackData=currentData;
+let rollbackLastGood=null;
+try{
+const safetySnapshot=await createRecoverySnapshot("pre-restore");
+if(currentValidation.valid&&!safetySnapshot)throw Error("Could not create the pre-restore safety snapshot.");
+if(safetySnapshot){rollbackData=safetySnapshot.data;rollbackLastGood=localStorage.getItem(LAST_GOOD_KEY)}
+await replaceRecoveryData(snapshot.data);
+const restored=collectRecoveryData();
+if(!validateRecoveryData(restored).valid||recoveryCanonical({data:restored})!==recoveryCanonical(snapshot))throw Error("Restored data did not match the selected snapshot.");
+recordSecurityEvent("Recovery snapshot restored",snapshot.created);
+const lastGood=await createRecoverySnapshot("post-restore");
+if(!lastGood)throw Error("Could not verify and save the restored data.");
+setText("recoveryStatus","Snapshot restored successfully. Verifying data and reloading…");
+await runRecoveryIntegrityCheck();
+setTimeout(()=>location.reload(),700);
+}catch(e){
+let rollbackError;
+try{await replaceRecoveryData(rollbackData)}catch(error){rollbackError=error}
+if(rollbackLastGood!==null){try{localStorage.setItem(LAST_GOOD_KEY,rollbackLastGood)}catch(error){rollbackError=rollbackError||error}}
+setText("recoveryStatus",rollbackError?"Restore failed and rollback was incomplete. The pre-restore snapshot remains available.":"Restore failed"+(e&&e.message?": "+e.message:"")+". The pre-restore data was restored.");
+}
+}
 
 // Local PIN shield. Authentication is client-side only; it is not a secure server login.
 const AUTH_SALT_KEY="ffedoge_auth_salt", AUTH_HASH_KEY="ffedoge_auth_hash", AUTH_FAIL_KEY="ffedoge_auth_failures", AUTH_LOCK_KEY="ffedoge_auth_locked_until";
