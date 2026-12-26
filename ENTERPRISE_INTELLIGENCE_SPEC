@@ -1,0 +1,59 @@
+FFEDOGE CORE — Enterprise Intelligence Architecture
+
+Mission
+
+Establish a centralized intelligence operation that supports every current and future FFEDOGE business simultaneously.
+
+Core Architecture
+
+One centralized Enterprise Intelligence Engine serving unlimited independent business workspaces.
+
+Core Requirements
+
+1. Maintain one centralized Enterprise Intelligence Engine.
+2. Support unlimited business workspaces.
+3. Conduct simultaneous, scheduled research across all business sectors.
+4. Collect authorized public data, connected-service data and uploaded files.
+5. Extract, normalize, classify and connect useful information.
+6. Maintain an enterprise knowledge graph linking businesses, markets, properties, customers, suppliers and opportunities.
+7. Distribute relevant intelligence to every applicable business.
+8. Keep confidential business records and permissions separate.
+9. Preserve source links, collection dates, verification status and confidence scores.
+10. Feed discoveries into the enterprise-wide opportunity ranking engine.
+11. Generate alerts, forecasts, assignments and executive reports.
+12. Learn from recorded decisions and actual business outcomes.
+
+Intelligence Departments
+
+- Data Acquisition and Mining
+- Market Intelligence
+- Property and Asset Intelligence
+- Government Contracts and Procurement Intelligence
+- Customer and Lead Intelligence
+- Financial and Economic Intelligence
+- Tax and Regulatory Intelligence
+- Competitive Intelligence
+- Risk and Fraud Detection
+- Strategic Opportunity Intelligence
+
+Operating Rules
+
+- Share intelligence across businesses without merging confidential financial records.
+- Distinguish verified facts, estimates, assumptions and unverified leads.
+- Track historical changes and preserve research history.
+- Monitor authorized sources on supported schedules.
+- Rank opportunities using potential return, risk, capital requirements, time and strategic value.
+- Require executive approval for spending, transfers, contracts, legal commitments and regulated filings.
+
+Implementation Requirements
+
+- Integrate with existing FFEDOGE CORE.
+- Preserve existing code, features and stored data.
+- Use modular architecture that supports future businesses.
+- Build database structures and migration procedures before destructive changes.
+- Do not claim access to sources or integrations that have not actually been connected.
+- Keep an audit history of important actions and decisions.
+
+Final Objective
+
+Transform FFEDOGE CORE into a centralized enterprise intelligence and management system capable of supporting multiple businesses simultaneously under one executive command structure.
