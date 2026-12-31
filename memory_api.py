@@ -249,6 +249,62 @@ def create_memory():
         return _json_error("Memory could not be saved. Try again shortly.", 503)
 
 
+@memory_api.post("/items/import")
+@require_memory_auth
+def import_browser_memories():
+    data = request.get_json(silent=True)
+    items = data.get("items") if isinstance(data, dict) else None
+    if not isinstance(items, list) or len(items) > 500:
+        return _json_error("Provide up to 500 existing browser memories.", 400)
+    imported = 0
+    skipped = 0
+    try:
+        with _connect() as conn:
+            for item in items:
+                if not isinstance(item, dict):
+                    skipped += 1
+                    continue
+                title = item.get("title")
+                content = item.get("content")
+                if not isinstance(title, str) or not title.strip() or len(title.strip()) > 200:
+                    skipped += 1
+                    continue
+                if not isinstance(content, str) or not content.strip() or len(content.strip()) > 50000:
+                    skipped += 1
+                    continue
+                legacy_id = str(item.get("id", ""))[:120]
+                source = "browser-local:" + legacy_id if legacy_id else "browser-local:" + hashlib.sha256(
+                    (title.strip() + "\\0" + content.strip()).encode()
+                ).hexdigest()
+                existing = conn.execute(
+                    "SELECT id FROM public.memory_items WHERE workspace = 'ffedoge' AND source = %s LIMIT 1",
+                    (source,),
+                ).fetchone()
+                if existing:
+                    skipped += 1
+                    continue
+                kind = item.get("category", "other")
+                if kind not in ALLOWED_KINDS:
+                    kind = "other"
+                memory_id = str(uuid.uuid5(uuid.NAMESPACE_URL, "ffedoge:" + source))
+                conn.execute(
+                    """
+                    INSERT INTO public.memory_items
+                        (id, workspace, project, kind, title, content, tags_json,
+                         source, confidence, created_at, updated_at, archived)
+                    VALUES (%s, 'ffedoge', 'general', %s, %s, %s, '[]'::jsonb,
+                            %s, 'imported-browser', now(), now(), false)
+                    ON CONFLICT (id) DO NOTHING
+                    """,
+                    (memory_id, kind, title.strip(), content.strip(), source),
+                )
+                imported += 1
+        return jsonify({"imported": imported, "skipped": skipped})
+    except (MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Unable to import browser memories.")
+        return _json_error("Browser memories could not be imported.", 503)
+
+
 @memory_api.delete("/items/<memory_id>")
 @require_memory_auth
 def archive_memory(memory_id):
