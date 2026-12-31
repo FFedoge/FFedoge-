@@ -2,7 +2,7 @@ import hmac
 import os
 import secrets
 
-from flask import Flask, jsonify, request, session
+from flask import Flask, jsonify, request, session, send_from_directory
 from flask_cors import CORS
 from werkzeug.security import check_password_hash
 
@@ -56,7 +56,8 @@ def csrf_required():
 
 @app.route("/")
 def home():
-    return "FFEDOGE is online!"
+    # Serve the dashboard from the API origin so session cookies are first-party.
+    return send_from_directory(app.root_path, "index.html")
 
 
 @app.route("/auth/status", methods=["GET"])
