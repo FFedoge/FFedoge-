@@ -75,9 +75,10 @@ class MemoryStoreTests(unittest.TestCase):
             self.assertEqual(store.search("Stored")[0]["title"], "Expanded path")
 
     def test_backup_rejects_live_database_as_destination(self):
+        saved = self.store.save_memory(kind="fact", title="Keep database safe", content="Still readable")
         with self.assertRaises(ValueError):
             self.store.backup_to(self.db)
-        self.assertEqual(self.store.search(""), []) if False else None
+        self.assertEqual(self.store.get_memory(saved["id"])["content"], "Still readable")
 
     def test_checkpoint_requires_object_state_and_bounded_next_action(self):
         with self.assertRaises(ValueError):
