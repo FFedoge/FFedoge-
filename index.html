@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080808">
 <title>FFEDOGE CORE — Command Center</title>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
 const MEMORY_API=API_ORIGIN;
 let serverMemoryCsrf="";
 async function memoryApi(path,options={}){
@@ -75,6 +76,89 @@ footer{text-align:center;color:#888;padding:24px;font-size:12px}
 #securityGate h2{margin-top:0;color:#ddd}#securityGate .gate-note{font-size:13px;color:#aaa;line-height:1.5}
 #securityGate input{letter-spacing:8px;text-align:center;font-size:24px;max-width:100%}
 #securityGate .gate-error{min-height:20px;color:#e18c8c;font-size:13px;white-space:pre-wrap}
+
+
+/* FFEDOGE holographic command-center visual system */
+:root{
+ --bg:#05080d;--panel:rgba(10,19,29,.82);--panel2:rgba(15,29,43,.9);
+ --silver:#c7d2dc;--white:#edf7ff;--muted:#91a7b8;--line:rgba(92,211,235,.28);
+ --cyan:#59e5f2;--teal:#35d6bd;--violet:#a78bfa;--good:#8fe3b0;--warn:#f4d17c;--bad:#ff8e9b;
+ --glow:0 0 24px rgba(51,218,232,.12),inset 0 0 22px rgba(51,218,232,.035);
+}
+html{scroll-behavior:smooth}
+body{
+ background:radial-gradient(ellipse at 50% -15%,rgba(20,109,139,.25),transparent 48%),
+ radial-gradient(ellipse at 100% 45%,rgba(101,62,165,.12),transparent 42%),#05080d;
+ color:var(--white);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+ letter-spacing:.01em;min-height:100vh;
+}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.17;
+ background-image:linear-gradient(rgba(76,196,220,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(76,196,220,.09) 1px,transparent 1px);
+ background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 85%)}
+header{
+ position:relative;overflow:hidden;text-align:center;padding:25px 12px 22px;
+ background:linear-gradient(120deg,rgba(7,18,28,.97),rgba(12,17,32,.94) 58%,rgba(16,12,31,.96));
+ border-bottom:1px solid rgba(89,229,242,.48);
+ box-shadow:0 8px 35px rgba(0,0,0,.35),0 1px 18px rgba(89,229,242,.12);
+}
+header:before{content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(110deg,transparent 18%,rgba(89,229,242,.08) 48%,transparent 72%)}
+.ankh{position:relative;font-size:34px;color:var(--cyan);text-shadow:0 0 16px rgba(89,229,242,.7)}
+.logo{position:relative;font-size:clamp(27px,5vw,38px);font-weight:800;letter-spacing:.28em;padding-left:.28em;
+ color:#e7f2fb;text-shadow:0 0 22px rgba(89,229,242,.35)}
+.tagline{position:relative;font-size:10px;color:#9eb8c9;margin-top:8px;letter-spacing:.2em}
+main{max-width:1120px;margin:auto;padding:16px}
+h2,h3{color:#d9f7ff;letter-spacing:.055em}
+h2{font-size:clamp(18px,3vw,23px);text-transform:uppercase}
+h3{font-size:15px;text-transform:uppercase}
+.panel{background:rgba(4,10,17,.58);border:1px solid rgba(89,229,242,.22);border-radius:18px;padding:clamp(12px,2.5vw,20px);margin-top:15px;box-shadow:var(--glow)}
+.panel.active{animation:panel-arrive .32s ease-out}
+.card,.dept-card{
+ position:relative;overflow:hidden;background:linear-gradient(145deg,rgba(17,34,49,.88),rgba(8,16,27,.94));
+ border:1px solid rgba(111,204,224,.25);border-radius:15px;padding:16px;margin:12px 0;
+ box-shadow:0 8px 24px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.035);
+}
+.card:before,.dept-card:before{content:"";position:absolute;left:0;top:0;width:36%;height:1px;background:linear-gradient(90deg,var(--cyan),transparent);opacity:.8}
+.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.dept-card{
+ display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+ min-height:126px;cursor:pointer;margin:0;padding:18px 10px;
+ transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.dept-card:hover,.dept-card:focus-visible{transform:translateY(-3px);border-color:rgba(89,229,242,.75);box-shadow:0 0 24px rgba(89,229,242,.16),inset 0 0 22px rgba(89,229,242,.06);outline:none}
+.dept-card strong{display:block;font-size:12px;letter-spacing:.08em;color:#e7faff}
+.dept-card small{display:block;color:#91aebf;margin-top:8px;font-size:11px;letter-spacing:.04em}
+.symbol{display:block;font-size:28px;color:var(--cyan);margin-bottom:10px;text-shadow:0 0 16px rgba(89,229,242,.45)}
+button{
+ background:linear-gradient(115deg,#b9eaf0,#9ca9c8);color:#07111a;border:1px solid rgba(150,240,248,.7);
+ padding:11px 14px;border-radius:9px;font-weight:800;margin:5px 3px;cursor:pointer;
+ box-shadow:0 3px 14px rgba(89,229,242,.12);letter-spacing:.035em
+}
+button:hover{filter:brightness(1.08);box-shadow:0 0 18px rgba(89,229,242,.25)}
+button.secondary{background:rgba(16,34,49,.9);color:#d8f7ff;border:1px solid rgba(89,229,242,.42)}
+button.danger{background:linear-gradient(115deg,#743c53,#3b2031);color:#fff}
+input,textarea,select{
+ background:rgba(3,9,16,.88);color:#eefaff;border:1px solid rgba(120,183,203,.38);
+ border-radius:9px;padding:12px;font-size:15px
+}
+input:focus,textarea:focus,select:focus{outline:2px solid rgba(89,229,242,.55);outline-offset:1px;border-color:var(--cyan)}
+.muted,.status{color:#9ab2c2}
+.entry{border-bottom:1px solid rgba(89,229,242,.17)}
+.summary,.chat-box{background:rgba(3,10,18,.88);border:1px solid rgba(89,229,242,.3);border-radius:10px}
+.chat-message{background:rgba(18,36,51,.9);border-radius:10px}
+.ai-message{border-color:rgba(89,229,242,.4)}
+.user-message{background:rgba(65,49,91,.55)}
+.preview{border:1px solid rgba(89,229,242,.45);border-radius:12px;box-shadow:0 0 20px rgba(89,229,242,.12)}
+footer{color:#71899a}
+#securityGate .gate-card{background:linear-gradient(145deg,#102132,#090f19);border-color:rgba(89,229,242,.65);box-shadow:0 0 45px rgba(89,229,242,.18)}
+@keyframes panel-arrive{from{opacity:.72;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:520px){
+ main{padding:9px}.home-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .dept-card{min-height:116px;padding:14px 7px}.dept-card strong{font-size:10px}
+ .dept-card small{font-size:10px}.symbol{font-size:25px}
+ header{padding:19px 8px}.tagline{letter-spacing:.12em}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
 </style>
 </head>
