@@ -77,7 +77,7 @@ The Flask app now includes a first-owner authentication foundation:
 - Authentication endpoints fail closed when server secrets are missing.
 - Chat request payloads are validated; messages are limited to 12,000 characters and the overall request body to 64 KiB. Provider exceptions are logged server-side and generic errors are returned to clients.
 
-This is a single-owner foundation, not a multi-user identity system. The existing `/chat` route remains public for compatibility and must not be treated as private or personalized. No memory routes have been exposed. Before remote memory integration, require authentication and CSRF protection on every memory operation, add explicit workspace ownership to memories, conversation messages, and task checkpoints (with a versioned migration that assigns existing records to the FFEDOGE owner workspace), enforce workspace scope in every read/update/archive operation, and complete login UI integration. Project names alone are not an authorization boundary. Brothers' Keeper must remain a separately authorized pilot workspace, never an FFEDOGE-owned division. Configure and verify the hosting environment before deployment. In particular, cross-origin cookies require HTTPS and the exact frontend origin in `FFEDOGE_ALLOWED_ORIGINS`. Browser privacy settings may block third-party cookies between GitHub Pages and Render, so the login flow must be tested on the target mobile browsers before relying on it. Owner login is throttled to five attempts per 15-minute window per HMAC-derived client key. Attempts are stored in SQLite with an immediate transaction so Gunicorn workers on one instance share the counter; a successful login clears that client's history, and a rate-limit storage failure blocks login rather than bypassing the control. On an ephemeral/free host, this state can reset on restart and is not a substitute for distributed edge-level abuse protection. This authentication layer is a foundation, not a production security sign-off.
+This is a single-owner foundation, not a multi-user identity system. The existing `/chat` route remains public for compatibility and must not be treated as private or personalized. Memory routes are implemented in `memory_api.py` and require an authenticated owner session; every mutation also requires the session-bound CSRF token. The API maps the owner session to the fixed `ffedoge` workspace and ignores client-supplied workspace values. The SQLite schema migration adds workspace ownership to memories, conversation messages, and task checkpoints, assigning existing v1 records to the FFEDOGE owner workspace. Brothers' Keeper remains a separately authorized pilot, never an FFEDOGE-owned division. Configure and verify the hosting environment before deployment. Cross-origin cookies require HTTPS and the exact frontend origin in `FFEDOGE_ALLOWED_ORIGINS`; browser privacy settings may block third-party cookies between GitHub Pages and Render, so test the login flow on target mobile browsers. Owner login is throttled to five attempts per 15-minute window per HMAC-derived client key. Attempts are stored in SQLite with an immediate transaction so Gunicorn workers on one instance share the counter; successful login clears that client's history, and a rate-limit storage failure blocks login. On an ephemeral/free host, throttle state can reset on restart and is not a substitute for distributed edge-level abuse protection. This authentication layer is a foundation, not a production security sign-off.
 
 ## Workspace isolation and schema migration
 
@@ -95,11 +95,10 @@ preserved. A database declaring a schema version newer than this code supports
 is rejected rather than silently downgraded.
 
 Workspace names are storage scope identifiers, not proof of authorization.
-An API must derive the workspace from a verified server-side identity and
-permission mapping; it must never trust a workspace name supplied by the
-browser as authorization. Brothers' Keeper must be separately authorized and
-must not inherit FFEDOGE owner access. No remote memory API is enabled by this
-storage change.
+The authenticated memory API derives the owner workspace from the verified
+server-side session and never trusts a browser-supplied workspace as
+authorization. Brothers' Keeper must be separately authorized and must not
+inherit FFEDOGE owner access.
 
 
 ## Authenticated owner memory API
@@ -131,4 +130,4 @@ The default SQLite path is `data/ffedoge_memory.sqlite3`. Configure `FFEDOGE_MEM
 
 No Brothers' Keeper workspace API or credentials are exposed. That pilot remains separately permissioned and must receive its own verified identity-to-workspace authorization before access is implemented.
 
-The login foundation still needs production hardening (notably login rate limiting and live-device cookie verification). Do not treat this branch as production-deployed until environment variables, persistent storage, HTTPS, and an actual mobile-browser login/save/reload test are completed.
+Live-device cookie verification, durable storage configuration, HTTPS checks, and a mobile-browser login/save/reload test remain deployment gates. Do not treat this branch as production-deployed until those checks are completed.
