@@ -34,7 +34,7 @@ async function serverMemoryLogout(){
 async function saveServerMemory(){
  const title=$("serverMemoryTitle").value.trim(),content=$("serverMemoryContent").value.trim();
  if(!title||!content){setText("serverMemoryAuthStatus","A title and memory content are required.");return}
- try{await memoryApi("/memory/items",{method:"POST",body:JSON.stringify({title,content,kind:$("serverMemoryKind").value,project:"ffedoge-core"})});$("serverMemoryTitle").value="";$("serverMemoryContent").value="";setText("serverMemoryAuthStatus","Memory saved to the private FFEDOGE SQLite workspace.");await searchServerMemories()}
+ try{await memoryApi("/memory/items",{method:"POST",body:JSON.stringify({title,content,kind:$("serverMemoryKind").value,project:"ffedoge-core"})});$("serverMemoryTitle").value="";$("serverMemoryContent").value="";setText("serverMemoryAuthStatus","Memory saved to the private FFEDOGE memory database.");await searchServerMemories()}
  catch(e){setText("serverMemoryAuthStatus","Save failed: "+e.message)}
 }
 async function searchServerMemories(){
