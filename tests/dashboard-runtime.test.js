@@ -26,23 +26,23 @@ test("memory bootstrap initializes on the Render origin", () => {
 
 test("dashboard controls reference existing handlers and DOM elements", () => {
   const html = fs.readFileSync("index.html", "utf8");
-  const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map((match) => match[1]);
+  const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length, "dashboard element IDs must be unique");
 
   const idSet = new Set(ids);
-  const references = [...html.matchAll(/\\$\\(["']([^"']+)["']\\)|getElementById\\(["']([^"']+)["']\\)/g)]
+  const references = [...html.matchAll(/\$\(["']([^"']+)["']\)|getElementById\(["']([^"']+)["']\)/g)]
     .map((match) => match[1] || match[2]);
   const missingIds = [...new Set(references.filter((id) => !idSet.has(id)))];
   assert.deepEqual(missingIds, [], "literal DOM lookups must resolve to dashboard elements");
 
-  const handlers = [...html.matchAll(/\\bonclick\\s*=\\s*["']([^"']+)["']/gi)]
+  const handlers = [...html.matchAll(/\bonclick\s*=\s*["']([^"']+)["']/gi)]
     .map((match) => match[1]);
   const called = new Set(handlers.flatMap((handler) =>
-    [...handler.matchAll(/\\b([A-Za-z_$][\\w$]*)\\s*\\(/g)].map((match) => match[1])
+    [...handler.matchAll(/\b([A-Za-z_$][\w$]*)\s*\(/g)].map((match) => match[1])
   ));
   const builtins = new Set(["if", "confirm", "alert", "setTimeout", "clearTimeout",
     "prompt", "encodeURIComponent", "JSON"]);
-  const defined = new Set([...html.matchAll(/(?:async\\s+)?function\\s+([A-Za-z_$][\\w$]*)\\s*\\(/g)]
+  const defined = new Set([...html.matchAll(/(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g)]
     .map((match) => match[1]));
   const missingHandlers = [...called].filter((name) => !builtins.has(name) && !defined.has(name));
   assert.deepEqual(missingHandlers, [], "inline button actions must resolve to defined functions");
