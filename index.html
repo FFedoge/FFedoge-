@@ -378,7 +378,19 @@ initSecurityShield();
  }
  function execute(){
   const input=byId("holoCommand");if(!input)return;
-  const q=input.value.trim().toLowerCase();if(!q){feedback("Enter a system name or command first.");input.focus();return}
+  const q=input.value.trim().toLowerCase().replace(/\s+/g," ");
+  if(!q){feedback("Enter a system name or command first.");input.focus();return}
+  const localViews={
+   "show tasks":["business","businessTaskList",()=>getLocal("business_tasks").filter(x=>!x.done&&!x.completed).length," open tasks"],
+   "list tasks":["business","businessTaskList",()=>getLocal("business_tasks").filter(x=>!x.done&&!x.completed).length," open tasks"],
+   "show opportunities":["business","opportunityList",()=>getLocal("opportunities").length," opportunities"],
+   "list opportunities":["business","opportunityList",()=>getLocal("opportunities").length," opportunities"],
+   "show income":["business","incomeList",()=>getLocal("income").length," income records"],
+   "show projects":["creative","creativeList",()=>getLocal("creative_projects").length," creative projects"],
+   "list projects":["creative","creativeList",()=>getLocal("creative_projects").length," creative projects"]
+  };
+  const view=localViews[q];
+  if(view){go(view[0]);const target=byId(view[1]);if(target){target.scrollIntoView({behavior:"smooth",block:"center"});feedback("Showing "+view[2]()+view[3]+".")}input.value="";return}
   const match=sections.find(([id,words])=>id===q||words.split(" ").includes(q)||words.includes(q)||id.includes(q));
   if(match){go(match[0]);input.value="";return}
   if(q==="backup"||q==="create backup"){go("home");byId("backupPassword")?.focus();feedback("Backup controls opened. Set a backup password, then choose Back Up All Data.");input.value="";return}
