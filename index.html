@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#080808">
 <title>FFEDOGE CORE — Command Center</title>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js">
-const MEMORY_API="https://ffedoge.onrender.com";
+const MEMORY_API=API_ORIGIN;
 let serverMemoryCsrf="";
 async function memoryApi(path,options={}){
  const headers={"Content-Type":"application/json",...(options.headers||{})};
@@ -251,7 +251,8 @@ function renderIncome(){const l=$("incomeList");l.replaceChildren();let earned=0
 function saveCreative(){const title=$("creativeTitle").value.trim(),notes=$("creativeNotes").value.trim();if(!title||!notes)return alert("Enter a project title and content.");const a=getData("creative_projects",[]);a.unshift({title,notes,type:$("creativeType").value,created:new Date().toLocaleString()});if(saveData("creative_projects",a)){$("creativeTitle").value="";$("creativeNotes").value="";renderCreative()}}
 function renderCreative(){const l=$("creativeList");l.replaceChildren();getData("creative_projects",[]).forEach((x,i)=>{const d=document.createElement("div");d.className="entry";const h=document.createElement("strong");h.textContent=x.title+" — "+x.type;const p=document.createElement("p");p.textContent=x.notes;const b=document.createElement("button");b.className="secondary";b.textContent="DELETE";b.onclick=()=>{const a=getData("creative_projects",[]);a.splice(i,1);saveData("creative_projects",a);renderCreative()};d.append(h,p,b);l.append(d)})}
 ["businessNotes","creativeIdeas","missionGoals","reflection"].forEach(bindText);
-const API_URL="https://ffedoge.onrender.com/chat";
+const API_ORIGIN=location.hostname.endsWith("github.io")?"https://ffedoge.onrender.com":"";
+const API_URL=API_ORIGIN+"/chat";
 function addChatMessage(name,msg,cls){const d=document.createElement("div");d.className="chat-message "+cls;d.textContent=name+": "+msg;$("chatBox").append(d);$("chatBox").scrollTop=$("chatBox").scrollHeight;return d}
 async function sendMessage(){const message=$("question").value.trim();if(!message)return;addChatMessage("YOU",message,"user-message");$("question").value="";$("sendButton").disabled=true;const pending=addChatMessage("FFEDOGE","Thinking…","ai-message");try{const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message}),signal:AbortSignal.timeout(45000)});let data={};try{data=await r.json()}catch(e){}if(!r.ok)throw Error(data.error||"Server returned HTTP "+r.status);pending.textContent="FFEDOGE: "+(data.reply||"No reply was returned.");setText("aiStatus","Backend responded successfully.")}catch(e){pending.textContent="FFEDOGE: Connection failed — "+e.message;setText("aiStatus","AI unavailable. Local tools remain available. Check backend status and API billing.")}finally{$("sendButton").disabled=false}}
 function localAdvisor(message){showSection("intelligence");$("question").value=message;addChatMessage("LOCAL ADVISOR","Prompt placed in the message box. Tap Send Message when the AI backend is available.","ai-message")}
