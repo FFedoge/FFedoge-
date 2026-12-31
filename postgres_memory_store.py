@@ -121,9 +121,8 @@ class PostgresMemoryStore:
             return []
         clauses, args = ["archived=FALSE", "workspace=%s"], [workspace]
         for term in terms:
-            escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-            clauses.append("(title ILIKE %s ESCAPE '\\\\' OR content ILIKE %s ESCAPE '\\\\')")
-            args.extend([f"%{escaped}%", f"%{escaped}%"])
+            clauses.append("(POSITION(lower(%s) IN lower(title)) > 0 OR POSITION(lower(%s) IN lower(content)) > 0)")
+            args.extend([term, term])
         if project is not None:
             clauses.append("project=%s")
             args.append(self._required(project, "project", 200))
