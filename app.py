@@ -15,7 +15,7 @@ app.config.update(
     SESSION_COOKIE_SECURE=True,
     SESSION_COOKIE_SAMESITE="None",
     PERMANENT_SESSION_LIFETIME=1800,
-    MAX_CONTENT_LENGTH=8 * 1024,
+    MAX_CONTENT_LENGTH=64 * 1024,
 )
 
 # Never reflect arbitrary origins or enable wildcard credentialed CORS.
