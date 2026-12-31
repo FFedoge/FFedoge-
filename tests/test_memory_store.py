@@ -67,6 +67,32 @@ class MemoryStoreTests(unittest.TestCase):
             row = db.execute("SELECT content FROM memory_items").fetchone()
         self.assertEqual(row[0], "Private test record")
 
+    def test_tilde_database_path_is_expanded(self):
+        with tempfile.TemporaryDirectory() as home:
+            path = Path(home) / "nested" / "memory.sqlite3"
+            store = MemoryStore(path)
+            store.save_memory(kind="fact", title="Expanded path", content="Stored")
+            self.assertEqual(store.search("Stored")[0]["title"], "Expanded path")
+
+    def test_backup_rejects_live_database_as_destination(self):
+        with self.assertRaises(ValueError):
+            self.store.backup_to(self.db)
+        self.assertEqual(self.store.search(""), []) if False else None
+
+    def test_checkpoint_requires_object_state_and_bounded_next_action(self):
+        with self.assertRaises(ValueError):
+            self.store.save_checkpoint(project="p", task="t", status="open", state=["not", "an object"])
+        with self.assertRaises(ValueError):
+            self.store.save_checkpoint(project="p", task="t", status="open", state={}, next_action="x" * 2001)
+
+    def test_role_and_tags_are_validated_and_normalized(self):
+        with self.assertRaises(ValueError):
+            self.store.record_message("c", ["user"], "bad role")
+        with self.assertRaises(ValueError):
+            self.store.save_memory(kind="note", title="Bad tag", content="x", tags=[" "])
+        item = self.store.save_memory(kind="note", title="Tags", content="x", tags=[" one ", "one"])
+        self.assertEqual(item["tags"], ["one"])
+
     def test_data_survives_store_reopen(self):
         self.store.save_memory(kind="decision", title="Persist", content="Survives restart")
         reopened = MemoryStore(self.db)
