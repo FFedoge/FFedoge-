@@ -43,6 +43,22 @@ class AuthenticationRouteTests(unittest.TestCase):
         self.assertEqual(self.client.post("/chat", json={"message": " "}).status_code, 400)
         self.assertEqual(self.client.post("/chat", json={"message": "x" * 12001}).status_code, 413)
 
+    def test_chat_accepts_documented_maximum_message_size(self):
+        from unittest.mock import patch
+        with patch("app.assistant.respond", return_value="test reply") as respond:
+            response = self.client.post("/chat", json={"message": "x" * 12000})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["reply"], "test reply")
+        respond.assert_called_once_with("x" * 12000)
+
+    def test_chat_rejects_request_body_over_global_limit(self):
+        response = self.client.post(
+            "/chat",
+            data='{"message":"' + ("x" * (64 * 1024)) + '"}',
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 413)
+
     def test_login_with_real_hash_and_csrf_protected_logout(self):
         from werkzeug.security import generate_password_hash
         with patch.dict(os.environ, {"FFEDOGE_ADMIN_PASSWORD_HASH": generate_password_hash("correct horse battery staple")}):
