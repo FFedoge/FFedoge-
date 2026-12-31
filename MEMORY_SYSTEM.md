@@ -64,3 +64,18 @@ no user authentication, so adding memory endpoints now would expose private
 records. Before UI/API integration, implement and test authentication,
 authorization, per-user/project access controls, retention/deletion controls,
 request-size limits, and deployment persistent-disk configuration.
+
+
+## Authentication foundation
+
+The Flask app now includes a first-owner authentication foundation:
+
+- Configure `FFEDOGE_SESSION_SECRET` with a long random secret.
+- Configure `FFEDOGE_ADMIN_PASSWORD_HASH` with a Werkzeug password hash (never put the plain password in source control).
+- Configure `FFEDOGE_ALLOWED_ORIGINS` with the exact HTTPS frontend origin(s), comma-separated. Wildcard origins are not used.
+- Sessions use HttpOnly, Secure, SameSite=None cookies with a 30-minute lifetime.
+- Login rotates the session and issues a session-bound CSRF token. Logout requires that token.
+- Authentication endpoints fail closed when server secrets are missing.
+- Chat request payloads are validated and bounded; provider exceptions are logged server-side and generic errors are returned to clients.
+
+This is a single-owner foundation, not a multi-user identity system. The existing `/chat` route remains public for compatibility and must not be treated as private or personalized. No memory routes have been exposed. Before remote memory integration, require authentication and CSRF protection on every memory operation, add explicit user/workspace ownership in the database, and complete login UI integration. Configure and verify the hosting environment before deployment. In particular, cross-origin cookies require HTTPS and the exact frontend origin in `FFEDOGE_ALLOWED_ORIGINS`.
