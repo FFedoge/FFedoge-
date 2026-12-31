@@ -58,12 +58,11 @@ consistent backups.
 
 ## Security and integration boundary
 
-This commit adds the storage layer only. It deliberately does not expose public
-Flask routes or automatically capture chat traffic: the current Flask app has
-no user authentication, so adding memory endpoints now would expose private
-records. Before UI/API integration, implement and test authentication,
-authorization, per-user/project access controls, retention/deletion controls,
-request-size limits, and deployment persistent-disk configuration.
+The storage engine remains independent of the web layer and does not automatically
+capture prompts or chat traffic. The Flask integration is implemented separately
+through authenticated owner-scoped routes. Before production activation, verify
+owner authentication, workspace authorization, retention/deletion behavior,
+request-size limits, and durable database configuration.
 
 
 ## Authentication foundation
