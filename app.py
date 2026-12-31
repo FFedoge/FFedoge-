@@ -1,6 +1,7 @@
 import hmac
 import os
 import secrets
+import sqlite3
 
 from flask import Flask, jsonify, request, session, send_from_directory
 from flask_cors import CORS
@@ -8,6 +9,7 @@ from werkzeug.security import check_password_hash
 
 from core import FFEDOGE, OpenAIProvider
 from memory_api import memory_api
+from auth_rate_limit import clear_login_attempts, record_login_attempt
 
 app = Flask(__name__)
 app.config.update(
@@ -72,6 +74,21 @@ def auth_status():
 def auth_login():
     if not auth_is_configured():
         return jsonify({"error": "Authentication is not configured on this server"}), 503
+    client_key = hmac.new(
+        str(app.config["SECRET_KEY"]).encode("utf-8"),
+        (request.remote_addr or "unknown").encode("utf-8"),
+        "sha256",
+    ).hexdigest()
+    try:
+        allowed, retry_after = record_login_attempt(client_key)
+    except (OSError, sqlite3.Error):
+        app.logger.exception("Login rate-limit storage is unavailable")
+        return jsonify({"error": "Login is temporarily unavailable"}), 503
+    if not allowed:
+        response = jsonify({"error": "Too many login attempts. Try again later."})
+        response.headers["Retry-After"] = str(retry_after)
+        return response, 429
+
     data = request.get_json(silent=True)
     if not isinstance(data, dict) or not isinstance(data.get("password"), str):
         return jsonify({"error": "A password is required"}), 400
@@ -87,6 +104,10 @@ def auth_login():
     if not valid:
         return jsonify({"error": "Invalid credentials"}), 401
 
+    try:
+        clear_login_attempts(client_key)
+    except (OSError, sqlite3.Error):
+        app.logger.exception("Could not clear successful login rate-limit history")
     session.clear()
     session.permanent = True
     session["authenticated"] = True
