@@ -22,7 +22,7 @@
   if(match){go(match[0]);input.value="";return}
   if(q==="backup"||q==="create backup"){go("home");byId("backupPassword")?.focus();feedback("Backup controls opened. Set a backup password, then choose Back Up All Data.");input.value="";return}
   if(q==="ask ai"||q==="chat"){go("intelligence");byId("question")?.focus();feedback("Intelligence Center opened. Enter your message; AI availability is shown there.");input.value="";return}
-  if(q==="save memory"){go("memory");byId("memoryTitle")?.focus();feedback("Local Memory Center opened. Enter a title and content to save.");input.value="";return}
+  if(q==="save memory"){go("memory");byId("memoryTitle")?.focus();feedback("Cloud Memory Center opened. Enter a title and content to save.");input.value="";return}
   const target=sections.find(([,words])=>words.includes(q));
   if(target){go(target[0]);input.value="";return}
   feedback("No command matched “"+q+"”. Try intelligence, business, creative, memory, mission, backup, or ask AI.");
@@ -32,7 +32,7 @@
  document.querySelectorAll("[data-holo-target]").forEach(button=>button.addEventListener("click",()=>go(button.dataset.holoTarget)));
  document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();byId("holoCommand")?.focus()}});
  document.addEventListener("click",e=>{const card=e.target.closest(".dept-card[onclick]");if(card){const match=card.getAttribute("onclick").match(/showSection\('([^']+)'\)/);if(match)setTimeout(()=>document.querySelectorAll("[data-holo-target]").forEach(b=>b.classList.toggle("is-current",b.dataset.holoTarget===match[1])),0)}});
- clock();refreshReadouts();setInterval(clock,1000);
+ clock();refreshReadouts();setInterval(clock,1000);setInterval(refreshReadouts,30000);
  window.addEventListener("storage",refreshReadouts);
  window.addEventListener("focus",refreshReadouts);
  window.FFEDOGEConsole={refresh:refreshReadouts,navigate:go};
@@ -129,7 +129,7 @@ footer{text-align:center;color:#888;padding:24px;font-size:12px}
   <button type="button" data-holo-target="memory">▣ <span>MEMORY</span></button>
   <button type="button" data-holo-target="mission">☥ <span>MISSION</span></button>
  </div>
- <div class="holo-readouts" aria-label="Live local record counts">
+ <div class="holo-readouts" aria-label="Live record counts">
   <div><strong id="holoMemoryCount">—</strong><span>CLOUD MEMORIES</span></div>
   <div><strong id="holoOpportunityCount">—</strong><span>OPPORTUNITIES</span></div>
   <div><strong id="holoTaskCount">—</strong><span>OPEN TASKS</span></div>
