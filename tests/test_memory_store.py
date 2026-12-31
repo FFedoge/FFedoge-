@@ -94,6 +94,110 @@ class MemoryStoreTests(unittest.TestCase):
         item = self.store.save_memory(kind="note", title="Tags", content="x", tags=[" one ", "one"])
         self.assertEqual(item["tags"], ["one"])
 
+
+    def test_workspace_isolation_covers_memories_history_and_checkpoints(self):
+        owner = self.store.save_memory(
+            workspace="ffedoge", project="shared-project", kind="fact",
+            title="Owner secret", content="Only owner workspace can read this",
+            record_id="stable-owner-record",
+        )
+        pilot = self.store.save_memory(
+            workspace="brothers-keeper", project="shared-project", kind="fact",
+            title="Pilot record", content="Separate authorized pilot data",
+        )
+        self.assertEqual(self.store.search("workspace", workspace="ffedoge")[0]["id"], owner["id"])
+        self.assertEqual(self.store.search("workspace", workspace="brothers-keeper")[0]["id"], pilot["id"])
+        self.assertEqual(self.store.search("Only owner", workspace="brothers-keeper"), [])
+        with self.assertRaises(KeyError):
+            self.store.get_memory(owner["id"], workspace="brothers-keeper")
+        self.assertFalse(self.store.archive_memory(owner["id"], workspace="brothers-keeper"))
+        self.assertFalse(self.store.archive_memory(pilot["id"], workspace="ffedoge"))
+        with self.assertRaises(ValueError):
+            self.store.save_memory(
+                workspace="brothers-keeper", kind="fact", title="Overwrite",
+                content="Attempted cross-workspace overwrite", record_id=owner["id"],
+            )
+        self.assertEqual(self.store.get_memory(owner["id"])["content"], "Only owner workspace can read this")
+
+        self.store.record_message("shared-conversation", "user", "Owner message", workspace="ffedoge")
+        self.store.record_message("shared-conversation", "user", "Pilot message", workspace="brothers-keeper")
+        self.assertEqual([m["content"] for m in self.store.get_conversation("shared-conversation")], ["Owner message"])
+        self.assertEqual(
+            [m["content"] for m in self.store.get_conversation("shared-conversation", workspace="brothers-keeper")],
+            ["Pilot message"],
+        )
+
+        self.store.save_checkpoint(project="shared-project", task="Owner task", status="open", state={"owner": True})
+        self.store.save_checkpoint(
+            workspace="brothers-keeper", project="shared-project", task="Pilot task",
+            status="open", state={"pilot": True},
+        )
+        self.assertEqual(self.store.latest_checkpoint("shared-project")["task"], "Owner task")
+        self.assertEqual(
+            self.store.latest_checkpoint("shared-project", workspace="brothers-keeper")["task"],
+            "Pilot task",
+        )
+
+    def test_v1_database_migrates_existing_rows_into_owner_workspace(self):
+        legacy = Path(self.temp.name) / "legacy-v1.sqlite3"
+        with sqlite3.connect(legacy) as db:
+            db.executescript("""
+                CREATE TABLE memory_items (
+                    id TEXT PRIMARY KEY, project TEXT NOT NULL DEFAULT 'general',
+                    kind TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL,
+                    tags_json TEXT NOT NULL DEFAULT '[]', source TEXT,
+                    confidence TEXT NOT NULL DEFAULT 'user-provided',
+                    created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+                    archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0,1))
+                );
+                CREATE TABLE conversation_messages (
+                    id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL,
+                    project TEXT NOT NULL DEFAULT 'general',
+                    role TEXT NOT NULL CHECK (role IN ('user','assistant','system','tool')),
+                    content TEXT NOT NULL, created_at TEXT NOT NULL
+                );
+                CREATE TABLE task_checkpoints (
+                    id TEXT PRIMARY KEY, project TEXT NOT NULL, task TEXT NOT NULL,
+                    status TEXT NOT NULL, state_json TEXT NOT NULL,
+                    next_action TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL
+                );
+                CREATE TABLE schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+                INSERT INTO schema_meta VALUES ('schema_version', '1');
+                INSERT INTO memory_items
+                    (id,project,kind,title,content,created_at,updated_at)
+                    VALUES ('legacy-memory','legacy-project','fact','Legacy title','Legacy memory','2026-01-01','2026-01-01');
+                INSERT INTO conversation_messages
+                    (id,conversation_id,project,role,content,created_at)
+                    VALUES ('legacy-message','legacy-conversation','legacy-project','user','Legacy message','2026-01-01');
+                INSERT INTO task_checkpoints
+                    (id,project,task,status,state_json,created_at)
+                    VALUES ('legacy-checkpoint','legacy-project','Legacy task','open','{}','2026-01-01');
+            """)
+        migrated = MemoryStore(legacy)
+        self.assertEqual(migrated.get_memory("legacy-memory")["workspace"], "ffedoge")
+        self.assertEqual(migrated.get_conversation("legacy-conversation")[0]["workspace"], "ffedoge")
+        self.assertEqual(migrated.latest_checkpoint("legacy-project")["workspace"], "ffedoge")
+        with self.assertRaises(KeyError):
+            migrated.get_memory("legacy-memory", workspace="brothers-keeper")
+        with sqlite3.connect(legacy) as db:
+            version = db.execute(
+                "SELECT value FROM schema_meta WHERE key='schema_version'"
+            ).fetchone()[0]
+        self.assertEqual(version, "2")
+
+    def test_newer_schema_version_is_rejected_without_downgrade(self):
+        future = Path(self.temp.name) / "future.sqlite3"
+        with sqlite3.connect(future) as db:
+            db.execute("CREATE TABLE schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+            db.execute("INSERT INTO schema_meta VALUES ('schema_version', '999')")
+        with self.assertRaises(RuntimeError):
+            MemoryStore(future)
+        with sqlite3.connect(future) as db:
+            self.assertEqual(
+                db.execute("SELECT value FROM schema_meta WHERE key='schema_version'").fetchone()[0],
+                "999",
+            )
+
     def test_data_survives_store_reopen(self):
         self.store.save_memory(kind="decision", title="Persist", content="Survives restart")
         reopened = MemoryStore(self.db)
