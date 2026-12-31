@@ -101,3 +101,35 @@ permission mapping; it must never trust a workspace name supplied by the
 browser as authorization. Brothers' Keeper must be separately authorized and
 must not inherit FFEDOGE owner access. No remote memory API is enabled by this
 storage change.
+
+
+## Authenticated owner memory API
+
+The Flask app registers `memory_api.py`. The authenticated owner session is mapped server-side to the fixed `ffedoge` workspace. No route accepts a client-selected workspace as an authorization decision.
+
+Protected routes:
+
+- `GET /memory/search?q=...` — search owner memories; optional `project` and `limit`.
+- `POST /memory/items` — create or update a memory; requires login and `X-FFEDOGE-CSRF`.
+- `GET /memory/items/<id>` — retrieve one owner memory.
+- `POST /memory/items/<id>/archive` — archive an owner memory; requires CSRF.
+- `GET /memory/conversations/<id>` and `POST /memory/conversations/<id>/messages`.
+- `POST /memory/checkpoints` and `GET /memory/checkpoints/latest?project=...`.
+
+The dashboard has a Server Memory panel with login, create, search, and archive. Existing local-browser memories remain separate and are not silently uploaded. The local four-digit PIN is not server authentication.
+
+### Deployment requirements and limits
+
+Set these Render environment variables before enabling server login:
+
+- `FFEDOGE_SESSION_SECRET`: a long, random secret.
+- `FFEDOGE_ADMIN_PASSWORD_HASH`: a Werkzeug password hash, not the plaintext password.
+- `FFEDOGE_ALLOWED_ORIGINS`: the exact GitHub Pages origin if cross-origin access is retained (for example `https://ffedoge.github.io`).
+
+For reliable mobile session cookies, the Flask root route serves `index.html`; use the dashboard at the Render service origin so the dashboard and API are first-party. The GitHub Pages fallback still calls the Render API cross-origin and may be affected by browser third-party-cookie restrictions.
+
+The default SQLite path is `data/ffedoge_memory.sqlite3`. Configure `FFEDOGE_MEMORY_DB` to a persistent mounted path before relying on server memory for long-term storage. A container's ordinary writable filesystem may be ephemeral across restarts or redeploys; do not assume it is durable without a persistent disk and tested backups.
+
+No Brothers' Keeper workspace API or credentials are exposed. That pilot remains separately permissioned and must receive its own verified identity-to-workspace authorization before access is implemented.
+
+The login foundation still needs production hardening (notably login rate limiting and live-device cookie verification). Do not treat this branch as production-deployed until environment variables, persistent storage, HTTPS, and an actual mobile-browser login/save/reload test are completed.
