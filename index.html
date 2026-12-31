@@ -6,6 +6,46 @@
 <meta name="theme-color" content="#080808">
 <title>FFEDOGE CORE — Command Center</title>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+const MEMORY_API=location.hostname.endsWith("github.io")?"https://ffedoge.onrender.com":"";
+let serverMemoryCsrf="";
+async function memoryApi(path,options={}){
+ const headers={"Content-Type":"application/json",...(options.headers||{})};
+ if(serverMemoryCsrf)headers["X-FFEDOGE-CSRF"]=serverMemoryCsrf;
+ const response=await fetch(MEMORY_API+path,{...options,headers,credentials:"include",signal:AbortSignal.timeout(15000)});
+ let data={};try{data=await response.json()}catch(e){}
+ if(!response.ok)throw Error(data.error||("HTTP "+response.status));
+ return data;
+}
+async function refreshServerMemorySession(){
+ try{const data=await memoryApi("/auth/me",{method:"GET"});serverMemoryCsrf=data.csrf_token||"";setText("serverMemoryAuthStatus","Signed in. Private FFEDOGE owner workspace active.");return true}
+ catch(e){serverMemoryCsrf="";setText("serverMemoryAuthStatus","Not signed in. "+(e.message==="Authentication required"?"Enter owner password above.":e.message));return false}
+}
+async function serverMemoryLogin(){
+ const password=$("serverMemoryPassword").value;
+ if(!password){setText("serverMemoryAuthStatus","Enter your owner password.");return}
+ try{const data=await memoryApi("/auth/login",{method:"POST",body:JSON.stringify({password})});serverMemoryCsrf=data.csrf_token||"";$("serverMemoryPassword").value="";setText("serverMemoryAuthStatus","Signed in. Private FFEDOGE owner workspace active.");await searchServerMemories()}
+ catch(e){setText("serverMemoryAuthStatus","Login failed: "+e.message)}
+}
+async function serverMemoryLogout(){
+ try{await memoryApi("/auth/logout",{method:"POST"});serverMemoryCsrf="";$("serverMemoryResults").replaceChildren();setText("serverMemoryAuthStatus","Signed out.")}
+ catch(e){setText("serverMemoryAuthStatus","Logout failed: "+e.message)}
+}
+async function saveServerMemory(){
+ const title=$("serverMemoryTitle").value.trim(),content=$("serverMemoryContent").value.trim();
+ if(!title||!content){setText("serverMemoryAuthStatus","A title and memory content are required.");return}
+ try{await memoryApi("/memory/items",{method:"POST",body:JSON.stringify({title,content,kind:$("serverMemoryKind").value,project:"ffedoge-core"})});$("serverMemoryTitle").value="";$("serverMemoryContent").value="";setText("serverMemoryAuthStatus","Memory saved to the private FFEDOGE memory database.");await searchServerMemories()}
+ catch(e){setText("serverMemoryAuthStatus","Save failed: "+e.message)}
+}
+async function searchServerMemories(){
+ const q=$("serverMemorySearch").value.trim();if(!q){setText("serverMemoryAuthStatus","Enter a search phrase.");return}
+ try{const data=await memoryApi("/memory/search?q="+encodeURIComponent(q)+"&limit=50",{method:"GET"});const list=$("serverMemoryResults");list.replaceChildren();if(!data.items.length){list.textContent="No matching server memories.";return}
+ data.items.forEach(item=>{const row=document.createElement("div");row.className="entry";const heading=document.createElement("strong");heading.textContent=item.title+" — "+item.kind;const body=document.createElement("p");body.style.whiteSpace="pre-wrap";body.textContent=item.content;const archive=document.createElement("button");archive.className="secondary";archive.textContent="ARCHIVE";archive.onclick=async()=>{if(!confirm("Archive this server memory?"))return;try{await memoryApi("/memory/items/"+encodeURIComponent(item.id)+"/archive",{method:"POST",body:"{}"});await searchServerMemories()}catch(e){setText("serverMemoryAuthStatus","Archive failed: "+e.message)}};row.append(heading,body,archive);list.append(row)})}
+ catch(e){setText("serverMemoryAuthStatus","Search failed: "+e.message)}
+}
+refreshServerMemorySession();
+
+</script>
 <style>
 :root{--bg:#080808;--panel:#151515;--panel2:#202020;--silver:#c0c0c0;--white:#f5f5f5;--muted:#aaa;--line:#555;--good:#8fc99b;--warn:#e4c27a;--bad:#e18c8c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:15px Arial,sans-serif}
@@ -37,6 +77,111 @@ footer{text-align:center;color:#888;padding:24px;font-size:12px}
 #securityGate input{letter-spacing:8px;text-align:center;font-size:24px;max-width:100%}
 #securityGate .gate-error{min-height:20px;color:#e18c8c;font-size:13px;white-space:pre-wrap}
 
+
+/* FFEDOGE holographic command-center visual system */
+:root{
+ --bg:#05080d;--panel:rgba(10,19,29,.82);--panel2:rgba(15,29,43,.9);
+ --silver:#c7d2dc;--white:#edf7ff;--muted:#91a7b8;--line:rgba(92,211,235,.28);
+ --cyan:#59e5f2;--teal:#35d6bd;--violet:#a78bfa;--good:#8fe3b0;--warn:#f4d17c;--bad:#ff8e9b;
+ --glow:0 0 24px rgba(51,218,232,.12),inset 0 0 22px rgba(51,218,232,.035);
+}
+html{scroll-behavior:smooth}
+body{
+ background:radial-gradient(ellipse at 50% -15%,rgba(20,109,139,.25),transparent 48%),
+ radial-gradient(ellipse at 100% 45%,rgba(101,62,165,.12),transparent 42%),#05080d;
+ color:var(--white);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+ letter-spacing:.01em;min-height:100vh;
+}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.17;
+ background-image:linear-gradient(rgba(76,196,220,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(76,196,220,.09) 1px,transparent 1px);
+ background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 85%)}
+header{
+ position:relative;overflow:hidden;text-align:center;padding:25px 12px 22px;
+ background:linear-gradient(120deg,rgba(7,18,28,.97),rgba(12,17,32,.94) 58%,rgba(16,12,31,.96));
+ border-bottom:1px solid rgba(89,229,242,.48);
+ box-shadow:0 8px 35px rgba(0,0,0,.35),0 1px 18px rgba(89,229,242,.12);
+}
+header:before{content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(110deg,transparent 18%,rgba(89,229,242,.08) 48%,transparent 72%)}
+.ankh{position:relative;font-size:34px;color:var(--cyan);text-shadow:0 0 16px rgba(89,229,242,.7)}
+.logo{position:relative;font-size:clamp(27px,5vw,38px);font-weight:800;letter-spacing:.28em;padding-left:.28em;
+ color:#e7f2fb;text-shadow:0 0 22px rgba(89,229,242,.35)}
+.tagline{position:relative;font-size:10px;color:#9eb8c9;margin-top:8px;letter-spacing:.2em}
+main{max-width:1120px;margin:auto;padding:16px}
+h2,h3{color:#d9f7ff;letter-spacing:.055em}
+h2{font-size:clamp(18px,3vw,23px);text-transform:uppercase}
+h3{font-size:15px;text-transform:uppercase}
+.panel{background:rgba(4,10,17,.58);border:1px solid rgba(89,229,242,.22);border-radius:18px;padding:clamp(12px,2.5vw,20px);margin-top:15px;box-shadow:var(--glow)}
+.panel.active{animation:panel-arrive .32s ease-out}
+.card,.dept-card{
+ position:relative;overflow:hidden;background:linear-gradient(145deg,rgba(17,34,49,.88),rgba(8,16,27,.94));
+ border:1px solid rgba(111,204,224,.25);border-radius:15px;padding:16px;margin:12px 0;
+ box-shadow:0 8px 24px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.035);
+}
+.card:before,.dept-card:before{content:"";position:absolute;left:0;top:0;width:36%;height:1px;background:linear-gradient(90deg,var(--cyan),transparent);opacity:.8}
+.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.dept-card{
+ display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+ min-height:126px;cursor:pointer;margin:0;padding:18px 10px;
+ transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.dept-card:hover,.dept-card:focus-visible{transform:translateY(-3px);border-color:rgba(89,229,242,.75);box-shadow:0 0 24px rgba(89,229,242,.16),inset 0 0 22px rgba(89,229,242,.06);outline:none}
+.dept-card strong{display:block;font-size:12px;letter-spacing:.08em;color:#e7faff}
+.dept-card small{display:block;color:#91aebf;margin-top:8px;font-size:11px;letter-spacing:.04em}
+.symbol{display:block;font-size:28px;color:var(--cyan);margin-bottom:10px;text-shadow:0 0 16px rgba(89,229,242,.45)}
+button{
+ background:linear-gradient(115deg,#b9eaf0,#9ca9c8);color:#07111a;border:1px solid rgba(150,240,248,.7);
+ padding:11px 14px;border-radius:9px;font-weight:800;margin:5px 3px;cursor:pointer;
+ box-shadow:0 3px 14px rgba(89,229,242,.12);letter-spacing:.035em
+}
+button:hover{filter:brightness(1.08);box-shadow:0 0 18px rgba(89,229,242,.25)}
+button.secondary{background:rgba(16,34,49,.9);color:#d8f7ff;border:1px solid rgba(89,229,242,.42)}
+button.danger{background:linear-gradient(115deg,#743c53,#3b2031);color:#fff}
+input,textarea,select{
+ background:rgba(3,9,16,.88);color:#eefaff;border:1px solid rgba(120,183,203,.38);
+ border-radius:9px;padding:12px;font-size:15px
+}
+input:focus,textarea:focus,select:focus{outline:2px solid rgba(89,229,242,.55);outline-offset:1px;border-color:var(--cyan)}
+.muted,.status{color:#9ab2c2}
+.entry{border-bottom:1px solid rgba(89,229,242,.17)}
+.summary,.chat-box{background:rgba(3,10,18,.88);border:1px solid rgba(89,229,242,.3);border-radius:10px}
+.chat-message{background:rgba(18,36,51,.9);border-radius:10px}
+.ai-message{border-color:rgba(89,229,242,.4)}
+.user-message{background:rgba(65,49,91,.55)}
+.preview{border:1px solid rgba(89,229,242,.45);border-radius:12px;box-shadow:0 0 20px rgba(89,229,242,.12)}
+footer{color:#71899a}
+#securityGate .gate-card{background:linear-gradient(145deg,#102132,#090f19);border-color:rgba(89,229,242,.65);box-shadow:0 0 45px rgba(89,229,242,.18)}
+@keyframes panel-arrive{from{opacity:.72;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:520px){
+ main{padding:9px}.home-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .dept-card{min-height:116px;padding:14px 7px}.dept-card strong{font-size:10px}
+ .dept-card small{font-size:10px}.symbol{font-size:25px}
+ header{padding:19px 8px}.tagline{letter-spacing:.12em}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+
+/* Functional holographic control console */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.holo-console{max-width:1120px;margin:14px auto 0;padding:12px 14px 14px;border:1px solid rgba(89,229,242,.38);border-radius:16px;background:linear-gradient(135deg,rgba(5,18,29,.96),rgba(14,13,29,.94));box-shadow:0 0 28px rgba(40,206,226,.11),inset 0 0 30px rgba(66,183,222,.045)}
+.holo-topline{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#91c8d5;font:700 9px/1.4 ui-monospace,monospace;letter-spacing:.13em}
+.live-dot{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:#67f0c0;box-shadow:0 0 10px #67f0c0}
+.holo-command-row{display:flex;align-items:center;gap:8px;margin-top:12px;padding:5px 6px 5px 12px;border:1px solid rgba(89,229,242,.4);border-radius:11px;background:rgba(0,5,12,.72)}
+.command-glyph{font-size:23px;color:var(--cyan)}
+.holo-command-row input{flex:1;min-width:0;border:0!important;background:transparent!important;box-shadow:none!important;font-size:14px}
+.holo-command-row button{margin:0;padding:10px 13px;font-size:10px}
+.holo-feedback{min-height:18px;margin:7px 2px 9px;color:#91b6c7;font:11px/1.5 ui-monospace,monospace}
+.holo-dock{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.holo-dock button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:56px;margin:0;padding:7px 3px;background:rgba(10,29,43,.78);color:#aeeaf1;border:1px solid rgba(89,229,242,.23);font-size:18px}
+.holo-dock button span{font-size:8px;letter-spacing:.06em;color:#a7bdca}
+.dept-card:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;box-shadow:0 0 20px rgba(89,229,242,.28)}
+.holo-dock button:hover,.holo-dock button.is-current{background:rgba(26,74,88,.55);border-color:rgba(89,229,242,.8);box-shadow:inset 0 0 18px rgba(89,229,242,.1),0 0 13px rgba(89,229,242,.12)}
+.holo-readouts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:10px}
+.holo-readouts>div{padding:9px 7px;border:1px solid rgba(89,229,242,.17);border-radius:9px;background:rgba(3,11,20,.58);text-align:center}
+.holo-readouts strong{display:block;color:#d5fbff;font:700 19px/1.2 ui-monospace,monospace;text-shadow:0 0 12px rgba(89,229,242,.3)}
+.holo-readouts span{display:block;margin-top:4px;color:#89aab9;font-size:8px;letter-spacing:.07em}
+@media(max-width:520px){.holo-console{margin:9px 8px 0;padding:10px}.holo-dock{grid-template-columns:repeat(3,minmax(0,1fr))}.holo-readouts strong{font-size:17px}.holo-readouts span{font-size:7px}.holo-command-row button{padding:10px 8px;font-size:9px}}
+
 </style>
 </head>
 <body>
@@ -58,6 +203,32 @@ footer{text-align:center;color:#888;padding:24px;font-size:12px}
 <header><div class="ankh">☥</div><div class="logo">FFEDOGE</div>
 <div class="tagline">LOYAL ASSISTANT • INDEPENDENT ADVISOR</div>
 <div class="tagline">THINK • PLAN • BUILD • GROW</div></header>
+
+<section id="holoConsole" class="holo-console" aria-label="FFEDOGE live command console">
+ <div class="holo-topline"><span><i class="live-dot"></i> CORE CONTROL LINK</span><time id="holoClock" aria-live="off">--:--:--</time><span id="holoStorageState">CHECKING LOCAL STORAGE</span></div>
+ <div class="holo-command-row">
+  <label class="sr-only" for="holoCommand">Command search</label>
+  <span class="command-glyph" aria-hidden="true">⌕</span>
+  <input id="holoCommand" type="search" autocomplete="off" placeholder="Find a system or issue a command… (Ctrl + K)" aria-label="Find a system or issue a command">
+  <button type="button" id="holoCommandRun">EXECUTE</button>
+ </div>
+ <div id="holoCommandFeedback" class="holo-feedback" role="status">Console ready. Select a system or search for a command.</div>
+ <div class="holo-dock" role="navigation" aria-label="Quick system navigation">
+  <button type="button" data-holo-target="home" class="is-current">⌂ <span>OVERVIEW</span></button>
+  <button type="button" data-holo-target="intelligence">◈ <span>INTELLIGENCE</span></button>
+  <button type="button" data-holo-target="business">◇ <span>OPERATIONS</span></button>
+  <button type="button" data-holo-target="creative">✧ <span>STUDIO</span></button>
+  <button type="button" data-holo-target="memory">▣ <span>MEMORY</span></button>
+  <button type="button" data-holo-target="mission">☥ <span>MISSION</span></button>
+ </div>
+ <div class="holo-readouts" aria-label="Live local record counts">
+  <div><strong id="holoMemoryCount">—</strong><span>LOCAL MEMORIES</span></div>
+  <div><strong id="holoOpportunityCount">—</strong><span>OPPORTUNITIES</span></div>
+  <div><strong id="holoTaskCount">—</strong><span>OPEN TASKS</span></div>
+  <div><strong id="holoProjectCount">—</strong><span>CREATIVE PROJECTS</span></div>
+ </div>
+</section>
+
 <main>
 <section id="home" class="panel active">
 <h2>COMMAND CENTER</h2>
@@ -125,7 +296,8 @@ footer{text-align:center;color:#888;padding:24px;font-size:12px}
 <div class="card"><h3>STRATEGIC PROMPTS</h3><button onclick="localAdvisor('Analyze my current priorities and propose three practical next steps.')">STRATEGIC ANALYSIS</button><button onclick="localAdvisor('Identify realistic income opportunities that require no upfront money.')">INCOME INTELLIGENCE</button><button onclick="localAdvisor('Challenge my assumptions respectfully and suggest better strategies.')">CHALLENGE MY THINKING</button><button onclick="localAdvisor('Turn my current goal into a step-by-step action plan.')">BUILD ACTION PLAN</button></div></section>
 
 <section id="memory" class="panel"><button class="secondary" onclick="showSection('home')">← Command Center</button><h2>MEMORY CENTER</h2>
-<div class="card"><h3>01 — SAVE A MEMORY</h3><input id="memoryTitle" placeholder="Memory title"><select id="memoryCategory"><option>Personal</option><option>Business</option><option>Creative</option><option>Mission</option><option>Research</option><option>Important Instructions</option></select><textarea id="memoryContent" placeholder="What should this local command center store?"></textarea><button onclick="saveMemory()">SAVE MEMORY</button><p id="memoryStatus" class="status">Stored in this browser only.</p></div>
+<div class="card"><h3>SERVER MEMORY — PRIVATE OWNER WORKSPACE</h3><p class="muted">Sign in to access persistent server memory. The browser never chooses the workspace. This login is separate from the local PIN lock.</p><input id="serverMemoryPassword" type="password" autocomplete="current-password" placeholder="FFEDOGE owner password"><button onclick="serverMemoryLogin()">SERVER LOGIN</button><button class="secondary" onclick="serverMemoryLogout()">LOG OUT</button><p id="serverMemoryAuthStatus" class="status">Checking server session…</p><hr><input id="serverMemoryTitle" placeholder="Server memory title"><select id="serverMemoryKind"><option value="personal">Personal</option><option value="business">Business</option><option value="creative">Creative</option><option value="mission">Mission</option><option value="research">Research</option><option value="instruction">Important Instructions</option></select><textarea id="serverMemoryContent" placeholder="Information to store in FFEDOGE server memory…"></textarea><button onclick="saveServerMemory()">SAVE TO SERVER MEMORY</button><input id="serverMemorySearch" placeholder="Search server memories…"><button onclick="searchServerMemories()">SEARCH SERVER MEMORY</button><div id="serverMemoryResults"></div></div>
+<div class="card"><h3>LOCAL BROWSER MEMORY — THIS DEVICE ONLY</h3><p class="muted">Existing local memories remain on this device and are not automatically uploaded.</p><h3>01 — SAVE A MEMORY</h3><input id="memoryTitle" placeholder="Memory title"><select id="memoryCategory"><option>Personal</option><option>Business</option><option>Creative</option><option>Mission</option><option>Research</option><option>Important Instructions</option></select><textarea id="memoryContent" placeholder="What should this local command center store?"></textarea><button onclick="saveMemory()">SAVE MEMORY</button><p id="memoryStatus" class="status">Stored in this browser only.</p></div>
 <div class="card"><h3>02 — SEARCH MEMORIES</h3><input id="memorySearch" placeholder="Search memories…" oninput="renderMemories()"><select id="memoryFilter" onchange="renderMemories()"><option>All</option><option>Personal</option><option>Business</option><option>Creative</option><option>Mission</option><option>Research</option><option>Important Instructions</option></select><div id="memoryList"></div></div></section>
 
 <section id="schedule" class="panel"><button class="secondary" onclick="showSection('home')">← Command Center</button><h2>DAILY WORK SCHEDULE</h2><p>Completed: <strong id="completedTime">0</strong> / 210 minutes</p><div id="scheduleList"></div><button onclick="resetSchedule()">RESET CHECKLIST</button></section>
@@ -163,10 +335,10 @@ const BACKUP_FORMAT="FFEDOGE-ENCRYPTED-BACKUP";
 const BACKUP_ITERATIONS=600000;
 const BACKUP_PROTECTED_KEYS=new Set(["ffedoge_auth_salt","ffedoge_auth_hash","ffedoge_auth_failures","ffedoge_auth_locked_until","ffedoge_recovery_history","ffedoge_recovery_last_known_good","ffedoge_recovery_status"]);
 function getData(key,fallback){try{const raw=localStorage.getItem(PREFIX+key);return raw===null?fallback:JSON.parse(raw)}catch(e){return fallback}}
-function saveData(key,value){try{localStorage.setItem(PREFIX+key,JSON.stringify(value));return true}catch(e){alert("Could not save. Browser storage may be full or unavailable. Export a backup and free space.");return false}}
+function saveData(key,value){try{localStorage.setItem(PREFIX+key,JSON.stringify(value));if(window.FFEDOGEConsole)window.FFEDOGEConsole.refresh();return true}catch(e){alert("Could not save. Browser storage may be full or unavailable. Export a backup and free space.");return false}}
 function setText(id,value){const el=$(id);if(el)el.textContent=value}
 function bindText(id){const el=$(id);if(!el)return;el.value=getData(id,"");el.addEventListener("input",()=>saveData(id,el.value))}
-function showSection(id){document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));const target=$(id);if(!target)return;target.classList.add("active");window.scrollTo(0,0);const actions={capture:renderIdeas,dataintelligence:renderKnowledge,homeservices:()=>{renderHomeLeads();renderContractors()},memory:renderMemories,schedule:renderSchedule,business:()=>{renderOpportunities();renderBusinessTasks();renderIncome()},creative:renderCreative,recovery:renderRecoveryHistory};if(actions[id])actions[id]()}
+function showSection(id){document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));const target=$(id);if(!target)return;target.classList.add("active");document.querySelectorAll("[data-holo-target]").forEach(b=>b.classList.toggle("is-current",b.dataset.holoTarget===id));window.scrollTo(0,0);const actions={capture:renderIdeas,dataintelligence:renderKnowledge,homeservices:()=>{renderHomeLeads();renderContractors()},memory:renderMemories,schedule:renderSchedule,business:()=>{renderOpportunities();renderBusinessTasks();renderIncome()},creative:renderCreative,recovery:renderRecoveryHistory};if(actions[id])actions[id]()}
 function backupProtectedKey(key){return BACKUP_PROTECTED_KEYS.has(key)||key.startsWith(PREFIX+"auth_")||key.startsWith(PREFIX+"recovery_")}
 function backupManagedKey(key){return key&&key.startsWith(PREFIX)&&!backupProtectedKey(key)}
 function backupBase64Encode(bytes){let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary)}
@@ -211,7 +383,8 @@ function renderIncome(){const l=$("incomeList");l.replaceChildren();let earned=0
 function saveCreative(){const title=$("creativeTitle").value.trim(),notes=$("creativeNotes").value.trim();if(!title||!notes)return alert("Enter a project title and content.");const a=getData("creative_projects",[]);a.unshift({title,notes,type:$("creativeType").value,created:new Date().toLocaleString()});if(saveData("creative_projects",a)){$("creativeTitle").value="";$("creativeNotes").value="";renderCreative()}}
 function renderCreative(){const l=$("creativeList");l.replaceChildren();getData("creative_projects",[]).forEach((x,i)=>{const d=document.createElement("div");d.className="entry";const h=document.createElement("strong");h.textContent=x.title+" — "+x.type;const p=document.createElement("p");p.textContent=x.notes;const b=document.createElement("button");b.className="secondary";b.textContent="DELETE";b.onclick=()=>{const a=getData("creative_projects",[]);a.splice(i,1);saveData("creative_projects",a);renderCreative()};d.append(h,p,b);l.append(d)})}
 ["businessNotes","creativeIdeas","missionGoals","reflection"].forEach(bindText);
-const API_URL="https://ffedoge.onrender.com/chat";
+const API_ORIGIN=location.hostname.endsWith("github.io")?"https://ffedoge.onrender.com":"";
+const API_URL=API_ORIGIN+"/chat";
 function addChatMessage(name,msg,cls){const d=document.createElement("div");d.className="chat-message "+cls;d.textContent=name+": "+msg;$("chatBox").append(d);$("chatBox").scrollTop=$("chatBox").scrollHeight;return d}
 async function sendMessage(){const message=$("question").value.trim();if(!message)return;addChatMessage("YOU",message,"user-message");$("question").value="";$("sendButton").disabled=true;const pending=addChatMessage("FFEDOGE","Thinking…","ai-message");try{const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message}),signal:AbortSignal.timeout(45000)});let data={};try{data=await r.json()}catch(e){}if(!r.ok)throw Error(data.error||"Server returned HTTP "+r.status);pending.textContent="FFEDOGE: "+(data.reply||"No reply was returned.");setText("aiStatus","Backend responded successfully.")}catch(e){pending.textContent="FFEDOGE: Connection failed — "+e.message;setText("aiStatus","AI unavailable. Local tools remain available. Check backend status and API billing.")}finally{$("sendButton").disabled=false}}
 function localAdvisor(message){showSection("intelligence");$("question").value=message;addChatMessage("LOCAL ADVISOR","Prompt placed in the message box. Tap Send Message when the AI backend is available.","ai-message")}
@@ -281,5 +454,65 @@ createRecoverySnapshot("automatic");
 renderRecoveryHistory();
 setInterval(()=>createRecoverySnapshot("automatic"),6*60*60*1000);
 initSecurityShield();
+
+/* Functional holographic console: every readout is derived from actual browser data. */
+(function initHolographicConsole(){
+ const byId=id=>document.getElementById(id);
+ const getLocal=(key,fallback=[])=>{try{const raw=localStorage.getItem("ffedoge_"+key);return raw===null?fallback:JSON.parse(raw)}catch(_){return fallback}};
+ const count=(id,value)=>{const node=byId(id);if(node)node.textContent=String(value)};
+ const feedback=message=>{const node=byId("holoCommandFeedback");if(node)node.textContent=message};
+ const sections=[
+  ["home","overview command center dashboard"],["capture","idea capture notes execute"],
+  ["editor","photo tools image rotate"],["intelligence","intelligence center ask ai research"],
+  ["schedule","daily work schedule checklist"],["business","business operations income tasks opportunities"],
+  ["homeservices","home services leads contractors"],["creative","creative studio content projects"],
+  ["memory","memory center save search retrieve"],["dataintelligence","data intelligence import index"],
+  ["recovery","recovery snapshots restore backup"],["cyber","cyber defense security audit"],
+  ["mission","mission control goals reflection"]
+ ];
+ function refreshReadouts(){
+  const memories=getLocal("memories"),opps=getLocal("opportunities"),tasks=getLocal("business_tasks"),projects=getLocal("creative_projects");
+  count("holoMemoryCount",Array.isArray(memories)?memories.length:0);
+  count("holoOpportunityCount",Array.isArray(opps)?opps.length:0);
+  count("holoTaskCount",Array.isArray(tasks)?tasks.filter(x=>!x.done&&!x.completed).length:0);
+  count("holoProjectCount",Array.isArray(projects)?projects.length:0);
+  const state=byId("holoStorageState");if(state)state.textContent=(()=>{try{localStorage.setItem("__ffedoge_console_test","1");localStorage.removeItem("__ffedoge_console_test");return "LOCAL STORAGE READY"}catch(_){return "LOCAL STORAGE BLOCKED"}})();
+ }
+ function clock(){const node=byId("holoClock");if(node)node.textContent=new Intl.DateTimeFormat(undefined,{hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(new Date())}
+ function go(id){
+  if(!sections.some(x=>x[0]===id)){feedback("No matching system. Try: intelligence, operations, studio, memory, or mission.");return}
+  if(typeof window.showSection!=="function"){feedback("Navigation is unavailable: section controller did not load.");return}
+  window.showSection(id);
+  document.querySelectorAll("[data-holo-target]").forEach(b=>b.classList.toggle("is-current",b.dataset.holoTarget===id));
+  feedback("System opened: "+sections.find(x=>x[0]===id)[1].split(" ")[0].toUpperCase()+".");
+ }
+ function execute(){
+  const input=byId("holoCommand");if(!input)return;
+  const q=input.value.trim().toLowerCase();if(!q){feedback("Enter a system name or command first.");input.focus();return}
+  const match=sections.find(([id,words])=>id===q||words.split(" ").includes(q)||words.includes(q)||id.includes(q));
+  if(match){go(match[0]);input.value="";return}
+  if(q==="backup"||q==="create backup"){go("home");byId("backupPassword")?.focus();feedback("Backup controls opened. Set a backup password, then choose Back Up All Data.");input.value="";return}
+  if(q==="ask ai"||q==="chat"){go("intelligence");byId("question")?.focus();feedback("Intelligence Center opened. Enter your message; AI availability is shown there.");input.value="";return}
+  if(q==="save memory"){go("memory");byId("memoryTitle")?.focus();feedback("Local Memory Center opened. Enter a title and content to save.");input.value="";return}
+  const target=sections.find(([,words])=>words.includes(q));
+  if(target){go(target[0]);input.value="";return}
+  feedback("No command matched “"+q+"”. Try intelligence, business, creative, memory, mission, backup, or ask AI.");
+ }
+ byId("holoCommandRun")?.addEventListener("click",execute);
+ byId("holoCommand")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();execute()}if(e.key==="Escape"){e.currentTarget.value="";feedback("Command cleared.")}});
+ document.querySelectorAll("[data-holo-target]").forEach(button=>button.addEventListener("click",()=>go(button.dataset.holoTarget)));
+ document.querySelectorAll(".dept-card[onclick]").forEach(card=>{
+  card.setAttribute("role","button");card.setAttribute("tabindex","0");
+  card.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();card.click()}});
+ });
+
+ document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();byId("holoCommand")?.focus()}});
+ document.addEventListener("click",e=>{const card=e.target.closest(".dept-card[onclick]");if(card){const match=card.getAttribute("onclick").match(/showSection\('([^']+)'\)/);if(match)setTimeout(()=>document.querySelectorAll("[data-holo-target]").forEach(b=>b.classList.toggle("is-current",b.dataset.holoTarget===match[1])),0)}});
+ clock();refreshReadouts();setInterval(clock,1000);
+ window.addEventListener("storage",refreshReadouts);
+ window.addEventListener("focus",refreshReadouts);
+ window.FFEDOGEConsole={refresh:refreshReadouts,navigate:go};
+})();
+
 </script>
 </body></html>
