@@ -382,7 +382,11 @@ initSecurityShield();
   if(!q){feedback("Enter a system name or command first.");input.focus();return}
   const localViews={
    "show tasks":["business","businessTaskList",()=>getLocal("business_tasks").filter(x=>!x.done&&!x.completed).length," open tasks"],
+   "show task":["business","businessTaskList",()=>getLocal("business_tasks").filter(x=>!x.done&&!x.completed).length," open tasks"],
    "list tasks":["business","businessTaskList",()=>getLocal("business_tasks").filter(x=>!x.done&&!x.completed).length," open tasks"],
+   "list task":["business","businessTaskList",()=>getLocal("business_tasks").filter(x=>!x.done&&!x.completed).length," open tasks"],
+   "tasks":["business","businessTaskList",()=>getLocal("business_tasks").filter(x=>!x.done&&!x.completed).length," open tasks"],
+   "task":["business","businessTaskList",()=>getLocal("business_tasks").filter(x=>!x.done&&!x.completed).length," open tasks"],
    "show opportunities":["business","opportunityList",()=>getLocal("opportunities").length," opportunities"],
    "list opportunities":["business","opportunityList",()=>getLocal("opportunities").length," opportunities"],
    "show income":["business","incomeList",()=>getLocal("income_entries").length," income records"],
@@ -398,7 +402,7 @@ initSecurityShield();
   if(q==="save memory"){go("memory");byId("memoryTitle")?.focus();feedback("Local Memory Center opened. Enter a title and content to save.");input.value="";return}
   const target=sections.find(([,words])=>words.includes(q));
   if(target){go(target[0]);input.value="";return}
-  feedback("No command matched “"+q+"”. Try intelligence, business, creative, memory, mission, backup, or ask AI.");
+  feedback("No command matched “"+q+"”. Try: show task, show tasks, show opportunities, show income, show projects, intelligence, business, creative, memory, mission, backup, or ask AI.");
  }
  byId("holoCommandRun")?.addEventListener("click",execute);
  byId("holoCommand")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();execute()}if(e.key==="Escape"){e.currentTarget.value="";feedback("Command cleared.")}});
