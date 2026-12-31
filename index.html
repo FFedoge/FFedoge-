@@ -385,7 +385,7 @@ initSecurityShield();
    "list tasks":["business","businessTaskList",()=>getLocal("business_tasks").filter(x=>!x.done&&!x.completed).length," open tasks"],
    "show opportunities":["business","opportunityList",()=>getLocal("opportunities").length," opportunities"],
    "list opportunities":["business","opportunityList",()=>getLocal("opportunities").length," opportunities"],
-   "show income":["business","incomeList",()=>getLocal("income").length," income records"],
+   "show income":["business","incomeList",()=>getLocal("income_entries").length," income records"],
    "show projects":["creative","creativeList",()=>getLocal("creative_projects").length," creative projects"],
    "list projects":["creative","creativeList",()=>getLocal("creative_projects").length," creative projects"]
   };
