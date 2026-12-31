@@ -1,0 +1,60 @@
+import os
+import unittest
+from unittest.mock import patch
+
+from app import app
+
+
+class AuthenticationRouteTests(unittest.TestCase):
+    def setUp(self):
+        self.env = patch.dict(os.environ, {
+            "FFEDOGE_SESSION_SECRET": "test-only-secret-key",
+            "FFEDOGE_ADMIN_PASSWORD_HASH": "pbkdf2:sha256:600000$test$invalid",
+            "FFEDOGE_ALLOWED_ORIGINS": "https://ffedoge.github.io",
+        })
+        self.env.start()
+        app.config.update(
+            TESTING=True,
+            SECRET_KEY="test-only-secret-key",
+            SESSION_COOKIE_SECURE=False,
+            SESSION_COOKIE_SAMESITE="Lax",
+        )
+        self.client = app.test_client()
+
+    def tearDown(self):
+        self.env.stop()
+        app.config.update(TESTING=False, SECRET_KEY=os.environ.get("FFEDOGE_SESSION_SECRET", ""))
+
+    def test_auth_status_fails_closed_when_not_configured(self):
+        with patch.dict(os.environ, {"FFEDOGE_ADMIN_PASSWORD_HASH": ""}):
+            response = self.client.post("/auth/login", json={"password": "x"})
+        self.assertEqual(response.status_code, 503)
+
+    def test_login_rejects_missing_or_wrong_password(self):
+        self.assertEqual(self.client.post("/auth/login", json={}).status_code, 400)
+        self.assertEqual(self.client.post("/auth/login", json={"password": "wrong"}).status_code, 401)
+
+    def test_private_session_endpoints_require_login(self):
+        self.assertEqual(self.client.get("/auth/me").status_code, 401)
+        self.assertEqual(self.client.post("/auth/logout").status_code, 401)
+
+    def test_chat_rejects_invalid_payload_and_oversized_message(self):
+        self.assertEqual(self.client.post("/chat", json=[]).status_code, 400)
+        self.assertEqual(self.client.post("/chat", json={"message": " "}).status_code, 400)
+        self.assertEqual(self.client.post("/chat", json={"message": "x" * 12001}).status_code, 413)
+
+    def test_login_with_real_hash_and_csrf_protected_logout(self):
+        from werkzeug.security import generate_password_hash
+        with patch.dict(os.environ, {"FFEDOGE_ADMIN_PASSWORD_HASH": generate_password_hash("correct horse battery staple")}):
+            response = self.client.post("/auth/login", json={"password": "correct horse battery staple"})
+            self.assertEqual(response.status_code, 200)
+            token = response.get_json()["csrf_token"]
+            self.assertTrue(token)
+            self.assertEqual(self.client.get("/auth/me").status_code, 200)
+            self.assertEqual(self.client.post("/auth/logout").status_code, 403)
+            self.assertEqual(self.client.post("/auth/logout", headers={"X-FFEDOGE-CSRF": token}).status_code, 200)
+            self.assertEqual(self.client.get("/auth/me").status_code, 401)
+
+
+if __name__ == "__main__":
+    unittest.main()
