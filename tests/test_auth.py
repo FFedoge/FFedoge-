@@ -1,4 +1,5 @@
 import os
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -7,7 +8,9 @@ from app import app
 
 class AuthenticationRouteTests(unittest.TestCase):
     def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
         self.env = patch.dict(os.environ, {
+            "FFEDOGE_RATE_LIMIT_DB": os.path.join(self.temp_dir.name, "login.sqlite3"),
             "FFEDOGE_SESSION_SECRET": "test-only-secret-key",
             "FFEDOGE_ADMIN_PASSWORD_HASH": "pbkdf2:sha256:600000$test$invalid",
             "FFEDOGE_ALLOWED_ORIGINS": "https://ffedoge.github.io",
@@ -23,6 +26,7 @@ class AuthenticationRouteTests(unittest.TestCase):
 
     def tearDown(self):
         self.env.stop()
+        self.temp_dir.cleanup()
         app.config.update(TESTING=False, SECRET_KEY=os.environ.get("FFEDOGE_SESSION_SECRET", ""))
 
     def test_root_serves_command_center_dashboard(self):
@@ -65,6 +69,37 @@ class AuthenticationRouteTests(unittest.TestCase):
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 413)
+
+
+    def test_login_rate_limit_blocks_sixth_attempt(self):
+        for _ in range(5):
+            response = self.client.post("/auth/login", json={"password": "wrong"})
+            self.assertEqual(response.status_code, 401)
+        blocked = self.client.post("/auth/login", json={"password": "wrong"})
+        self.assertEqual(blocked.status_code, 429)
+        self.assertGreater(int(blocked.headers["Retry-After"]), 0)
+
+    def test_successful_login_clears_rate_limit_history(self):
+        from werkzeug.security import generate_password_hash
+        for _ in range(4):
+            self.assertEqual(
+                self.client.post("/auth/login", json={"password": "wrong"}).status_code,
+                401,
+            )
+        with patch.dict(os.environ, {
+            "FFEDOGE_ADMIN_PASSWORD_HASH": generate_password_hash("correct horse battery staple")
+        }):
+            success = self.client.post(
+                "/auth/login", json={"password": "correct horse battery staple"}
+            )
+        self.assertEqual(success.status_code, 200)
+        self.client.post("/auth/logout", headers={
+            "X-FFEDOGE-CSRF": success.get_json()["csrf_token"]
+        })
+        self.assertEqual(
+            self.client.post("/auth/login", json={"password": "wrong"}).status_code,
+            401,
+        )
 
     def test_login_with_real_hash_and_csrf_protected_logout(self):
         from werkzeug.security import generate_password_hash
