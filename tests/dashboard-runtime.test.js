@@ -5,8 +5,9 @@ const vm = require("node:vm");
 
 function firstInlineScript() {
   const html = fs.readFileSync("index.html", "utf8");
-  const match = html.match(/<script\b[^>]*>([\s\S]*?)<\/script>/i);
-  assert.ok(match, "dashboard must contain an inline bootstrap script");
+  const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+  const match = scripts.find(([, source]) => source.trim().length > 0);
+  assert.ok(match, "dashboard must contain a non-empty inline bootstrap script");
   return match[1];
 }
 
