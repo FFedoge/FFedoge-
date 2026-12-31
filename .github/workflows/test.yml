@@ -33,6 +33,9 @@ jobs:
       - name: Test encrypted backups
         run: node --test tests/backup.test.js
 
+      - name: Test dashboard runtime bootstrap
+        run: node --test tests/dashboard-runtime.test.js
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
