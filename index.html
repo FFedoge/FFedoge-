@@ -7,7 +7,7 @@
 <title>FFEDOGE CORE — Command Center</title>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
-const MEMORY_API=API_ORIGIN;
+const MEMORY_API=location.hostname.endsWith("github.io")?"https://ffedoge.onrender.com":"";
 let serverMemoryCsrf="";
 async function memoryApi(path,options={}){
  const headers={"Content-Type":"application/json",...(options.headers||{})};
