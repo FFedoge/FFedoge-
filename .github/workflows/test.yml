@@ -32,3 +32,11 @@ jobs:
 
       - name: Test encrypted backups
         run: node --test tests/backup.test.js
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test SQLite memory engine
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
