@@ -99,7 +99,7 @@ footer{text-align:center;color:#888;padding:24px;font-size:12px}
   <button type="button" data-holo-target="mission">☥ <span>MISSION</span></button>
  </div>
  <div class="holo-readouts" aria-label="Live record counts">
-  <div><strong id="holoMemoryCount">—</strong><span>CLOUD MEMORIES</span></div>
+  <div><strong id="holoMemoryCount">—</strong><span>LOCAL MEMORIES</span></div>
   <div><strong id="holoOpportunityCount">—</strong><span>OPPORTUNITIES</span></div>
   <div><strong id="holoTaskCount">—</strong><span>OPEN TASKS</span></div>
   <div><strong id="holoProjectCount">—</strong><span>CREATIVE PROJECTS</span></div>
@@ -214,7 +214,7 @@ const BACKUP_FORMAT="FFEDOGE-ENCRYPTED-BACKUP";
 const BACKUP_ITERATIONS=600000;
 const BACKUP_PROTECTED_KEYS=new Set(["ffedoge_auth_salt","ffedoge_auth_hash","ffedoge_auth_failures","ffedoge_auth_locked_until","ffedoge_recovery_history","ffedoge_recovery_last_known_good","ffedoge_recovery_status"]);
 function getData(key,fallback){try{const raw=localStorage.getItem(PREFIX+key);return raw===null?fallback:JSON.parse(raw)}catch(e){return fallback}}
-function saveData(key,value){try{localStorage.setItem(PREFIX+key,JSON.stringify(value));return true}catch(e){alert("Could not save. Browser storage may be full or unavailable. Export a backup and free space.");return false}}
+function saveData(key,value){try{localStorage.setItem(PREFIX+key,JSON.stringify(value));if(window.FFEDOGEConsole&&typeof window.FFEDOGEConsole.refresh==="function")window.FFEDOGEConsole.refresh();return true}catch(e){alert("Could not save. Browser storage may be full or unavailable. Export a backup and free space.");return false}}
 function setText(id,value){const el=$(id);if(el)el.textContent=value}
 function bindText(id){const el=$(id);if(!el)return;el.value=getData(id,"");el.addEventListener("input",()=>saveData(id,el.value))}
 function showSection(id){document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));const target=$(id);if(!target)return;target.classList.add("active");window.scrollTo(0,0);const actions={capture:renderIdeas,dataintelligence:renderKnowledge,homeservices:()=>{renderHomeLeads();renderContractors()},memory:renderMemories,schedule:renderSchedule,business:()=>{renderOpportunities();renderBusinessTasks();renderIncome()},creative:renderCreative,recovery:renderRecoveryHistory};if(actions[id])actions[id]()}
