@@ -27,9 +27,10 @@ class MemoryStore:
 
     def __init__(self, db_path: str | os.PathLike[str] | None = None):
         configured = db_path or os.environ.get("FFEDOGE_MEMORY_DB", "data/ffedoge_memory.sqlite3")
-        self.db_path = str(configured)
-        if self.db_path != ":memory:":
-            Path(self.db_path).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
+        expanded = Path(configured).expanduser() if str(configured) != ":memory:" else None
+        self.db_path = str(expanded) if expanded is not None else ":memory:"
+        if expanded is not None:
+            expanded.resolve().parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
 
     def _connect(self) -> sqlite3.Connection:
@@ -113,8 +114,9 @@ class MemoryStore:
         confidence = self._required(confidence, "confidence", 80)
         if tags is None:
             tags = []
-        if not isinstance(tags, list) or any(not isinstance(t, str) or len(t) > 80 for t in tags):
-            raise ValueError("tags must be a list of strings (maximum 80 characters each)")
+        if not isinstance(tags, list) or any(not isinstance(t, str) or not t.strip() or len(t) > 80 for t in tags):
+            raise ValueError("tags must be a list of non-empty strings (maximum 80 characters each)")
+        tags = list(dict.fromkeys(t.strip() for t in tags))
         if source is not None:
             source = self._required(source, "source", 500)
         now = _now()
@@ -181,7 +183,7 @@ class MemoryStore:
     def record_message(self, conversation_id: str, role: str, content: str,
                        *, project: str = "general") -> dict[str, Any]:
         conversation_id = self._required(conversation_id, "conversation_id", 200)
-        if role not in {"user", "assistant", "system", "tool"}:
+        if not isinstance(role, str) or role not in {"user", "assistant", "system", "tool"}:
             raise ValueError("unsupported message role")
         content = self._required(content, "content")
         project = self._required(project, "project", 200)
@@ -209,7 +211,10 @@ class MemoryStore:
         project = self._required(project, "project", 200)
         task = self._required(task, "task", 500)
         status = self._required(status, "status", 80)
-        next_action = next_action if isinstance(next_action, str) else ""
+        if not isinstance(state, dict):
+            raise ValueError("state must be a dictionary")
+        if not isinstance(next_action, str) or len(next_action) > 2000:
+            raise ValueError("next_action must be a string of at most 2000 characters")
         item = {"id": str(uuid.uuid4()), "project": project, "task": task,
                 "status": status, "state": state, "next_action": next_action,
                 "created_at": _now()}
@@ -234,7 +239,9 @@ class MemoryStore:
 
     def backup_to(self, destination: str | os.PathLike[str]) -> str:
         """Create a consistent SQLite backup using SQLite's online backup API."""
-        target = Path(destination).expanduser()
+        target = Path(destination).expanduser().resolve()
+        if self.db_path != ":memory:" and target == Path(self.db_path).expanduser().resolve():
+            raise ValueError("backup destination must differ from the live database")
         target.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as source, sqlite3.connect(str(target)) as backup:
             source.backup(backup)
