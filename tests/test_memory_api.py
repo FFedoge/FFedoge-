@@ -86,6 +86,11 @@ class MemoryApiSecurityTests(unittest.TestCase):
         self.assertEqual(self.client.get("/memory/items/" + item_id).status_code, 200)
         self.assertEqual(self.client.get("/memory/search?q=Archive").get_json()["items"], [])
 
+    def test_memory_health_reports_ready_without_exposing_database_details(self):
+        response = self.client.get("/memory/health")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), {"status": "ready", "backend": "sqlite"})
+
     def test_database_outages_return_generic_503_without_leaking_details(self):
         self.login()
         failures = [
