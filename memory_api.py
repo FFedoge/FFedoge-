@@ -60,6 +60,17 @@ def csrf_required(fn):
     return wrapped
 
 
+@memory_api.get("/memory/health")
+def memory_health():
+    backend = os.environ.get("FFEDOGE_MEMORY_BACKEND", "sqlite").strip().lower()
+    try:
+        get_store()
+    except (psycopg.Error, sqlite3.Error, RuntimeError):
+        current_app.logger.exception("Memory readiness check failed")
+        return jsonify({"status": "unavailable"}), 503
+    return jsonify({"status": "ready", "backend": backend})
+
+
 def payload():
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
