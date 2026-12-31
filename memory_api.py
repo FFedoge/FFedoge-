@@ -1,7 +1,9 @@
 """Authenticated, owner-scoped memory API for FFEDOGE CORE."""
 from functools import wraps
 import os
-from flask import Blueprint, jsonify, request, session
+import sqlite3
+import psycopg
+from flask import Blueprint, current_app, jsonify, request, session
 from memory_store import MemoryStore
 
 def build_memory_store():
@@ -14,6 +16,18 @@ def build_memory_store():
     return MemoryStore()
 
 memory_api = Blueprint("memory_api", __name__)
+
+@memory_api.app_errorhandler(psycopg.Error)
+def postgres_unavailable(exc):
+    current_app.logger.exception("Postgres memory operation failed")
+    return jsonify({"error": "Memory storage is temporarily unavailable"}), 503
+
+
+@memory_api.app_errorhandler(sqlite3.Error)
+def sqlite_unavailable(exc):
+    current_app.logger.exception("SQLite memory operation failed")
+    return jsonify({"error": "Memory storage is temporarily unavailable"}), 503
+
 OWNER_WORKSPACE = "ffedoge"
 store = None
 
