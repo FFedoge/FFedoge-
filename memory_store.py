@@ -198,11 +198,11 @@ class MemoryStore:
         if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 500:
             raise ValueError("limit must be an integer between 1 and 500")
         with self._connect() as db:
-            rows = db.execute("""SELECT * FROM (
-                SELECT * FROM conversation_messages WHERE conversation_id=?
-                ORDER BY created_at DESC, rowid DESC LIMIT ?
-            ) ORDER BY created_at, rowid""", (conversation_id, limit)).fetchall()
-        return [dict(row) for row in rows]
+            rows = db.execute("""SELECT * FROM conversation_messages
+                WHERE conversation_id=?
+                ORDER BY created_at DESC, rowid DESC LIMIT ?""",
+                (conversation_id, limit)).fetchall()
+        return [dict(row) for row in reversed(rows)]
 
     def save_checkpoint(self, *, project: str, task: str, status: str,
                         state: dict[str, Any], next_action: str = "") -> dict[str, Any]:
