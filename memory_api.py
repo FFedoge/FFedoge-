@@ -17,6 +17,7 @@ import psycopg
 from flask import Blueprint, current_app, g, jsonify, request
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 from werkzeug.security import check_password_hash
 
 memory_api = Blueprint("memory_api", __name__, url_prefix="/memory")
@@ -241,7 +242,7 @@ def create_memory():
                           source, confidence, created_at, updated_at, archived
                 """,
                 (memory_id, project.strip(), kind, title.strip(), content.strip(),
-                 psycopg.types.json.Jsonb(tags), data.get("source"), data.get("confidence", "user-provided")),
+                 Jsonb(tags), data.get("source"), data.get("confidence", "user-provided")),
             ).fetchone()
         return jsonify({"item": row}), 201
     except (MemoryConfigurationError, psycopg.Error):
@@ -401,7 +402,7 @@ def create_checkpoint():
                 RETURNING id, project, task, status, state_json, next_action, created_at
                 """,
                 (checkpoint_id, project.strip(), task.strip(), status,
-                 psycopg.types.json.Jsonb(state), next_action),
+                 Jsonb(state), next_action),
             ).fetchone()
         return jsonify({"checkpoint": row}), 201
     except (MemoryConfigurationError, psycopg.Error):
