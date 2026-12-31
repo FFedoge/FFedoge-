@@ -105,8 +105,8 @@ class MemoryStoreTests(unittest.TestCase):
             workspace="brothers-keeper", project="shared-project", kind="fact",
             title="Pilot record", content="Separate authorized pilot data",
         )
-        self.assertEqual(self.store.search("workspace", workspace="ffedoge")[0]["id"], owner["id"])
-        self.assertEqual(self.store.search("workspace", workspace="brothers-keeper")[0]["id"], pilot["id"])
+        self.assertEqual(self.store.search("Only owner", workspace="ffedoge")[0]["id"], owner["id"])
+        self.assertEqual(self.store.search("Separate authorized", workspace="brothers-keeper")[0]["id"], pilot["id"])
         self.assertEqual(self.store.search("Only owner", workspace="brothers-keeper"), [])
         with self.assertRaises(KeyError):
             self.store.get_memory(owner["id"], workspace="brothers-keeper")
