@@ -5,7 +5,46 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080808">
 <title>FFEDOGE CORE — Command Center</title>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js">
+const MEMORY_API="https://ffedoge.onrender.com";
+let serverMemoryCsrf="";
+async function memoryApi(path,options={}){
+ const headers={"Content-Type":"application/json",...(options.headers||{})};
+ if(serverMemoryCsrf)headers["X-FFEDOGE-CSRF"]=serverMemoryCsrf;
+ const response=await fetch(MEMORY_API+path,{...options,headers,credentials:"include",signal:AbortSignal.timeout(15000)});
+ let data={};try{data=await response.json()}catch(e){}
+ if(!response.ok)throw Error(data.error||("HTTP "+response.status));
+ return data;
+}
+async function refreshServerMemorySession(){
+ try{const data=await memoryApi("/auth/me",{method:"GET"});serverMemoryCsrf=data.csrf_token||"";setText("serverMemoryAuthStatus","Signed in. Private FFEDOGE owner workspace active.");return true}
+ catch(e){serverMemoryCsrf="";setText("serverMemoryAuthStatus","Not signed in. "+(e.message==="Authentication required"?"Enter owner password above.":e.message));return false}
+}
+async function serverMemoryLogin(){
+ const password=$("serverMemoryPassword").value;
+ if(!password){setText("serverMemoryAuthStatus","Enter your owner password.");return}
+ try{const data=await memoryApi("/auth/login",{method:"POST",body:JSON.stringify({password})});serverMemoryCsrf=data.csrf_token||"";$("serverMemoryPassword").value="";setText("serverMemoryAuthStatus","Signed in. Private FFEDOGE owner workspace active.");await searchServerMemories()}
+ catch(e){setText("serverMemoryAuthStatus","Login failed: "+e.message)}
+}
+async function serverMemoryLogout(){
+ try{await memoryApi("/auth/logout",{method:"POST"});serverMemoryCsrf="";$("serverMemoryResults").replaceChildren();setText("serverMemoryAuthStatus","Signed out.")}
+ catch(e){setText("serverMemoryAuthStatus","Logout failed: "+e.message)}
+}
+async function saveServerMemory(){
+ const title=$("serverMemoryTitle").value.trim(),content=$("serverMemoryContent").value.trim();
+ if(!title||!content){setText("serverMemoryAuthStatus","A title and memory content are required.");return}
+ try{await memoryApi("/memory/items",{method:"POST",body:JSON.stringify({title,content,kind:$("serverMemoryKind").value,project:"ffedoge-core"})});$("serverMemoryTitle").value="";$("serverMemoryContent").value="";setText("serverMemoryAuthStatus","Memory saved to the private FFEDOGE SQLite workspace.");await searchServerMemories()}
+ catch(e){setText("serverMemoryAuthStatus","Save failed: "+e.message)}
+}
+async function searchServerMemories(){
+ const q=$("serverMemorySearch").value.trim();if(!q){setText("serverMemoryAuthStatus","Enter a search phrase.");return}
+ try{const data=await memoryApi("/memory/search?q="+encodeURIComponent(q)+"&limit=50",{method:"GET"});const list=$("serverMemoryResults");list.replaceChildren();if(!data.items.length){list.textContent="No matching server memories.";return}
+ data.items.forEach(item=>{const row=document.createElement("div");row.className="entry";const heading=document.createElement("strong");heading.textContent=item.title+" — "+item.kind;const body=document.createElement("p");body.style.whiteSpace="pre-wrap";body.textContent=item.content;const archive=document.createElement("button");archive.className="secondary";archive.textContent="ARCHIVE";archive.onclick=async()=>{if(!confirm("Archive this server memory?"))return;try{await memoryApi("/memory/items/"+encodeURIComponent(item.id)+"/archive",{method:"POST",body:"{}"});await searchServerMemories()}catch(e){setText("serverMemoryAuthStatus","Archive failed: "+e.message)}};row.append(heading,body,archive);list.append(row)})}
+ catch(e){setText("serverMemoryAuthStatus","Search failed: "+e.message)}
+}
+refreshServerMemorySession();
+
+</script>
 <style>
 :root{--bg:#080808;--panel:#151515;--panel2:#202020;--silver:#c0c0c0;--white:#f5f5f5;--muted:#aaa;--line:#555;--good:#8fc99b;--warn:#e4c27a;--bad:#e18c8c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:15px Arial,sans-serif}
@@ -125,7 +164,8 @@ footer{text-align:center;color:#888;padding:24px;font-size:12px}
 <div class="card"><h3>STRATEGIC PROMPTS</h3><button onclick="localAdvisor('Analyze my current priorities and propose three practical next steps.')">STRATEGIC ANALYSIS</button><button onclick="localAdvisor('Identify realistic income opportunities that require no upfront money.')">INCOME INTELLIGENCE</button><button onclick="localAdvisor('Challenge my assumptions respectfully and suggest better strategies.')">CHALLENGE MY THINKING</button><button onclick="localAdvisor('Turn my current goal into a step-by-step action plan.')">BUILD ACTION PLAN</button></div></section>
 
 <section id="memory" class="panel"><button class="secondary" onclick="showSection('home')">← Command Center</button><h2>MEMORY CENTER</h2>
-<div class="card"><h3>01 — SAVE A MEMORY</h3><input id="memoryTitle" placeholder="Memory title"><select id="memoryCategory"><option>Personal</option><option>Business</option><option>Creative</option><option>Mission</option><option>Research</option><option>Important Instructions</option></select><textarea id="memoryContent" placeholder="What should this local command center store?"></textarea><button onclick="saveMemory()">SAVE MEMORY</button><p id="memoryStatus" class="status">Stored in this browser only.</p></div>
+<div class="card"><h3>SERVER MEMORY — PRIVATE OWNER WORKSPACE</h3><p class="muted">Sign in to access server-backed SQLite memory. The browser never chooses the workspace. This login is separate from the local PIN lock.</p><input id="serverMemoryPassword" type="password" autocomplete="current-password" placeholder="FFEDOGE owner password"><button onclick="serverMemoryLogin()">SERVER LOGIN</button><button class="secondary" onclick="serverMemoryLogout()">LOG OUT</button><p id="serverMemoryAuthStatus" class="status">Checking server session…</p><hr><input id="serverMemoryTitle" placeholder="Server memory title"><select id="serverMemoryKind"><option value="personal">Personal</option><option value="business">Business</option><option value="creative">Creative</option><option value="mission">Mission</option><option value="research">Research</option><option value="instruction">Important Instructions</option></select><textarea id="serverMemoryContent" placeholder="Information to store in FFEDOGE server memory…"></textarea><button onclick="saveServerMemory()">SAVE TO SERVER MEMORY</button><input id="serverMemorySearch" placeholder="Search server memories…"><button onclick="searchServerMemories()">SEARCH SERVER MEMORY</button><div id="serverMemoryResults"></div></div>
+<div class="card"><h3>LOCAL BROWSER MEMORY — THIS DEVICE ONLY</h3><p class="muted">Existing local memories remain on this device and are not automatically uploaded.</p><h3>01 — SAVE A MEMORY</h3><input id="memoryTitle" placeholder="Memory title"><select id="memoryCategory"><option>Personal</option><option>Business</option><option>Creative</option><option>Mission</option><option>Research</option><option>Important Instructions</option></select><textarea id="memoryContent" placeholder="What should this local command center store?"></textarea><button onclick="saveMemory()">SAVE MEMORY</button><p id="memoryStatus" class="status">Stored in this browser only.</p></div>
 <div class="card"><h3>02 — SEARCH MEMORIES</h3><input id="memorySearch" placeholder="Search memories…" oninput="renderMemories()"><select id="memoryFilter" onchange="renderMemories()"><option>All</option><option>Personal</option><option>Business</option><option>Creative</option><option>Mission</option><option>Research</option><option>Important Instructions</option></select><div id="memoryList"></div></div></section>
 
 <section id="schedule" class="panel"><button class="secondary" onclick="showSection('home')">← Command Center</button><h2>DAILY WORK SCHEDULE</h2><p>Completed: <strong id="completedTime">0</strong> / 210 minutes</p><div id="scheduleList"></div><button onclick="resetSchedule()">RESET CHECKLIST</button></section>
