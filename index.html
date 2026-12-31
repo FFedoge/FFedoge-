@@ -6,37 +6,6 @@
 <meta name="theme-color" content="#080808">
 <title>FFEDOGE CORE — Command Center</title>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js">
- }
- function clock(){const node=byId("holoClock");if(node)node.textContent=new Intl.DateTimeFormat(undefined,{hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(new Date())}
- function go(id){
-  if(!sections.some(x=>x[0]===id)){feedback("No matching system. Try: intelligence, operations, studio, memory, or mission.");return}
-  if(typeof window.showSection!=="function"){feedback("Navigation is unavailable: section controller did not load.");return}
-  window.showSection(id);
-  document.querySelectorAll("[data-holo-target]").forEach(b=>b.classList.toggle("is-current",b.dataset.holoTarget===id));
-  feedback("System opened: "+sections.find(x=>x[0]===id)[1].split(" ")[0].toUpperCase()+".");
- }
- function execute(){
-  const input=byId("holoCommand");if(!input)return;
-  const q=input.value.trim().toLowerCase();if(!q){feedback("Enter a system name or command first.");input.focus();return}
-  const match=sections.find(([id,words])=>id===q||words.split(" ").includes(q)||words.includes(q)||id.includes(q));
-  if(match){go(match[0]);input.value="";return}
-  if(q==="backup"||q==="create backup"){go("home");byId("backupPassword")?.focus();feedback("Backup controls opened. Set a backup password, then choose Back Up All Data.");input.value="";return}
-  if(q==="ask ai"||q==="chat"){go("intelligence");byId("question")?.focus();feedback("Intelligence Center opened. Enter your message; AI availability is shown there.");input.value="";return}
-  if(q==="save memory"){go("memory");byId("memoryTitle")?.focus();feedback("Cloud Memory Center opened. Enter a title and content to save.");input.value="";return}
-  const target=sections.find(([,words])=>words.includes(q));
-  if(target){go(target[0]);input.value="";return}
-  feedback("No command matched “"+q+"”. Try intelligence, business, creative, memory, mission, backup, or ask AI.");
- }
- byId("holoCommandRun")?.addEventListener("click",execute);
- byId("holoCommand")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();execute()}if(e.key==="Escape"){e.currentTarget.value="";feedback("Command cleared.")}});
- document.querySelectorAll("[data-holo-target]").forEach(button=>button.addEventListener("click",()=>go(button.dataset.holoTarget)));
- document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();byId("holoCommand")?.focus()}});
- document.addEventListener("click",e=>{const card=e.target.closest(".dept-card[onclick]");if(card){const match=card.getAttribute("onclick").match(/showSection\('([^']+)'\)/);if(match)setTimeout(()=>document.querySelectorAll("[data-holo-target]").forEach(b=>b.classList.toggle("is-current",b.dataset.holoTarget===match[1])),0)}});
- clock();refreshReadouts();setInterval(clock,1000);setInterval(refreshReadouts,30000);
- window.addEventListener("storage",refreshReadouts);
- window.addEventListener("focus",refreshReadouts);
- window.FFEDOGEConsole={refresh:refreshReadouts,navigate:go};
-})();
 </script>
 <style>
 :root{--bg:#080808;--panel:#151515;--panel2:#202020;--silver:#c0c0c0;--white:#f5f5f5;--muted:#aaa;--line:#555;--good:#8fc99b;--warn:#e4c27a;--bad:#e18c8c;--cyan:#59e5f2}
@@ -375,10 +344,11 @@ createRecoverySnapshot("automatic");
 renderRecoveryHistory();
 setInterval(()=>createRecoverySnapshot("automatic"),6*60*60*1000);
 initSecurityShield();
+
 /* Functional holographic console: every readout is derived from actual browser data. */
 (function initHolographicConsole(){
  const byId=id=>document.getElementById(id);
- const getLocal=(key,fallback=[])=>{try{return getData(key,fallback)}catch(_){return fallback}};
+ const getLocal=(key,fallback=[])=>{try{const raw=localStorage.getItem("ffedoge_"+key);return raw===null?fallback:JSON.parse(raw)}catch(_){return fallback}};
  const count=(id,value)=>{const node=byId(id);if(node)node.textContent=String(value)};
  const feedback=message=>{const node=byId("holoCommandFeedback");if(node)node.textContent=message};
  const sections=[
@@ -390,15 +360,43 @@ initSecurityShield();
   ["recovery","recovery snapshots restore backup"],["cyber","cyber defense security audit"],
   ["mission","mission control goals reflection"]
  ];
- async function refreshReadouts(){
-  const opps=getLocal("opportunities"),tasks=getLocal("business_tasks"),projects=getLocal("creative_projects");
+ function refreshReadouts(){
+  const memories=getLocal("memories"),opps=getLocal("opportunities"),tasks=getLocal("business_tasks"),projects=getLocal("creative_projects");
+  count("holoMemoryCount",Array.isArray(memories)?memories.length:0);
   count("holoOpportunityCount",Array.isArray(opps)?opps.length:0);
   count("holoTaskCount",Array.isArray(tasks)?tasks.filter(x=>!x.done&&!x.completed).length:0);
   count("holoProjectCount",Array.isArray(projects)?projects.length:0);
-  if(typeof memoryToken==="function"&&memoryToken()){
-   try{const data=await memoryRequest("/memory/items");count("holoMemoryCount",Array.isArray(data.items)?data.items.length:0)}
-   catch(_){count("holoMemoryCount","OFFLINE")}
-  }else{count("holoMemoryCount","LOCKED")}
   const state=byId("holoStorageState");if(state)state.textContent=(()=>{try{localStorage.setItem("__ffedoge_console_test","1");localStorage.removeItem("__ffedoge_console_test");return "LOCAL STORAGE READY"}catch(_){return "LOCAL STORAGE BLOCKED"}})();
+ }
+ function clock(){const node=byId("holoClock");if(node)node.textContent=new Intl.DateTimeFormat(undefined,{hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(new Date())}
+ function go(id){
+  if(!sections.some(x=>x[0]===id)){feedback("No matching system. Try: intelligence, operations, studio, memory, or mission.");return}
+  if(typeof window.showSection!=="function"){feedback("Navigation is unavailable: section controller did not load.");return}
+  window.showSection(id);
+  document.querySelectorAll("[data-holo-target]").forEach(b=>b.classList.toggle("is-current",b.dataset.holoTarget===id));
+  feedback("System opened: "+sections.find(x=>x[0]===id)[1].split(" ")[0].toUpperCase()+".");
+ }
+ function execute(){
+  const input=byId("holoCommand");if(!input)return;
+  const q=input.value.trim().toLowerCase();if(!q){feedback("Enter a system name or command first.");input.focus();return}
+  const match=sections.find(([id,words])=>id===q||words.split(" ").includes(q)||words.includes(q)||id.includes(q));
+  if(match){go(match[0]);input.value="";return}
+  if(q==="backup"||q==="create backup"){go("home");byId("backupPassword")?.focus();feedback("Backup controls opened. Set a backup password, then choose Back Up All Data.");input.value="";return}
+  if(q==="ask ai"||q==="chat"){go("intelligence");byId("question")?.focus();feedback("Intelligence Center opened. Enter your message; AI availability is shown there.");input.value="";return}
+  if(q==="save memory"){go("memory");byId("memoryTitle")?.focus();feedback("Local Memory Center opened. Enter a title and content to save.");input.value="";return}
+  const target=sections.find(([,words])=>words.includes(q));
+  if(target){go(target[0]);input.value="";return}
+  feedback("No command matched “"+q+"”. Try intelligence, business, creative, memory, mission, backup, or ask AI.");
+ }
+ byId("holoCommandRun")?.addEventListener("click",execute);
+ byId("holoCommand")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();execute()}if(e.key==="Escape"){e.currentTarget.value="";feedback("Command cleared.")}});
+ document.querySelectorAll("[data-holo-target]").forEach(button=>button.addEventListener("click",()=>go(button.dataset.holoTarget)));
+ document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();byId("holoCommand")?.focus()}});
+ document.addEventListener("click",e=>{const card=e.target.closest(".dept-card[onclick]");if(card){const match=card.getAttribute("onclick").match(/showSection\('([^']+)'\)/);if(match)setTimeout(()=>document.querySelectorAll("[data-holo-target]").forEach(b=>b.classList.toggle("is-current",b.dataset.holoTarget===match[1])),0)}});
+ clock();refreshReadouts();setInterval(clock,1000);
+ window.addEventListener("storage",refreshReadouts);
+ window.addEventListener("focus",refreshReadouts);
+ window.FFEDOGEConsole={refresh:refreshReadouts,navigate:go};
+})();
 </script>
 </body></html>
