@@ -25,6 +25,12 @@ class AuthenticationRouteTests(unittest.TestCase):
         self.env.stop()
         app.config.update(TESTING=False, SECRET_KEY=os.environ.get("FFEDOGE_SESSION_SECRET", ""))
 
+    def test_root_serves_command_center_dashboard(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"FFEDOGE CORE", response.data)
+        self.assertIn(b"MEMORY CENTER", response.data)
+
     def test_auth_status_fails_closed_when_not_configured(self):
         with patch.dict(os.environ, {"FFEDOGE_ADMIN_PASSWORD_HASH": ""}):
             response = self.client.post("/auth/login", json={"password": "x"})
