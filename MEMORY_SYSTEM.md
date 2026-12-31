@@ -142,3 +142,8 @@ The Postgres store implements the same memory, conversation, archive, and checkp
 The versioned DDL is in migrations/002_postgres_memory.sql. The FFEDOGE Neon project has this schema applied to its default branch. The migration was first prepared on an isolated Neon branch and tested there with memory insert, read, substring search, conversation insert, checkpoint insert, archive, and cross-workspace isolation queries before application.
 
 The Postgres adapter still requires end-to-end application verification using a deployment environment configured with DATABASE_URL. Do not switch the live Render service to Postgres or deploy until session secrets, admin password hash, allowed origins, backend connectivity, save/search/archive/reload, backup/restore, and mobile browser behavior are verified. SQLite's online backup method is not a Postgres backup; use Neon branch restore/export procedures for PostgreSQL recovery.
+
+
+## Readiness and database failure behavior
+
+`GET /memory/health` is a non-sensitive readiness probe. It returns only the selected backend name and a ready/unavailable status; it never returns database hosts, credentials, schema contents, or memory records. Authenticated memory routes return a generic HTTP 503 when SQLite or PostgreSQL is unavailable, while detailed exceptions are written only to server logs.
