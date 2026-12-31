@@ -7,6 +7,7 @@ from flask_cors import CORS
 from werkzeug.security import check_password_hash
 
 from core import FFEDOGE, OpenAIProvider
+from memory_api import memory_api
 
 app = Flask(__name__)
 app.config.update(
@@ -25,6 +26,8 @@ allowed_origins = [
     if origin.strip()
 ]
 CORS(app, origins=allowed_origins, supports_credentials=True)
+
+app.register_blueprint(memory_api)
 
 print("OPENAI_API_KEY detected:", bool(os.environ.get("OPENAI_API_KEY")))
 assistant = FFEDOGE(OpenAIProvider())
@@ -86,6 +89,7 @@ def auth_login():
     session.clear()
     session.permanent = True
     session["authenticated"] = True
+    session["identity"] = "owner"
     session["csrf_token"] = secrets.token_urlsafe(32)
     return jsonify({"authenticated": True, "csrf_token": session["csrf_token"]})
 
