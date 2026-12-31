@@ -5,31 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080808">
 <title>FFEDOGE CORE — Command Center</title>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js">/* Functional holographic console: every readout is derived from actual browser data. */
-(function initHolographicConsole(){
- const byId=id=>document.getElementById(id);
- const getLocal=(key,fallback=[])=>{try{return getData(key,fallback)}catch(_){return fallback}};
- const count=(id,value)=>{const node=byId(id);if(node)node.textContent=String(value)};
- const feedback=message=>{const node=byId("holoCommandFeedback");if(node)node.textContent=message};
- const sections=[
-  ["home","overview command center dashboard"],["capture","idea capture notes execute"],
-  ["editor","photo tools image rotate"],["intelligence","intelligence center ask ai research"],
-  ["schedule","daily work schedule checklist"],["business","business operations income tasks opportunities"],
-  ["homeservices","home services leads contractors"],["creative","creative studio content projects"],
-  ["memory","memory center save search retrieve"],["dataintelligence","data intelligence import index"],
-  ["recovery","recovery snapshots restore backup"],["cyber","cyber defense security audit"],
-  ["mission","mission control goals reflection"]
- ];
- async function refreshReadouts(){
-  const opps=getLocal("opportunities"),tasks=getLocal("business_tasks"),projects=getLocal("creative_projects");
-  count("holoOpportunityCount",Array.isArray(opps)?opps.length:0);
-  count("holoTaskCount",Array.isArray(tasks)?tasks.filter(x=>!x.done&&!x.completed).length:0);
-  count("holoProjectCount",Array.isArray(projects)?projects.length:0);
-  if(typeof memoryToken==="function"&&memoryToken()){
-   try{const data=await memoryRequest("/memory/items");count("holoMemoryCount",Array.isArray(data.items)?data.items.length:0)}
-   catch(_){count("holoMemoryCount","OFFLINE")}
-  }else{count("holoMemoryCount","LOCKED")}
-  const state=byId("holoStorageState");if(state)state.textContent=(()=>{try{localStorage.setItem("__ffedoge_console_test","1");localStorage.removeItem("__ffedoge_console_test");return "LOCAL STORAGE READY"}catch(_){return "LOCAL STORAGE BLOCKED"}})();
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js">
  }
  function clock(){const node=byId("holoClock");if(node)node.textContent=new Intl.DateTimeFormat(undefined,{hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(new Date())}
  function go(id){
@@ -399,5 +375,30 @@ createRecoverySnapshot("automatic");
 renderRecoveryHistory();
 setInterval(()=>createRecoverySnapshot("automatic"),6*60*60*1000);
 initSecurityShield();
+/* Functional holographic console: every readout is derived from actual browser data. */
+(function initHolographicConsole(){
+ const byId=id=>document.getElementById(id);
+ const getLocal=(key,fallback=[])=>{try{return getData(key,fallback)}catch(_){return fallback}};
+ const count=(id,value)=>{const node=byId(id);if(node)node.textContent=String(value)};
+ const feedback=message=>{const node=byId("holoCommandFeedback");if(node)node.textContent=message};
+ const sections=[
+  ["home","overview command center dashboard"],["capture","idea capture notes execute"],
+  ["editor","photo tools image rotate"],["intelligence","intelligence center ask ai research"],
+  ["schedule","daily work schedule checklist"],["business","business operations income tasks opportunities"],
+  ["homeservices","home services leads contractors"],["creative","creative studio content projects"],
+  ["memory","memory center save search retrieve"],["dataintelligence","data intelligence import index"],
+  ["recovery","recovery snapshots restore backup"],["cyber","cyber defense security audit"],
+  ["mission","mission control goals reflection"]
+ ];
+ async function refreshReadouts(){
+  const opps=getLocal("opportunities"),tasks=getLocal("business_tasks"),projects=getLocal("creative_projects");
+  count("holoOpportunityCount",Array.isArray(opps)?opps.length:0);
+  count("holoTaskCount",Array.isArray(tasks)?tasks.filter(x=>!x.done&&!x.completed).length:0);
+  count("holoProjectCount",Array.isArray(projects)?projects.length:0);
+  if(typeof memoryToken==="function"&&memoryToken()){
+   try{const data=await memoryRequest("/memory/items");count("holoMemoryCount",Array.isArray(data.items)?data.items.length:0)}
+   catch(_){count("holoMemoryCount","OFFLINE")}
+  }else{count("holoMemoryCount","LOCKED")}
+  const state=byId("holoStorageState");if(state)state.textContent=(()=>{try{localStorage.setItem("__ffedoge_console_test","1");localStorage.removeItem("__ffedoge_console_test");return "LOCAL STORAGE READY"}catch(_){return "LOCAL STORAGE BLOCKED"}})();
 </script>
 </body></html>
