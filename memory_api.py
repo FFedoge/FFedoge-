@@ -284,7 +284,7 @@ def import_browser_memories():
                     skipped += 1
                     continue
                 kind = item.get("category", "other")
-                if kind not in ALLOWED_KINDS:
+                if not isinstance(kind, str) or kind not in ALLOWED_KINDS:
                     kind = "other"
                 memory_id = str(uuid.uuid5(uuid.NAMESPACE_URL, "ffedoge:" + source))
                 conn.execute(
@@ -384,7 +384,7 @@ def create_checkpoint():
         return _json_error("Project is required (80 characters maximum).", 400)
     if not isinstance(task, str) or not task.strip() or len(task) > 200:
         return _json_error("Task is required (200 characters maximum).", 400)
-    if status not in ALLOWED_CHECKPOINT_STATES:
+    if not isinstance(status, str) or status not in ALLOWED_CHECKPOINT_STATES:
         return _json_error("Invalid checkpoint status.", 400)
     if not isinstance(state, dict) or len(str(state)) > 50000:
         return _json_error("Checkpoint state must be a JSON object under 50,000 characters.", 400)
@@ -439,7 +439,7 @@ def save_message(conversation_id):
         return _json_error("Invalid conversation message.", 400)
     role, content = data.get("role"), data.get("content")
     project = data.get("project", "general")
-    if role not in {"user", "assistant", "system", "tool"}:
+    if not isinstance(role, str) or role not in {"user", "assistant", "system", "tool"}:
         return _json_error("Invalid conversation role.", 400)
     if not isinstance(content, str) or not content.strip() or len(content) > 30000:
         return _json_error("Message content must be between 1 and 30,000 characters.", 400)
