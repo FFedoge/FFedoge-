@@ -1,7 +1,17 @@
 """Authenticated, owner-scoped memory API for FFEDOGE CORE."""
 from functools import wraps
+import os
 from flask import Blueprint, jsonify, request, session
 from memory_store import MemoryStore
+
+def build_memory_store():
+    backend = os.environ.get("FFEDOGE_MEMORY_BACKEND", "sqlite").strip().lower()
+    if backend == "postgres":
+        from postgres_memory_store import PostgresMemoryStore
+        return PostgresMemoryStore()
+    if backend != "sqlite":
+        raise RuntimeError("FFEDOGE_MEMORY_BACKEND must be sqlite or postgres")
+    return MemoryStore()
 
 memory_api = Blueprint("memory_api", __name__)
 OWNER_WORKSPACE = "ffedoge"
@@ -11,7 +21,7 @@ store = None
 def get_store():
     global store
     if store is None:
-        store = MemoryStore()
+        store = build_memory_store()
     return store
 
 
