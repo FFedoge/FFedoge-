@@ -30,6 +30,7 @@ class AuthenticationRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"FFEDOGE CORE", response.data)
         self.assertIn(b"MEMORY CENTER", response.data)
+        response.close()
 
     def test_auth_status_fails_closed_when_not_configured(self):
         with patch.dict(os.environ, {"FFEDOGE_ADMIN_PASSWORD_HASH": ""}):
