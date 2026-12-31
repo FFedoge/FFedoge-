@@ -131,3 +131,14 @@ The default SQLite path is `data/ffedoge_memory.sqlite3`. Configure `FFEDOGE_MEM
 No Brothers' Keeper workspace API or credentials are exposed. That pilot remains separately permissioned and must receive its own verified identity-to-workspace authorization before access is implemented.
 
 Live-device cookie verification, durable storage configuration, HTTPS checks, and a mobile-browser login/save/reload test remain deployment gates. Do not treat this branch as production-deployed until those checks are completed.
+
+
+## PostgreSQL backend (Neon)
+
+For hosted deployments with an ephemeral filesystem, FFEDOGE supports a PostgreSQL store through postgres_memory_store.py. Select it with FFEDOGE_MEMORY_BACKEND=postgres and supply the pooled Neon DATABASE_URL to the application. Keep schema migrations on a direct (non-pooled) connection.
+
+The Postgres store implements the same memory, conversation, archive, and checkpoint operations as the SQLite store. JSON fields use JSONB, timestamps use TIMESTAMPTZ, all SQL values are parameterized, and every operation includes the server-derived workspace. The backend factory defaults to SQLite, so local development and existing tests remain unchanged unless the environment explicitly selects Postgres.
+
+The versioned DDL is in migrations/002_postgres_memory.sql. The FFEDOGE Neon project has this schema applied to its default branch. The migration was first prepared on an isolated Neon branch and tested there with memory insert, read, substring search, conversation insert, checkpoint insert, archive, and cross-workspace isolation queries before application.
+
+The Postgres adapter still requires end-to-end application verification using a deployment environment configured with DATABASE_URL. Do not switch the live Render service to Postgres or deploy until session secrets, admin password hash, allowed origins, backend connectivity, save/search/archive/reload, backup/restore, and mobile browser behavior are verified. SQLite's online backup method is not a Postgres backup; use Neon branch restore/export procedures for PostgreSQL recovery.
