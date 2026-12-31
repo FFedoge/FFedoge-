@@ -2,6 +2,7 @@ import os
 import tempfile
 import unittest
 from unittest.mock import patch
+import psycopg
 from werkzeug.security import generate_password_hash
 
 from app import app
@@ -84,6 +85,23 @@ class MemoryApiSecurityTests(unittest.TestCase):
                                           headers={"X-FFEDOGE-CSRF": token}).status_code, 200)
         self.assertEqual(self.client.get("/memory/items/" + item_id).status_code, 200)
         self.assertEqual(self.client.get("/memory/search?q=Archive").get_json()["items"], [])
+
+    def test_database_outages_return_generic_503_without_leaking_details(self):
+        self.login()
+        failures = [
+            psycopg.OperationalError("private database hostname and credentials"),
+            __import__("sqlite3").OperationalError("private local database path"),
+        ]
+        for failure in failures:
+            with self.subTest(error=type(failure).__name__):
+                with patch.object(memory_api, "get_store", side_effect=failure):
+                    response = self.client.get("/memory/search?q=private")
+                self.assertEqual(response.status_code, 503)
+                self.assertEqual(
+                    response.get_json()["error"],
+                    "Memory storage is temporarily unavailable",
+                )
+                self.assertNotIn("private", response.get_data(as_text=True).lower())
 
     def test_conversation_and_checkpoint_routes_are_owner_scoped(self):
         token = self.login()
