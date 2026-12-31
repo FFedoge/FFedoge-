@@ -50,15 +50,16 @@ test("server memory API sends same-site credentials and the CSRF token", async (
 
 test("server memory controls are wired to their handlers", () => {
   const html = fs.readFileSync("index.html", "utf8");
-  for (const [id, handler] of [
-    ["serverMemoryPassword", "serverMemoryLogin()"],
-    ["serverMemoryTitle", "saveServerMemory()"],
-    ["serverMemorySearch", "searchServerMemories()"],
-    ["serverMemoryResults", "serverMemoryLogout()"],
-  ]) {
-    assert.match(html, new RegExp('id="' + id + '"'));
-    assert.ok(html.includes(handler), "missing server memory handler: " + handler);
-  }
+  for (const id of [
+    "serverMemoryPassword", "serverMemoryTitle", "serverMemorySearch",
+    "serverMemoryResults",
+  ]) assert.ok(html.includes('id="' + id + '"'), "missing server memory control: " + id);
+  for (const handler of [
+    'onclick="serverMemoryLogin()"',
+    'onclick="serverMemoryLogout()"',
+    'onclick="saveServerMemory()"',
+    'onclick="searchServerMemories()"',
+  ]) assert.ok(html.includes(handler), "missing wired server memory action: " + handler);
   assert.ok(html.includes('archive.onclick=async()=>'));
 });
 
