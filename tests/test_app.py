@@ -7,6 +7,8 @@ import app as app_module
 class ChatEndpointValidationTests(unittest.TestCase):
     def setUp(self):
         app_module.app.config.update(TESTING=True)
+        with app_module._chat_rate_lock:
+            app_module._chat_request_times.clear()
         self.client = app_module.app.test_client()
 
     def test_health_reports_configuration_presence_without_secrets(self):
@@ -99,6 +101,16 @@ class ChatEndpointValidationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json(), {"reply": "Hello from FFEDOGE"})
         respond.assert_called_once_with("hello")
+
+    def test_chat_rate_limit_blocks_excess_provider_calls(self):
+        with patch.object(app_module, "CHAT_RATE_LIMIT_PER_MINUTE", 1), \
+             patch.object(app_module.assistant, "respond", return_value="First reply") as respond:
+            first = self.client.post("/chat", json={"message": "first"})
+            second = self.client.post("/chat", json={"message": "second"})
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 429)
+        self.assertGreaterEqual(int(second.headers["Retry-After"]), 1)
+        respond.assert_called_once_with("first")
 
     def test_sanitizes_provider_failures(self):
         with patch.object(app_module.assistant, "respond", side_effect=RuntimeError("private provider detail")):
