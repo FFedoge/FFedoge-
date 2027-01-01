@@ -92,7 +92,9 @@ def _generate(job: dict, *, client=None, model: str | None = None) -> dict:
         if not api_key:
             raise WorkerError("AI provider is not configured.")
         client = OpenAI(api_key=api_key, timeout=MODEL_TIMEOUT_SECONDS, max_retries=0)
-    model_name = model or os.environ.get("OPENAI_MODEL", "gpt-5.5")
+    model_name = model or os.environ.get("OPENAI_MODEL", "").strip()
+    if not model_name:
+        raise WorkerError("AI model is not configured. Set OPENAI_MODEL in the worker environment.")
     response = client.responses.create(
         model=model_name,
         instructions=(
