@@ -96,6 +96,31 @@ class AgentApiAuthorizationTests(unittest.TestCase):
         self.assertEqual(stored_hash, hashlib.sha256(data["refresh_token"].encode()).hexdigest())
         self.assertNotEqual(stored_hash, data["refresh_token"])
 
+    def test_used_refresh_credential_invalidates_its_family(self):
+        row = {
+            "refresh_token_id": "used-refresh-id",
+            "family_id": "family-123",
+            "workspace_id": "ffedoge",
+            "agent_id": "agent-123",
+            "expires_at": datetime.fromtimestamp(time.time() + 3600, timezone.utc),
+            "used_at": datetime.now(timezone.utc),
+            "revoked_at": None,
+            "agent_status": "active",
+            "role": "builder",
+            "agent_expires_at": None,
+            "agent_revoked_at": None,
+            "membership_status": "active",
+        }
+        context, conn = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.post(
+                "/memory/agent/token/refresh", json={"refresh_token": "r" * 60}
+            )
+        self.assertEqual(response.status_code, 401)
+        sql_calls = [call.args[0] for call in conn.execute.call_args_list]
+        self.assertTrue(any("UPDATE public.agent_refresh_tokens" in sql for sql in sql_calls))
+        self.assertTrue(any("UPDATE public.agent_identities" in sql for sql in sql_calls))
+
     def test_agent_management_requires_owner_authentication(self):
         response = self.client.get("/memory/agents")
         self.assertEqual(response.status_code, 401)
