@@ -485,10 +485,16 @@ def agent_request_approval():
     details = data.get("details", {})
     if action != "deploy":
         return _error("Only deployment requests are currently supported.", 400)
-    if not isinstance(target, str) or len(target) > 200:
-        return _error("Approval target must be 200 characters or less.", 400)
+    if target not in {"staging", "production"}:
+        return _error("Approval target must be staging or production.", 400)
     if not isinstance(details, dict) or len(str(details)) > 10000:
         return _error("Approval details must be a small JSON object.", 400)
+    safe_details = {
+        key: value[:2000]
+        for key, value in details.items()
+        if key in {"reason", "commit_sha", "change_summary"}
+        and isinstance(value, str)
+    }
     approval_id = str(uuid.uuid4())
     try:
         with memory._connect() as conn:
@@ -509,7 +515,7 @@ def agent_request_approval():
                 agent_id=g.agent_id, capability="deploy.request",
                 action="approval.requested", target=target,
                 outcome="approval_required", approval_id=approval_id,
-                details=details,
+                details=safe_details,
             )
         return jsonify({"approval": row}), 201
     except (memory.MemoryConfigurationError, psycopg.Error):
