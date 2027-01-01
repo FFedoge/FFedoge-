@@ -25,6 +25,13 @@ class AgentPermissionPolicyTests(unittest.TestCase):
         self.assertFalse(is_authorized("builder", "deploy.execute"))
         self.assertFalse(is_authorized("builder", "permissions.manage"))
 
+    def test_unimplemented_capabilities_are_not_granted_to_agents(self):
+        for role in ("maintainer", "builder", "researcher", "operator", "auditor"):
+            with self.subTest(role=role):
+                self.assertFalse(is_authorized(role, "files.read"))
+                self.assertFalse(is_authorized(role, "files.write"))
+                self.assertFalse(is_authorized(role, "code.test"))
+
     def test_researcher_is_read_only(self):
         self.assertTrue(is_authorized("researcher", "memory.read"))
         self.assertTrue(is_authorized("researcher", "files.read"))
