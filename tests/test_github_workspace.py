@@ -119,6 +119,36 @@ class GitHubWorkspaceOperationTests(unittest.TestCase):
         self.assertEqual(result["base"], workspace.DEFAULT_BASE_BRANCH)
         self.assertEqual(result["head"], "ffedoge-agent/agent-123")
 
+    def test_agent_pull_request_rejects_unexpected_base_branch(self):
+        with patch.object(
+            workspace,
+            "_api",
+            return_value={
+                "number": 19,
+                "html_url": "https://github.com/FFedoge/FFedoge-/pull/19",
+                "title": "Unexpected target",
+                "base": {"ref": "main"},
+                "head": {"ref": "ffedoge-agent/agent-123"},
+            },
+        ):
+            with self.assertRaises(workspace.GitHubWorkspaceError):
+                workspace.create_agent_pull_request("agent-123", "Unexpected target")
+
+    def test_agent_pull_request_rejects_unexpected_head_branch(self):
+        with patch.object(
+            workspace,
+            "_api",
+            return_value={
+                "number": 20,
+                "html_url": "https://github.com/FFedoge/FFedoge-/pull/20",
+                "title": "Unexpected head",
+                "base": {"ref": workspace.DEFAULT_BASE_BRANCH},
+                "head": {"ref": "main"},
+            },
+        ):
+            with self.assertRaises(workspace.GitHubWorkspaceError):
+                workspace.create_agent_pull_request("agent-123", "Unexpected head")
+
     def test_agent_pull_request_rejects_invalid_title_before_network(self):
         with patch.object(workspace, "_api") as api:
             with self.assertRaises(workspace.GitHubWorkspaceError):
