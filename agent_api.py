@@ -839,8 +839,6 @@ def owner_create_agent_job():
             ).fetchone()
             if not agent or agent["status"] != "active" or agent["membership_status"] != "active":
                 return _error("Active agent not found.", 404)
-            if agent["revoked_at"] is not None:
-                return _error("Agent access has been revoked. Reactivate and issue a new token before assigning work.", 403)
             if agent["expires_at"] is not None and agent["expires_at"].timestamp() <= time.time():
                 return _error("Agent identity has expired and cannot receive new work.", 403)
             if not agent["has_execution_grant"] or not is_authorized(agent["role"], "tasks.execute"):
