@@ -6,6 +6,8 @@ Postgres so suspension, revocation, or grant removal takes effect immediately.
 """
 from __future__ import annotations
 
+import hashlib
+import secrets
 import time
 import uuid
 from functools import wraps
@@ -26,6 +28,7 @@ from github_workspace import (
 
 agent_api = Blueprint("agent_api", __name__, url_prefix="/memory")
 AGENT_TOKEN_MAX_AGE_SECONDS = 15 * 60
+AGENT_REFRESH_TOKEN_MAX_AGE_SECONDS = 30 * 24 * 60 * 60
 AGENT_ROLES = frozenset({"maintainer", "builder", "researcher", "operator", "auditor"})
 ACTIVE_AGENT_CAPABILITIES = frozenset({
     "memory.read", "memory.write", "tasks.read", "tasks.write", "tasks.execute",
@@ -253,6 +256,31 @@ def issue_agent_token(agent_id):
                 (agent_id,),
             ).fetchall()
             capabilities = [item["capability"] for item in grants]
+            # A newly issued credential family invalidates any prior refresh family.
+            conn.execute(
+                """
+                UPDATE public.agent_refresh_tokens
+                SET revoked_at = COALESCE(revoked_at, now())
+                WHERE agent_id = %s AND workspace_id = %s
+                  AND used_at IS NULL AND revoked_at IS NULL
+                """,
+                (agent_id, row["workspace_id"]),
+            )
+            refresh_token = secrets.token_urlsafe(48)
+            refresh_token_id = str(uuid.uuid4())
+            refresh_family_id = str(uuid.uuid4())
+            conn.execute(
+                """
+                INSERT INTO public.agent_refresh_tokens
+                    (refresh_token_id, family_id, workspace_id, agent_id,
+                     token_hash, expires_at)
+                VALUES (%s, %s, %s, %s, %s, now() + interval '30 days')
+                """,
+                (
+                    refresh_token_id, refresh_family_id, row["workspace_id"],
+                    agent_id, hashlib.sha256(refresh_token.encode("utf-8")).hexdigest(),
+                ),
+            )
             issued_at_ns = time.time_ns()
             token = memory._serializer().dumps({
                 "sub": agent_id, "scope": "agent", "workspace": row["workspace_id"],
@@ -266,11 +294,115 @@ def issue_agent_token(agent_id):
         return jsonify({
             "agent_id": agent_id, "token": token,
             "token_type": "Bearer", "expires_in": AGENT_TOKEN_MAX_AGE_SECONDS,
+            "refresh_token": refresh_token,
+            "refresh_token_expires_in": AGENT_REFRESH_TOKEN_MAX_AGE_SECONDS,
             "capabilities": capabilities,
         })
     except (memory.MemoryConfigurationError, psycopg.Error):
         current_app.logger.exception("Unable to issue FFEDOGE agent token.")
         return _error("Agent token could not be issued.", 503)
+
+
+@agent_api.post("/agent/token/refresh")
+def refresh_agent_token():
+    data = request.get_json(silent=True)
+    refresh_token = data.get("refresh_token") if isinstance(data, dict) else None
+    if not isinstance(refresh_token, str) or not 40 <= len(refresh_token) <= 256:
+        return _error("A valid agent refresh credential is required.", 400)
+
+    token_hash = hashlib.sha256(refresh_token.encode("utf-8")).hexdigest()
+    try:
+        with memory._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT rt.refresh_token_id, rt.family_id, rt.workspace_id,
+                       rt.agent_id, rt.expires_at, rt.used_at, rt.revoked_at,
+                       ai.status AS agent_status, ai.role, ai.expires_at AS agent_expires_at,
+                       ai.revoked_at AS agent_revoked_at,
+                       wm.status AS membership_status
+                FROM public.agent_refresh_tokens rt
+                JOIN public.agent_identities ai
+                  ON ai.agent_id = rt.agent_id AND ai.workspace_id = rt.workspace_id
+                JOIN public.workspace_memberships wm
+                  ON wm.workspace_id = rt.workspace_id
+                 AND wm.principal_id = rt.agent_id AND wm.principal_type = 'agent'
+                WHERE rt.token_hash = %s
+                FOR UPDATE OF rt
+                """,
+                (token_hash,),
+            ).fetchone()
+            if not row:
+                return _error("Agent refresh credential is invalid or expired.", 401)
+
+            if row["used_at"] is not None:
+                # Reuse indicates a copied/replayed token. Revoke the entire family
+                # and invalidate all outstanding access tokens immediately.
+                conn.execute(
+                    "UPDATE public.agent_refresh_tokens SET revoked_at = COALESCE(revoked_at, now()) WHERE family_id = %s",
+                    (row["family_id"],),
+                )
+                conn.execute(
+                    "UPDATE public.agent_identities SET revoked_at = now(), updated_at = now() WHERE agent_id = %s",
+                    (row["agent_id"],),
+                )
+                _audit(
+                    conn, workspace_id=row["workspace_id"], principal_id=row["agent_id"],
+                    agent_id=row["agent_id"], capability="agent.refresh",
+                    action="agent.refresh_replay_detected", target=row["agent_id"],
+                    outcome="denied",
+                )
+                return _error("Agent refresh credential reuse detected; the credential family was revoked.", 401)
+
+            if row["revoked_at"] is not None or row["expires_at"].timestamp() <= time.time():
+                return _error("Agent refresh credential is invalid or expired.", 401)
+            if (row["agent_status"] != "active" or row["membership_status"] != "active"
+                    or (row["agent_expires_at"] and row["agent_expires_at"].timestamp() <= time.time())
+                    or row["agent_revoked_at"] is not None):
+                return _error("Agent identity is suspended, revoked, or expired.", 403)
+
+            next_refresh_token = secrets.token_urlsafe(48)
+            next_refresh_id = str(uuid.uuid4())
+            conn.execute(
+                """
+                UPDATE public.agent_refresh_tokens
+                SET used_at = now(), replaced_by = %s
+                WHERE refresh_token_id = %s AND used_at IS NULL AND revoked_at IS NULL
+                """,
+                (next_refresh_id, row["refresh_token_id"]),
+            )
+            conn.execute(
+                """
+                INSERT INTO public.agent_refresh_tokens
+                    (refresh_token_id, family_id, workspace_id, agent_id,
+                     token_hash, parent_token_id, expires_at)
+                VALUES (%s, %s, %s, %s, %s, %s, now() + interval '30 days')
+                """,
+                (
+                    next_refresh_id, row["family_id"], row["workspace_id"],
+                    row["agent_id"],
+                    hashlib.sha256(next_refresh_token.encode("utf-8")).hexdigest(),
+                    row["refresh_token_id"],
+                ),
+            )
+            issued_at_ns = time.time_ns()
+            access_token = memory._serializer().dumps({
+                "sub": row["agent_id"], "scope": "agent",
+                "workspace": row["workspace_id"], "iat_ns": issued_at_ns,
+            })
+            _audit(
+                conn, workspace_id=row["workspace_id"], principal_id=row["agent_id"],
+                agent_id=row["agent_id"], capability="agent.refresh",
+                action="agent.token_refreshed", target=row["agent_id"],
+            )
+        return jsonify({
+            "agent_id": row["agent_id"], "token": access_token,
+            "token_type": "Bearer", "expires_in": AGENT_TOKEN_MAX_AGE_SECONDS,
+            "refresh_token": next_refresh_token,
+            "refresh_token_expires_in": AGENT_REFRESH_TOKEN_MAX_AGE_SECONDS,
+        })
+    except (memory.MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Unable to refresh agent credentials.")
+        return _error("Agent credentials could not be refreshed.", 503)
 
 
 @agent_api.patch("/agents/<agent_id>")
