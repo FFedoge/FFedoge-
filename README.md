@@ -26,3 +26,10 @@ Agent identities use separate short-lived credentials and explicit capability gr
 The GitHub workspace integration requires a server-side `FFEDOGE_GITHUB_TOKEN` with repository contents read/write and pull-request creation permissions. A GitHub connection inside ChatGPT does not automatically supply credentials to the FFEDOGE Render service. The direct service-variable listing did not show this key; linked environment-group values were not included in that listing, so use the in-dashboard backend readiness check to confirm the runtime value is present. Do not commit tokens or place them in browser storage. Configure secrets only through the hosting provider's protected environment-variable settings.
 
 **Not production-enabled:** agent endpoints depend on `migrations/003_agent_permissions.sql` and `migrations/004_agent_jobs.sql`, which has not been applied to the production Neon database. The current API is single-workspace only. Terminal access, secret access, unrestricted filesystem access, and direct production deployment are disabled. Deployment approval records do not execute deployments.
+
+
+## Agent worker foundation
+
+The development branch includes an opt-in, text-only worker runtime in `agent_worker.py`. It claims one owner-queued task at a time, sends bounded task context to the configured OpenAI provider, and reports a result to the authenticated queue. It has no shell, browser, arbitrary tools, repository file access, or deployment ability. The worker is disabled unless `FFEDOGE_AGENT_WORKER_ENABLED=true` is set in its own server-side environment.
+
+The worker requires `FFEDOGE_API_BASE_URL`, a short-lived `FFEDOGE_AGENT_TOKEN`, and a separately funded `OPENAI_API_KEY`. Current agent tokens expire after 15 minutes; the worker stops on authorization failure and does not yet refresh tokens. Do not deploy it until secure token refresh/rotation, a valid provider budget, the isolated-tested database migrations, and a dedicated background-worker service are ready. It is intentionally not enabled on the production service.
