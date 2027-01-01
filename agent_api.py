@@ -972,8 +972,8 @@ def agent_claim_job():
                               AND attempt_count < max_attempts)
                       )
                     ORDER BY created_at
-                    FOR UPDATE SKIP LOCKED
                     LIMIT 1
+                    FOR UPDATE SKIP LOCKED
                 )
                 UPDATE public.agent_jobs job
                 SET status = 'running', attempt_count = job.attempt_count + 1,
