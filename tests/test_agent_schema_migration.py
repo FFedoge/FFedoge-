@@ -39,5 +39,36 @@ class AgentSchemaMigrationTests(unittest.TestCase):
         self.assertIn("ON CONFLICT (key) DO UPDATE", self.sql)
 
 
+
+
+class AgentJobsMigrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.sql = pathlib.Path("migrations/004_agent_jobs.sql").read_text()
+
+    def test_migration_creates_durable_agent_jobs_table(self):
+        self.assertIn("CREATE TABLE IF NOT EXISTS public.agent_jobs", self.sql)
+        self.assertIn("REFERENCES public.agent_identities(agent_id)", self.sql)
+        self.assertIn("input_json jsonb", self.sql)
+        self.assertIn("result_json jsonb", self.sql)
+
+    def test_jobs_have_bounded_attempts_and_leases(self):
+        self.assertIn("attempt_count smallint", self.sql)
+        self.assertIn("max_attempts smallint", self.sql)
+        self.assertIn("lease_expires_at timestamptz", self.sql)
+        self.assertIn("max_attempts BETWEEN 1 AND 5", self.sql)
+
+    def test_job_states_are_constrained_and_indexed(self):
+        self.assertIn("status IN ('pending', 'running', 'succeeded', 'failed', 'cancelled')", self.sql)
+        self.assertIn("idx_agent_jobs_claim", self.sql)
+        self.assertIn("idx_agent_jobs_workspace_created", self.sql)
+
+    def test_job_migration_is_additive_and_versioned(self):
+        upper = self.sql.upper()
+        self.assertNotIn("DROP TABLE", upper)
+        self.assertNotIn("TRUNCATE", upper)
+        self.assertIn("('agent_jobs_schema', '1')", self.sql)
+
+
 if __name__ == "__main__":
     unittest.main()
