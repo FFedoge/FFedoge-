@@ -98,6 +98,7 @@ class AgentApiAuthorizationTests(unittest.TestCase):
             "revoked_at": None,
             "membership_status": "active",
             "has_capability": True,
+            "granted_capabilities": ["memory.read"],
         }
         context, _ = self.database_context(row)
         with patch.object(agent_api.memory, "_connect", return_value=context):
@@ -109,6 +110,7 @@ class AgentApiAuthorizationTests(unittest.TestCase):
         self.assertEqual(response.get_json()["agent_id"], "agent-123")
         self.assertEqual(response.get_json()["workspace"], "ffedoge")
         self.assertEqual(response.get_json()["role"], "builder")
+        self.assertEqual(response.get_json()["capabilities"], ["memory.read"])
 
     def test_agent_without_persisted_capability_is_denied(self):
         row = {
@@ -120,6 +122,7 @@ class AgentApiAuthorizationTests(unittest.TestCase):
             "revoked_at": None,
             "membership_status": "active",
             "has_capability": False,
+            "granted_capabilities": [],
         }
         context, _ = self.database_context(row)
         with patch.object(agent_api.memory, "_connect", return_value=context):
@@ -139,6 +142,7 @@ class AgentApiAuthorizationTests(unittest.TestCase):
             "revoked_at": datetime.now(timezone.utc),
             "membership_status": "active",
             "has_capability": True,
+            "granted_capabilities": ["memory.read"],
         }
         context, _ = self.database_context(row)
         old_token = self.agent_token(issued_at=int(time.time()) - 60)
