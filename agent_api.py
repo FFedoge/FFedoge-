@@ -887,7 +887,7 @@ def owner_list_agent_jobs():
         with memory._connect() as conn:
             rows = conn.execute(
                 """
-                SELECT job_id, agent_id, title, project, status,
+                SELECT job_id, agent_id, title, project, status, result_json,
                        attempt_count, max_attempts, error_code,
                        created_at, claimed_at, finished_at, expires_at
                 FROM public.agent_jobs
