@@ -88,7 +88,7 @@ class AgentApiAuthorizationTests(unittest.TestCase):
             },
         )
         self.assertEqual(response.status_code, 400)
-        self.assertIn("implemented, tested enforcement routes", response.get_json()["error"])
+        self.assertIn("not permitted for this role", response.get_json()["error"])
 
     def test_agent_memory_endpoint_requires_token(self):
         response = self.client.get("/memory/agent/items")
@@ -577,7 +577,7 @@ class AgentApiAuthorizationTests(unittest.TestCase):
     def test_owner_cannot_queue_job_without_execution_grant(self):
         row = {
             "role": "researcher", "status": "active", "membership_status": "active",
-            "has_execution_grant": False,
+            "has_execution_grant": False, "expires_at": None, "revoked_at": None,
         }
         context, _ = self.database_context(row)
         with patch.object(agent_api.memory, "_connect", return_value=context):
