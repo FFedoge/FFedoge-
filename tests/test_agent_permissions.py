@@ -16,6 +16,7 @@ class AgentPermissionPolicyTests(unittest.TestCase):
         self.assertFalse(is_authorized(None, "code.read"))
 
     def test_builder_can_edit_and_test_but_not_deploy(self):
+        self.assertTrue(is_authorized("builder", "memory.write"))
         self.assertTrue(is_authorized("builder", "code.write"))
         self.assertTrue(is_authorized("builder", "code.test"))
         self.assertFalse(is_authorized("builder", "deploy.execute"))
