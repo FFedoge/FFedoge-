@@ -129,9 +129,12 @@ def _save_refresh_token(path: str, token: str) -> None:
     directory = os.path.dirname(target)
     try:
         os.makedirs(directory, mode=0o700, exist_ok=True)
-        directory_mode = stat.S_IMODE(os.stat(directory).st_mode)
+        directory_info = os.stat(directory)
+        directory_mode = stat.S_IMODE(directory_info.st_mode)
         if directory_mode & 0o077:
             raise WorkerError("Agent credential directory permissions must be owner-only.")
+        if hasattr(os, "getuid") and directory_info.st_uid != os.getuid():
+            raise WorkerError("Agent credential directory must be owned by the worker user.")
         if os.path.islink(target):
             raise WorkerError("Agent credential file must not be a symbolic link.")
         fd, temporary = tempfile.mkstemp(prefix=".ffedoge-refresh-", dir=directory)
@@ -177,6 +180,9 @@ def _load_refresh_token(path: str, bootstrap_token: str = "") -> str:
         if stat.S_IMODE(info.st_mode) & 0o077:
             os.close(descriptor)
             raise WorkerError("Agent credential file permissions must be owner-only.")
+        if hasattr(os, "getuid") and info.st_uid != os.getuid():
+            os.close(descriptor)
+            raise WorkerError("Agent credential file must be owned by the worker user.")
         if info.st_size > 4096:
             os.close(descriptor)
             raise WorkerError("Agent credential file exceeds its size limit.")
