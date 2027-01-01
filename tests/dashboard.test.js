@@ -44,4 +44,7 @@ test("agent job instructions support voice dictation before queueing", () => {
   assert.match(html, /startVoice\('agentJobInstructions','agentVoiceStatus'\)/);
   assert.match(html, /id="agentVoiceStatus"/);
   assert.match(html, /id="queueAgentJobButton"/);
+  assert.match(html, /if\(!confirm\("Queue this job\?/);
+  assert.match(html, /combined\.length>10000/);
+  assert.match(html, /let voiceError=false/);
 });
