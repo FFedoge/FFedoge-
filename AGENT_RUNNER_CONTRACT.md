@@ -2,7 +2,7 @@
 
 ## Status
 
-The authenticated job queue, leases, heartbeat, completion, repository read/write, and draft-pull-request APIs are implemented on the development branch. A continuously running model-backed worker is not yet deployed or enabled. A queued job does not execute merely because it appears in the dashboard.
+The authenticated job queue, leases, heartbeat, completion, repository read/write, and draft-pull-request APIs are implemented on the development branch. An opt-in text-only worker runtime now exists in `agent_worker.py`, with mocked unit tests. It is not deployed or enabled. A queued job does not execute merely because it appears in the dashboard.
 
 ## Runner lifecycle
 
@@ -21,9 +21,9 @@ A production runner needs:
 - A configured model provider and valid model API budget/limits, unless a different provider is deliberately implemented.
 - A durable worker process with retry/backoff, graceful shutdown, and structured logs.
 - Network access to the FFEDOGE API and GitHub.
-- Per-job time, token, output-size, and tool-call limits.
+- Per-job time, token, output-size, and tool-call limits. The first worker has no tools and only generates a bounded text result; it cannot browse, edit files, run code, or execute external actions.
 
-Do not deploy a worker that depends on an exhausted or unbudgeted model API. The existing Render web service is not a background worker, and the current free service deployment does not run a continuously polling agent process.
+Do not deploy a worker that depends on an exhausted or unbudgeted model API. The worker requires a separate valid `OPENAI_API_KEY` and incurs provider usage charges. The existing Render web service is not a background worker, and the current free service deployment does not run a continuously polling agent process.
 
 ## Safety rules
 
