@@ -200,6 +200,14 @@ footer{text-align:center;color:#888;padding:24px;font-size:12px}
 <section id="cyber" class="panel"><button class="secondary" onclick="showSection('home')">← Command Center</button><h2>FFEDOGE CYBER DEFENSE</h2>
 <div class="card"><h3>COMMAND CENTER LOCK</h3><p class="muted">Set or change your 4-digit local PIN. The dashboard automatically locks after 3 minutes without activity.</p><button onclick="changeSecurityPin()">SET / CHANGE PIN</button><button class="secondary" onclick="lockSecurityNow('Manual')">LOCK NOW</button><p id="pinStatus" class="status">PIN setup is checked when the page loads.</p></div>
 <div class="card"><h3>SECURITY SCOPE</h3><p>This is a defensive check of this web app and its browser storage. It does not scan your whole phone, detect all malware, secure your accounts, or replace Android security tools.</p><button onclick="runSecurityAudit()">RUN LOCAL SECURITY AUDIT</button><div id="securityResults" class="summary">No audit run yet.</div></div>
+<div class="card"><h3>AUTONOMOUS DIAGNOSTICS & SELF-REPAIR</h3>
+<p class="muted">Checks this FFEDOGE dashboard and its browser-owned data. Safe repairs preserve the original damaged value in a local quarantine record before replacing only supported data collections. Unknown, security-sensitive, and server-side problems are never changed automatically.</p>
+<button type="button" id="runSelfDiagnostics">RUN SYSTEM DIAGNOSTICS</button>
+<button type="button" class="secondary" id="repairSafeIssues" disabled>REPAIR VERIFIED SAFE ISSUES</button>
+<p id="selfRepairStatus" class="status" aria-live="polite">Diagnostics have not been run yet.</p>
+<div id="selfRepairSummary" class="summary" aria-live="polite">No diagnostic report available.</div>
+<div id="selfRepairHistory" class="summary" aria-live="polite">No repair history recorded.</div>
+</div>
 <div class="card"><h3>SECURITY EVENT HISTORY</h3><p class="muted">Events are stored locally in this browser. They are not sent to a server and can be cleared here.</p><button class="secondary" onclick="renderSecurityEvents()">REFRESH HISTORY</button> <button class="secondary" onclick="clearSecurityEvents()">CLEAR HISTORY</button><div id="securityEventSummary" class="status">No events recorded yet.</div><div id="securityEventList" class="summary" aria-live="polite">No events recorded yet.</div></div>
 <div class="card"><h3>PROTECTION CHECKLIST</h3><div id="securityChecklist"></div></div>
 <div class="card"><h3>DATA RECOVERY</h3><p class="muted">Create a fresh backup before major edits. Never upload backups containing private customer details to public websites.</p><label for="recoveryBackupPassword" class="muted">New backup password</label><input id="recoveryBackupPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters"><label for="recoveryBackupPasswordConfirm" class="muted">Confirm backup password</label><input id="recoveryBackupPasswordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Repeat backup password"><button onclick="exportBackup('recoveryBackupPassword','recoveryBackupPasswordConfirm')">CREATE SECURE BACKUP FILE</button></div>
@@ -477,4 +485,5 @@ function resolveHoloTaskIndex(command,tasks){
  window.FFEDOGEConsole={refresh:refreshReadouts,navigate:go};
 })();
 </script>
+<script src="self_repair.js" defer></script>
 </body></html>
