@@ -37,7 +37,7 @@ class AgentApiAuthorizationTests(unittest.TestCase):
             "sub": "agent-123",
             "scope": "agent",
             "workspace": "ffedoge",
-            "iat": int(time.time()) if issued_at is None else issued_at,
+            "iat_ns": time.time_ns() if issued_at is None else issued_at,
         })
 
     @staticmethod
@@ -145,7 +145,7 @@ class AgentApiAuthorizationTests(unittest.TestCase):
             "granted_capabilities": ["memory.read"],
         }
         context, _ = self.database_context(row)
-        old_token = self.agent_token(issued_at=int(time.time()) - 60)
+        old_token = self.agent_token(issued_at=time.time_ns() - 60_000_000_000)
         with patch.object(agent_api.memory, "_connect", return_value=context):
             response = self.client.get(
                 "/memory/agent/session",
