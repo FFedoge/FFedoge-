@@ -170,6 +170,7 @@ def read_agent_file(agent_id: str, path: str):
         raise GitHubWorkspaceError("The selected repository file is not valid UTF-8 text.") from None
     if len(content.encode("utf-8")) > MAX_FILE_BYTES:
         raise GitHubWorkspaceError("Repository file exceeds the 200 KB agent limit.")
+    reject_embedded_secrets(content)
     return {"path": safe_path, "branch": branch, "content": content, "sha": result.get("sha")}
 
 
