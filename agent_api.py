@@ -974,6 +974,71 @@ def agent_request_repository_pull_request():
         return _error("Pull request could not be recorded.", 503)
 
 
+@agent_api.get("/agent/runtime")
+@memory.require_memory_auth
+def owner_get_agent_runtime():
+    try:
+        with memory._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT workspace_id, mode, updated_by, note, updated_at
+                FROM public.agent_runtime_controls
+                WHERE workspace_id = 'ffedoge'
+                """
+            ).fetchone()
+        if not row:
+            return _error("Agent runtime controls are not installed. Apply migration 006 in staging first.", 503)
+        return jsonify({"runtime": row})
+    except (memory.MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Unable to read agent runtime mode.")
+        return _error("Agent runtime controls are temporarily unavailable.", 503)
+
+
+@agent_api.patch("/agent/runtime")
+@memory.require_memory_auth
+def owner_update_agent_runtime():
+    data = request.get_json(silent=True)
+    mode = data.get("mode") if isinstance(data, dict) else None
+    note = data.get("note", "") if isinstance(data, dict) else ""
+    if mode not in {"autonomous", "supervised", "emergency"}:
+        return _error("Choose autonomous, supervised, or emergency mode.", 400)
+    if not isinstance(note, str) or len(note) > 500:
+        return _error("Runtime note must be 500 characters or less.", 400)
+    try:
+        with memory._connect() as conn:
+            previous = conn.execute(
+                "SELECT mode FROM public.agent_runtime_controls WHERE workspace_id = 'ffedoge'"
+            ).fetchone()
+            if not previous:
+                return _error("Agent runtime controls are not installed. Apply migration 006 in staging first.", 503)
+            row = conn.execute(
+                """
+                UPDATE public.agent_runtime_controls
+                SET mode = %s, updated_by = 'admin', note = %s, updated_at = now()
+                WHERE workspace_id = 'ffedoge'
+                RETURNING workspace_id, mode, updated_by, note, updated_at
+                """,
+                (mode, note.strip()),
+            ).fetchone()
+            _audit(
+                conn, workspace_id="ffedoge", principal_id="admin",
+                agent_id=None, capability="permissions.manage",
+                action="agent.runtime_mode_changed", target=mode,
+                details={"previous_mode": previous["mode"], "mode": mode, "note": note.strip()},
+            )
+        return jsonify({
+            "runtime": row,
+            "worker_effect": (
+                "New job claims are blocked. A job already being processed may finish and be recorded."
+                if mode == "emergency"
+                else "The worker will apply this mode on its next queue poll."
+            ),
+        })
+    except (memory.MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Unable to update agent runtime mode.")
+        return _error("Agent runtime mode could not be changed.", 503)
+
+
 @agent_api.post("/agent/jobs")
 @memory.require_memory_auth
 def owner_create_agent_job():
@@ -1077,7 +1142,7 @@ def owner_list_agent_jobs():
             rows = conn.execute(
                 """
                 SELECT job_id, agent_id, title, project, status, result_json,
-                       attempt_count, max_attempts, error_code,
+                       attempt_count, max_attempts, error_code, owner_approved_at,
                        created_at, claimed_at, finished_at, expires_at
                 FROM public.agent_jobs
                 WHERE workspace_id = 'ffedoge'
@@ -1122,11 +1187,53 @@ def owner_cancel_agent_job(job_id):
         return _error("Agent job could not be cancelled.", 503)
 
 
+@agent_api.post("/agent/jobs/<job_id>/approve")
+@memory.require_memory_auth
+def owner_approve_agent_job(job_id):
+    try:
+        with memory._connect() as conn:
+            runtime = conn.execute(
+                "SELECT mode FROM public.agent_runtime_controls WHERE workspace_id = 'ffedoge'"
+            ).fetchone()
+            if not runtime or runtime["mode"] != "supervised":
+                return _error("Individual job approval is available only in supervised mode.", 409)
+            row = conn.execute(
+                """
+                UPDATE public.agent_jobs
+                SET owner_approved_at = now(), updated_at = now()
+                WHERE job_id = %s AND workspace_id = 'ffedoge'
+                  AND status = 'pending' AND expires_at > now()
+                RETURNING job_id, agent_id, title, status, owner_approved_at
+                """,
+                (job_id,),
+            ).fetchone()
+            if not row:
+                return _error("Pending job was not found or has expired.", 409)
+            _audit(
+                conn, workspace_id="ffedoge", principal_id="admin",
+                agent_id=row["agent_id"], capability="tasks.execute",
+                action="agent.job_owner_approved", target=job_id,
+            )
+        return jsonify({"job": row})
+    except (memory.MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Unable to approve agent job.")
+        return _error("Agent job approval could not be saved.", 503)
+
+
 @agent_api.post("/agent/jobs/claim")
 @require_agent_capability("tasks.execute")
 def agent_claim_job():
     try:
         with memory._connect() as conn:
+            runtime = conn.execute(
+                "SELECT mode FROM public.agent_runtime_controls WHERE workspace_id = %s",
+                (g.agent_workspace,),
+            ).fetchone()
+            if not runtime:
+                return _error("Agent runtime controls are not installed.", 503)
+            mode = runtime["mode"]
+            if mode == "emergency":
+                return jsonify({"job": None, "mode": mode})
             conn.execute(
                 """
                 UPDATE public.agent_jobs
@@ -1160,6 +1267,7 @@ def agent_claim_job():
                           OR (status = 'running' AND lease_expires_at <= now()
                               AND attempt_count < max_attempts)
                       )
+                      AND (%s <> 'supervised' OR owner_approved_at IS NOT NULL)
                     ORDER BY created_at
                     LIMIT 1
                     FOR UPDATE SKIP LOCKED
@@ -1174,7 +1282,7 @@ def agent_claim_job():
                           job.input_json, job.attempt_count, job.max_attempts,
                           job.lease_expires_at
                 """,
-                (g.agent_workspace, g.agent_id),
+                (g.agent_workspace, g.agent_id, mode),
             ).fetchone()
             if row:
                 _audit(
@@ -1182,7 +1290,7 @@ def agent_claim_job():
                     agent_id=g.agent_id, capability="tasks.execute",
                     action="agent.job_claimed", target=row["job_id"],
                 )
-        return jsonify({"job": row})
+        return jsonify({"job": row, "mode": mode})
     except (memory.MemoryConfigurationError, psycopg.Error):
         current_app.logger.exception("Unable to claim agent job.")
         return _error("Agent job queue is temporarily unavailable.", 503)
