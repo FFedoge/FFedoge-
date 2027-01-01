@@ -86,6 +86,32 @@ class GitHubWorkspaceOperationTests(unittest.TestCase):
         self.assertEqual(result["branch"], "ffedoge-agent/agent-123")
         self.assertEqual(result["commit_sha"], "commit-sha")
 
+    def test_agent_pull_request_targets_development_branch_and_stays_draft(self):
+        def fake_api(method, path, payload=None):
+            self.assertEqual(method, "POST")
+            self.assertEqual(path, "pulls")
+            self.assertEqual(payload["head"], "ffedoge-agent/agent-123")
+            self.assertEqual(payload["base"], workspace.DEFAULT_BASE_BRANCH)
+            self.assertTrue(payload["draft"])
+            return {
+                "number": 17,
+                "html_url": "https://github.com/FFedoge/FFedoge-/pull/17",
+                "title": payload["title"],
+                "base": {"ref": workspace.DEFAULT_BASE_BRANCH},
+                "head": {"ref": "ffedoge-agent/agent-123"},
+            }
+        with patch.object(workspace, "_api", side_effect=fake_api):
+            result = workspace.create_agent_pull_request("agent-123", "Agent changes", "Please review.")
+        self.assertEqual(result["number"], 17)
+        self.assertEqual(result["base"], workspace.DEFAULT_BASE_BRANCH)
+        self.assertEqual(result["head"], "ffedoge-agent/agent-123")
+
+    def test_agent_pull_request_rejects_invalid_title_before_network(self):
+        with patch.object(workspace, "_api") as api:
+            with self.assertRaises(workspace.GitHubWorkspaceError):
+                workspace.create_agent_pull_request("agent-123", "", "body")
+        api.assert_not_called()
+
     def test_write_rejects_oversized_content_before_network_access(self):
         with patch.object(workspace, "_api") as api:
             with self.assertRaises(workspace.GitHubWorkspaceError):
