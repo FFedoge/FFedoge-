@@ -12,6 +12,9 @@ Pull request: #6 (draft; not merged)
 - Health endpoint reports AI-provider configuration, worker opt-in, and chat rate-limit settings as non-secret readiness indicators; it does not expose credential values or claim that a worker is running.
 - Model-backed `/chat` now has a configurable, in-memory per-process request limit (default 20 per minute) and returns HTTP 429 with `Retry-After` when exceeded. This is a best-effort spend guard, not a replacement for a shared edge/API gateway limiter.
 - Deny-by-default agent capability policy and owner-managed agent registry.
+- Deny-by-default agent capability policy aligned to the owner's five autonomous categories; sensitive capabilities such as code submission, deployment, spending, external communications, deletion, security changes, and out-of-scope private-data access are denied to non-owner agents.
+- Agents can submit per-action approval requests; the API records the request and owner decision but does not execute an action merely because it is approved.
+- Agent repository writes remain restricted to allowlisted text files on per-agent development branches. Both GitHub Actions workflows run on pushes and provide automated development-branch checks; agents have no arbitrary shell or direct test-runner capability.
 - Short-lived signed agent access tokens; every agent request rechecks identity, workspace membership, status, expiry, and capability grants.
 - Scoped memory/checkpoint routes, audit events, owner approvals, and a durable agent job queue.
 - Job leases, bounded retries, owner cancellation, and completion reporting.
@@ -23,12 +26,12 @@ Pull request: #6 (draft; not merged)
 
 ## Free work still possible before production
 
-- Continue code review and add tests for each concrete defect found.
+- Finish the owner-approved policy integration tests, verify one-action approval semantics, and add a restricted test-runner only if it can invoke fixed suites without shell access.
 - Apply migration 005 to the target database and test credential rotation/recovery on staging; configure durable protected storage for the worker credential file.
 - Add multi-workspace identity mapping and enforce workspace isolation across every owner and agent endpoint.
 - Replace the per-process chat throttle with a shared edge/API-gateway rate limiter before multi-instance production use; add operational metrics and end-to-end tests against a disposable staging environment.
 - Review GitHub path restrictions and add optimistic concurrency checks to repository writes.
-- Keep all generated code and documentation on the development branch until owner review.
+- Complete memory update/organization semantics and a fixed, isolated test/diagnostic runner; keep all changes on the development branch until owner review.
 
 ## Explicit blockers (not completed)
 
@@ -54,4 +57,4 @@ Pull request: #6 (draft; not merged)
 
 ## Current decision
 
-The development foundation is partially implemented; the latest worker spend-gate code passed CI, but the current branch is **not production-ready** and must remain unmerged/undeployed until the blockers and safety gates above are resolved. No paid service, production database, live deployment, or production data was changed during this review.
+The development foundation is partially implemented. The owner permission matrix and generic approval-request recording have now been tightened on the development branch; the latest permission changes are awaiting CI. Memory update/organization, fixed agent-runner test execution, multi-workspace owner mapping, and one-time approval consumption by future action executors remain incomplete. The current branch is **not production-ready** and must remain unmerged/undeployed until the blockers and safety gates above are resolved. No paid service, production database, live deployment, or production data was changed during this review.
