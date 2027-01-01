@@ -1,4 +1,5 @@
 import os, re, json, hmac, hashlib, secrets
+from contextlib import contextmanager
 from datetime import timedelta
 from flask import Flask, request, jsonify
 from flask_cors import CORS
@@ -15,6 +16,15 @@ VALID_CLASSES = {"ai","art","video","story","voice","edit","code","safety"}
 
 def db():
     return psycopg2.connect(os.environ["DATABASE_URL"], sslmode="require", cursor_factory=RealDictCursor)
+
+@contextmanager
+def connection():
+    conn = db()
+    try:
+        with conn:
+            yield conn
+    finally:
+        conn.close()
 
 def password_hash(value):
     salt = secrets.token_bytes(16)
@@ -45,7 +55,7 @@ def student_hash(code):
 @app.get("/healthz")
 def health():
     try:
-        with db() as conn:
+        with connection() as conn:
             with conn.cursor() as cur:
                 cur.execute("SELECT 1")
         return jsonify(status="ok", database="connected")
@@ -66,7 +76,7 @@ def setup():
     if not re.fullmatch(r"[A-Za-z0-9-]{8,32}", join_code):
         return jsonify(error="Student access code must be 8–32 letters, numbers or hyphens."), 400
     try:
-        with db() as conn:
+        with connection() as conn:
             with conn.cursor() as cur:
                 cur.execute("SELECT count(*) AS n FROM parent_accounts")
                 if cur.fetchone()["n"]:
@@ -84,7 +94,7 @@ def login():
     body = request.get_json(silent=True) or {}
     password = str(body.get("password",""))
     try:
-        with db() as conn:
+        with connection() as conn:
             with conn.cursor() as cur:
                 cur.execute("SELECT password_hash FROM parent_accounts WHERE username='parent'")
                 row = cur.fetchone()
@@ -109,7 +119,7 @@ def student_progress():
     if score is not None and (not isinstance(score,int) or score < 0 or score > 3):
         return jsonify(error="Quiz score is invalid."), 400
     try:
-        with db() as conn:
+        with connection() as conn:
             with conn.cursor() as cur:
                 cur.execute("SELECT id FROM academy_students WHERE join_code_hash=%s", (student_hash(code),))
                 student = cur.fetchone()
@@ -136,7 +146,7 @@ def parent_progress():
     if not parent_required():
         return jsonify(error="Please sign in again."), 401
     try:
-        with db() as conn:
+        with connection() as conn:
             with conn.cursor() as cur:
                 cur.execute("SELECT id,display_name,created_at FROM academy_students ORDER BY id LIMIT 1")
                 student = cur.fetchone()
@@ -162,7 +172,7 @@ def change_student_code():
     if not re.fullmatch(r"[A-Za-z0-9-]{8,32}",code):
         return jsonify(error="Use 8–32 letters, numbers or hyphens."),400
     try:
-        with db() as conn:
+        with connection() as conn:
             with conn.cursor() as cur:
                 cur.execute("UPDATE academy_students SET join_code_hash=%s",(student_hash(code),))
         return jsonify(status="updated")
