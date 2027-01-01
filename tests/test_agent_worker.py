@@ -1,4 +1,6 @@
 import os
+import stat
+import tempfile
 import unittest
 import uuid
 from types import SimpleNamespace
@@ -32,7 +34,8 @@ class AgentWorkerTests(unittest.TestCase):
             "FFEDOGE_AGENT_WORKER_ENABLED": "true",
             "FFEDOGE_AGENT_AI_ENABLED": "true",
             "FFEDOGE_API_BASE_URL": "https://api.example.test",
-            "FFEDOGE_AGENT_TOKEN": "short-lived-token",
+            "FFEDOGE_AGENT_CREDENTIAL_FILE": "/tmp/ffedoge-worker-test/credentials.json",
+            "FFEDOGE_AGENT_REFRESH_TOKEN": "r" * 60,
         }
         failures = [
             agent_worker.WorkerError("unavailable", status=503),
@@ -40,6 +43,9 @@ class AgentWorkerTests(unittest.TestCase):
             agent_worker.WorkerError("denied", status=401),
         ]
         with patch.dict(os.environ, env, clear=True), \
+             patch.object(agent_worker, "_load_refresh_token", return_value="r" * 60), \
+             patch.object(agent_worker, "_save_refresh_token"), \
+             patch.object(agent_worker.AgentApi, "refresh", return_value={"refresh_token": "r" * 60, "expires_in": 900}), \
              patch.object(agent_worker, "run_once", side_effect=failures), \
              patch.object(agent_worker.logger, "warning"), \
              patch.object(agent_worker.logger, "error"), \
@@ -55,6 +61,9 @@ class AgentWorkerTests(unittest.TestCase):
             "FFEDOGE_AGENT_TOKEN": "short-lived-token",
         }
         with patch.dict(os.environ, env, clear=True), \
+             patch.object(agent_worker, "_load_refresh_token", return_value="r" * 60), \
+             patch.object(agent_worker, "_save_refresh_token"), \
+             patch.object(agent_worker.AgentApi, "refresh", return_value={"refresh_token": "r" * 60, "expires_in": 900}), \
              patch.object(agent_worker, "run_once", side_effect=agent_worker.WorkerError("denied", status=401)), \
              patch.object(agent_worker.logger, "error"), \
              patch.object(agent_worker.Event, "wait") as sleep:
@@ -75,6 +84,9 @@ class AgentWorkerTests(unittest.TestCase):
             handlers[agent_worker.signal.SIGTERM](None, None)
             return False
         with patch.dict(os.environ, env, clear=True), \
+             patch.object(agent_worker, "_load_refresh_token", return_value="r" * 60), \
+             patch.object(agent_worker, "_save_refresh_token"), \
+             patch.object(agent_worker.AgentApi, "refresh", return_value={"refresh_token": "r" * 60, "expires_in": 900}), \
              patch.object(agent_worker.signal, "signal", side_effect=capture_signal), \
              patch.object(agent_worker, "run_once", side_effect=request_stop), \
              patch.object(agent_worker.Event, "wait") as wait:
@@ -101,6 +113,22 @@ class AgentWorkerTests(unittest.TestCase):
         with patch.dict(os.environ, env, clear=True), \
              patch.object(agent_worker.logger, "error"):
             self.assertEqual(agent_worker.main(), 2)
+
+    def test_refresh_token_file_is_owner_only_and_round_trips(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "agent-credentials.json")
+            token = "r" * 60
+            agent_worker._save_refresh_token(path, token)
+            self.assertEqual(agent_worker._load_refresh_token(path), token)
+            self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o600)
+
+    def test_refresh_token_file_rejects_permissive_permissions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "agent-credentials.json")
+            agent_worker._save_refresh_token(path, "r" * 60)
+            os.chmod(path, 0o644)
+            with self.assertRaisesRegex(agent_worker.WorkerError, "permissions"):
+                agent_worker._load_refresh_token(path)
 
     def test_agent_api_rejects_non_object_json_response(self):
         response = MagicMock()
