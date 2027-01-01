@@ -88,7 +88,7 @@ class AgentApiAuthorizationTests(unittest.TestCase):
             },
         )
         self.assertEqual(response.status_code, 400)
-        self.assertIn("currently enabled", response.get_json()["error"])
+        self.assertIn("implemented, tested enforcement routes", response.get_json()["error"])
 
     def test_agent_memory_endpoint_requires_token(self):
         response = self.client.get("/memory/agent/items")
