@@ -132,6 +132,33 @@ class AgentApiAuthorizationTests(unittest.TestCase):
             )
         self.assertEqual(response.status_code, 403)
 
+    def test_active_builder_can_save_a_work_checkpoint(self):
+        row = {
+            "agent_id": "agent-123",
+            "workspace_id": "ffedoge",
+            "role": "builder",
+            "status": "active",
+            "expires_at": None,
+            "revoked_at": None,
+            "membership_status": "active",
+            "has_capability": True,
+            "granted_capabilities": ["tasks.write"],
+        }
+        context, _ = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.post(
+                "/memory/agent/checkpoints",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+                json={
+                    "project": "FFEDOGE-CORE",
+                    "task": "Continue agent foundation",
+                    "status": "active",
+                    "state": {"verified": True},
+                    "next_action": "Connect task execution controls",
+                },
+            )
+        self.assertEqual(response.status_code, 201)
+
     def test_revoked_token_is_rejected_even_if_agent_is_reactivated(self):
         row = {
             "agent_id": "agent-123",
