@@ -462,6 +462,87 @@ class AgentApiAuthorizationTests(unittest.TestCase):
         self.assertEqual(response.get_json()["number"], 41)
         create_pr.assert_called_once()
 
+    def test_owner_can_queue_job_for_agent_with_execution_grant(self):
+        row = {
+            "role": "builder", "status": "active", "membership_status": "active",
+            "has_execution_grant": True,
+            "job_id": "job-123", "agent_id": "agent-123", "title": "Inspect dashboard",
+            "project": "FFEDOGE-CORE", "attempt_count": 0, "max_attempts": 3,
+            "created_at": None, "expires_at": None,
+        }
+        context, conn = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.post(
+                "/memory/agent/jobs",
+                headers=self.owner_headers,
+                json={
+                    "agent_id": "agent-123",
+                    "title": "Inspect dashboard",
+                    "instructions": "Review the dashboard and report issues.",
+                    "project": "FFEDOGE-CORE",
+                    "input": {"branch": "development"},
+                },
+            )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.get_json()["job"]["title"], "Inspect dashboard")
+
+    def test_owner_cannot_queue_job_without_execution_grant(self):
+        row = {
+            "role": "researcher", "status": "active", "membership_status": "active",
+            "has_execution_grant": False,
+        }
+        context, _ = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.post(
+                "/memory/agent/jobs",
+                headers=self.owner_headers,
+                json={
+                    "agent_id": "agent-123",
+                    "title": "Do work",
+                    "instructions": "Perform approved work.",
+                },
+            )
+        self.assertEqual(response.status_code, 403)
+
+    def test_agent_can_claim_scoped_job_with_execution_grant(self):
+        row = {
+            "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
+            "status": "active", "expires_at": None, "revoked_at": None,
+            "membership_status": "active", "has_capability": True,
+            "granted_capabilities": ["tasks.execute"],
+            "job_id": "job-123", "title": "Inspect dashboard",
+            "instructions": "Review the dashboard.", "project": "FFEDOGE-CORE",
+            "input_json": {}, "attempt_count": 1, "max_attempts": 3,
+            "lease_expires_at": None,
+        }
+        context, _ = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.post(
+                "/memory/agent/jobs/claim",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["job"]["job_id"], "job-123")
+
+    def test_agent_can_complete_only_its_running_job(self):
+        row = {
+            "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
+            "status": "active", "expires_at": None, "revoked_at": None,
+            "membership_status": "active", "has_capability": True,
+            "granted_capabilities": ["tasks.execute"],
+            "job_id": "job-123", "status": "succeeded",
+            "finished_at": None, "error_code": "",
+        }
+        context, _ = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.post(
+                "/memory/agent/jobs/job-123/complete",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+                json={"status": "succeeded", "result": {"summary": "Complete"}},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["job"]["status"], "succeeded")
+
     def test_revoked_token_is_rejected_even_if_agent_is_reactivated(self):
         row = {
             "agent_id": "agent-123",
