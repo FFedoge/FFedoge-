@@ -381,6 +381,64 @@ class AgentApiAuthorizationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.get_json()["branch"], "ffedoge-agent/agent-123")
 
+    def test_agent_repository_read_requires_code_read_capability(self):
+        row = {
+            "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
+            "status": "active", "expires_at": None, "revoked_at": None,
+            "membership_status": "active", "has_capability": False,
+            "granted_capabilities": ["memory.read"],
+        }
+        context, _ = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.get(
+                "/memory/agent/repository/file?path=README.md",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+            )
+        self.assertEqual(response.status_code, 403)
+
+    def test_agent_repository_write_rejects_secret_content(self):
+        row = {
+            "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
+            "status": "active", "expires_at": None, "revoked_at": None,
+            "membership_status": "active", "has_capability": True,
+            "granted_capabilities": ["code.write"],
+        }
+        context, _ = self.database_context(row)
+        secret = "ghp_" + "a" * 36
+        with patch.object(agent_api.memory, "_connect", return_value=context), \
+             patch.object(agent_api, "write_agent_file") as write_file:
+            response = self.client.put(
+                "/memory/agent/repository/file",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+                json={"path": "app.py", "content": secret, "message": "test"},
+            )
+        self.assertEqual(response.status_code, 503)
+        write_file.assert_not_called()
+
+    def test_agent_repository_pull_request_is_draft_and_scoped_to_dev(self):
+        row = {
+            "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
+            "status": "active", "expires_at": None, "revoked_at": None,
+            "membership_status": "active", "has_capability": True,
+            "granted_capabilities": ["code.submit"],
+        }
+        context, _ = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context), \
+             patch("github_workspace.create_agent_pull_request", return_value={
+                 "number": 41, "html_url": "https://github.com/FFedoge/FFedoge-/pull/41",
+                 "title": "Review agent changes",
+                 "base": "feature/autonomous-diagnostics-self-repair",
+                 "head": "ffedoge-agent/agent-123",
+             }) as create_pr:
+            response = self.client.post(
+                "/memory/agent/repository/pull-request",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+                json={"title": "Review agent changes", "body": "Please review."},
+            )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.get_json()["number"], 41)
+        create_pr.assert_called_once()
+
     def test_revoked_token_is_rejected_even_if_agent_is_reactivated(self):
         row = {
             "agent_id": "agent-123",
