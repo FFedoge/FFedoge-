@@ -43,6 +43,12 @@ def validate_repository_path(path: str) -> str:
     parts = normalized.split("/")
     if any(part in {"", ".", ".."} or part.lower() in BLOCKED_PARTS for part in parts):
         raise GitHubWorkspaceError("Repository path is outside the agent workspace allowlist.")
+    sensitive_name = re.compile(
+        r"(^|[-_.])(secret|secrets|credential|credentials|password|passwd|token|tokens|private|key|keys)([-_.]|$)",
+        re.IGNORECASE,
+    )
+    if any(sensitive_name.search(part) for part in parts):
+        raise GitHubWorkspaceError("Files or folders that may contain credentials are not accessible to agents.")
     filename = parts[-1].lower()
     if filename.startswith(".env") or filename in {"id_rsa", "id_ed25519"}:
         raise GitHubWorkspaceError("Sensitive files are not accessible to agents.")
