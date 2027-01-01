@@ -242,13 +242,18 @@ class AgentApiAuthorizationTests(unittest.TestCase):
             "has_capability": False,
             "granted_capabilities": [],
         }
-        context, _ = self.database_context(row)
+        context, conn = self.database_context(row)
         with patch.object(agent_api.memory, "_connect", return_value=context):
             response = self.client.get(
                 "/memory/agent/session",
                 headers={"Authorization": "Bearer " + self.agent_token()},
             )
         self.assertEqual(response.status_code, 403)
+        self.assertTrue(any(
+            "INSERT INTO public.agent_audit_events" in call.args[0]
+            and "authorization.denied" in call.args[0]
+            for call in conn.execute.call_args_list
+        ))
 
     def test_active_builder_can_save_a_work_checkpoint(self):
         row = {
