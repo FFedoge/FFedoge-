@@ -34,6 +34,7 @@ jobs:
           node --check tests/mobile_file_workspace.test.js
           node --check tests/backup.test.js
           node --check tests/command.test.js
+          node --check tests/dashboard.test.js
 
       - name: Test encrypted backups
-        run: node --test tests/backup.test.js tests/command.test.js tests/self_repair.test.js tests/mobile_file_workspace.test.js
+        run: node --test tests/backup.test.js tests/command.test.js tests/self_repair.test.js tests/mobile_file_workspace.test.js tests/dashboard.test.js
