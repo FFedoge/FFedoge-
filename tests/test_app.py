@@ -1,0 +1,61 @@
+import unittest
+from unittest.mock import patch
+
+import app as app_module
+
+
+class ChatEndpointValidationTests(unittest.TestCase):
+    def setUp(self):
+        app_module.app.config.update(TESTING=True)
+        self.client = app_module.app.test_client()
+
+    def test_rejects_non_json_and_non_object_payloads(self):
+        response = self.client.post("/chat", data="not json", content_type="text/plain")
+        self.assertEqual(response.status_code, 400)
+        response = self.client.post("/chat", json=["hello"])
+        self.assertEqual(response.status_code, 400)
+
+    def test_rejects_missing_or_non_string_message(self):
+        for payload in ({}, {"message": 123}, {"message": None}, {"message": ["hi"]}):
+            with self.subTest(payload=payload):
+                response = self.client.post("/chat", json=payload)
+                self.assertEqual(response.status_code, 400)
+
+    def test_rejects_empty_message(self):
+        response = self.client.post("/chat", json={"message": "   "})
+        self.assertEqual(response.status_code, 400)
+
+    def test_rejects_message_over_limit_before_provider_call(self):
+        with patch.object(app_module.assistant, "respond") as respond:
+            response = self.client.post(
+                "/chat",
+                json={"message": "x" * (app_module.MAX_CHAT_MESSAGE_LENGTH + 1)},
+            )
+        self.assertEqual(response.status_code, 413)
+        respond.assert_not_called()
+
+    def test_trims_message_and_returns_provider_reply(self):
+        with patch.object(app_module.assistant, "respond", return_value="Hello from FFEDOGE") as respond:
+            response = self.client.post("/chat", json={"message": "  hello  "})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), {"reply": "Hello from FFEDOGE"})
+        respond.assert_called_once_with("hello")
+
+    def test_sanitizes_provider_failures(self):
+        with patch.object(app_module.assistant, "respond", side_effect=RuntimeError("private provider detail")):
+            response = self.client.post("/chat", json={"message": "hello"})
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(
+            response.get_json(),
+            {"error": "AI response is currently unavailable."},
+        )
+        self.assertNotIn("private provider detail", response.get_data(as_text=True))
+
+    def test_rejects_empty_provider_response(self):
+        with patch.object(app_module.assistant, "respond", return_value="  "):
+            response = self.client.post("/chat", json={"message": "hello"})
+        self.assertEqual(response.status_code, 503)
+
+
+if __name__ == "__main__":
+    unittest.main()
