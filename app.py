@@ -7,6 +7,7 @@ from memory_api import memory_api
 from agent_api import agent_api
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
 
 # Only the deployed FFEDOGE dashboard origin may call this API from a browser.
 _allowed_origins = [
@@ -50,6 +51,12 @@ def health():
         ),
         "memory_database_configured": bool(
             os.environ.get("DATABASE_URL", "").strip()
+        ),
+        "github_workspace_token_configured": bool(
+            os.environ.get("FFEDOGE_GITHUB_TOKEN", "").strip()
+            and os.environ.get(
+                "FFEDOGE_GITHUB_REPOSITORY", "FFedoge/FFedoge-"
+            ).strip() == "FFedoge/FFedoge-"
         ),
     })
 
