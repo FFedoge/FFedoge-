@@ -260,6 +260,42 @@ class AgentApiAuthorizationTests(unittest.TestCase):
             )
         self.assertEqual(response.status_code, 400)
 
+    def test_researcher_cannot_read_repository_code_without_grant(self):
+        row = {
+            "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "researcher",
+            "status": "active", "expires_at": None, "revoked_at": None,
+            "membership_status": "active", "has_capability": False,
+            "granted_capabilities": ["memory.read"],
+        }
+        context, _ = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context), patch.object(
+            agent_api, "read_agent_file"
+        ) as read_file:
+            response = self.client.get(
+                "/memory/agent/repository/file?path=README.md",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+            )
+        self.assertEqual(response.status_code, 403)
+        read_file.assert_not_called()
+
+    def test_builder_cannot_read_repository_path_traversal(self):
+        row = {
+            "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
+            "status": "active", "expires_at": None, "revoked_at": None,
+            "membership_status": "active", "has_capability": True,
+            "granted_capabilities": ["code.read"],
+        }
+        context, _ = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context), patch.object(
+            agent_api, "read_agent_file"
+        ) as read_file:
+            response = self.client.get(
+                "/memory/agent/repository/file?path=..%2Fapp.py",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+            )
+        self.assertEqual(response.status_code, 400)
+        read_file.assert_not_called()
+
     def test_builder_can_read_repository_file_on_scoped_branch(self):
         row = {
             "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
