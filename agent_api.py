@@ -32,7 +32,7 @@ AGENT_REFRESH_TOKEN_MAX_AGE_SECONDS = 30 * 24 * 60 * 60
 AGENT_ROLES = frozenset({"maintainer", "builder", "researcher", "operator", "auditor"})
 ACTIVE_AGENT_CAPABILITIES = frozenset({
     "memory.read", "memory.write", "tasks.read", "tasks.write", "tasks.execute",
-    "code.read", "code.write", "code.submit", "deploy.request",
+    "code.read", "code.write", "approval.request",
 })
 
 
@@ -617,24 +617,40 @@ def agent_create_checkpoint():
 
 
 @agent_api.post("/agent/approvals")
-@require_agent_capability("deploy.request")
+@require_agent_capability("approval.request")
 def agent_request_approval():
+    """Create a one-action owner review request; this never executes the action."""
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return _error("An approval request is required.", 400)
     action = data.get("action")
     target = data.get("target", "")
     details = data.get("details", {})
-    if action != "deploy":
-        return _error("Only deployment requests are currently supported.", 400)
-    if target not in {"staging", "production"}:
-        return _error("Approval target must be staging or production.", 400)
+    requested_actions = {
+        "code.submit": ("code.submit", "code.submit"),
+        "deploy": ("deploy.execute", "deploy"),
+        "external.communication": ("external.send", "external.communication"),
+        "data.delete": ("data.delete", "data.delete"),
+        "security.change": ("security.change", "security.change"),
+        "spend": ("spend.execute", "spend"),
+        "private_data.access": ("private_data.read", "private_data.access"),
+    }
+    if action not in requested_actions:
+        return _error("This action is not available for approval requests.", 400)
+    if not isinstance(target, str) or not 1 <= len(target.strip()) <= 200:
+        return _error("Approval target must be between 1 and 200 characters.", 400)
+    target = target.strip()
+    if action == "deploy" and target not in {"staging", "production"}:
+        return _error("Deployment target must be staging or production.", 400)
+    if action == "code.submit" and target != "ffedoge-agent/" + g.agent_id:
+        return _error("Code submission approval must target this agent's development branch.", 400)
     if not isinstance(details, dict) or len(str(details)) > 10000:
         return _error("Approval details must be a small JSON object.", 400)
+    capability, stored_action = requested_actions[action]
     safe_details = {
         key: value[:2000]
         for key, value in details.items()
-        if key in {"reason", "commit_sha", "change_summary"}
+        if key in {"reason", "commit_sha", "change_summary", "requested_amount"}
         and isinstance(value, str)
     }
     approval_id = str(uuid.uuid4())
@@ -645,21 +661,26 @@ def agent_request_approval():
                 INSERT INTO public.agent_approvals
                     (approval_id, workspace_id, requested_by, capability,
                      action, target, status, requested_at, expires_at)
-                VALUES (%s, %s, %s, 'deploy.request', 'deploy', %s,
+                VALUES (%s, %s, %s, %s, %s, %s,
                         'pending', now(), now() + interval '24 hours')
                 RETURNING approval_id, workspace_id, requested_by, capability,
                           action, target, status, requested_at, expires_at
                 """,
-                (approval_id, g.agent_workspace, g.agent_id, target),
+                (approval_id, g.agent_workspace, g.agent_id, capability,
+                 stored_action, target),
             ).fetchone()
             _audit(
                 conn, workspace_id=g.agent_workspace, principal_id=g.agent_id,
-                agent_id=g.agent_id, capability="deploy.request",
+                agent_id=g.agent_id, capability="approval.request",
                 action="approval.requested", target=target,
                 outcome="approval_required", approval_id=approval_id,
-                details=safe_details,
+                details={"requested_capability": capability, **safe_details},
             )
-        return jsonify({"approval": row}), 201
+        return jsonify({
+            "approval": row,
+            "execution": "not_performed",
+            "message": "This request is waiting for owner review. Approval does not execute the action.",
+        }), 201
     except (memory.MemoryConfigurationError, psycopg.Error):
         current_app.logger.exception("Agent approval request failed.")
         return _error("Approval request could not be saved.", 503)
