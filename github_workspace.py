@@ -25,6 +25,17 @@ BLOCKED_PARTS = {
     ".git", ".github", ".venv", "node_modules", "dist", "build",
     "secrets", "credentials", "private", "keys",
 }
+SECRET_PATTERNS = (
+    re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+    re.compile(r"\\bgh[pousr]_[A-Za-z0-9]{30,}\\b"),
+    re.compile(r"\\bgithub_pat_[A-Za-z0-9_]{30,}\\b"),
+    re.compile(r"\\bsk-(?:proj-)?[A-Za-z0-9_-]{20,}\\b"),
+    re.compile(r"\\bsk_(?:live|test)_[A-Za-z0-9]{20,}\\b"),
+    re.compile(r"\\bAKIA[0-9A-Z]{16}\\b"),
+    re.compile(r"\\bAIza[0-9A-Za-z_-]{35}\\b"),
+    re.compile(r"\\bxox[baprs]-[A-Za-z0-9-]{20,}\\b"),
+    re.compile(r"postgres(?:ql)?://[^:\\s]+:[^@\\s]+@"),
+)
 
 
 class GitHubWorkspaceError(RuntimeError):
@@ -58,6 +69,15 @@ def validate_repository_path(path: str) -> str:
     if suffix not in ALLOWED_SUFFIXES and filename not in {"procfile"}:
         raise GitHubWorkspaceError("File type is not enabled for the agent workspace.")
     return normalized
+
+
+def reject_embedded_secrets(content: str) -> None:
+    if not isinstance(content, str):
+        raise GitHubWorkspaceError("Repository file content must be text.")
+    if any(pattern.search(content) for pattern in SECRET_PATTERNS):
+        raise GitHubWorkspaceError(
+            "File content appears to contain a credential; it was not written."
+        )
 
 
 def _repository():
@@ -157,6 +177,7 @@ def write_agent_file(agent_id: str, path: str, content: str, message: str):
     safe_path = validate_repository_path(path)
     if not isinstance(content, str) or len(content.encode("utf-8")) > MAX_FILE_BYTES:
         raise GitHubWorkspaceError("File content must be text under 200 KB.")
+    reject_embedded_secrets(content)
     if not isinstance(message, str) or not 1 <= len(message.strip()) <= 120:
         raise GitHubWorkspaceError("Commit message must be between 1 and 120 characters.")
     branch = _ensure_agent_branch(agent_id)
