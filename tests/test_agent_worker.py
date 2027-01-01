@@ -27,6 +27,19 @@ class AgentWorkerTests(unittest.TestCase):
         self.assertEqual(api.base_url, "https://api.example.test")
         self.assertEqual(api.token, "token")
 
+    def test_worker_stops_on_agent_authorization_failure(self):
+        env = {
+            "FFEDOGE_AGENT_WORKER_ENABLED": "true",
+            "FFEDOGE_API_BASE_URL": "https://api.example.test",
+            "FFEDOGE_AGENT_TOKEN": "short-lived-token",
+        }
+        with patch.dict(os.environ, env, clear=True), \
+             patch.object(agent_worker, "run_once", side_effect=agent_worker.WorkerError("denied", status=401)), \
+             patch.object(agent_worker.logger, "error"), \
+             patch.object(agent_worker.time, "sleep") as sleep:
+            self.assertEqual(agent_worker.main(), 3)
+        sleep.assert_not_called()
+
     def test_worker_is_disabled_by_default(self):
         with patch.dict(os.environ, {}, clear=True), patch.object(agent_worker.logger, "error"):
             self.assertEqual(agent_worker.main(), 2)
