@@ -64,7 +64,7 @@ class GitHubWorkspaceOperationTests(unittest.TestCase):
         def fake_api(method, path, payload=None):
             if method == "GET" and path == "git/ref/heads/ffedoge-agent%2Fagent-123":
                 raise workspace.GitHubWorkspaceError("not found", status=404)
-            if method == "GET" and path == "git/ref/heads/main":
+            if method == "GET" and path == "git/ref/heads/feature%2Fautonomous-diagnostics-self-repair":
                 return {"object": {"sha": "base-sha"}}
             if method == "POST" and path == "git/refs":
                 self.assertEqual(payload["ref"], "refs/heads/ffedoge-agent/agent-123")
