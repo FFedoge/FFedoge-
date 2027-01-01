@@ -28,7 +28,9 @@ jobs:
           if (scripts.length === 0) throw new Error("No inline JavaScript found");
           for (const [, source] of scripts) new vm.Script(source);
           NODE
-          node --check self_repair.js\n          node --check tests/self_repair.test.js\n          node --check tests/backup.test.js
+          node --check self_repair.js
+          node --check tests/self_repair.test.js
+          node --check tests/backup.test.js
           node --check tests/command.test.js
 
       - name: Test encrypted backups
