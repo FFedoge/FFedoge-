@@ -237,7 +237,7 @@ class AgentApiAuthorizationTests(unittest.TestCase):
             ["memory.read", "tasks.read", "tasks.write"],
         )
 
-    def test_owner_cannot_grant_agent_unimplemented_code_scope(self):
+    def test_owner_can_grant_agent_code_write_scope(self):
         row = {"role": "builder", "status": "active"}
         context, _ = self.database_context(row)
         with patch.object(agent_api.memory, "_connect", return_value=context):
@@ -246,8 +246,19 @@ class AgentApiAuthorizationTests(unittest.TestCase):
                 headers=self.owner_headers,
                 json={"capabilities": ["code.write"]},
             )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["capabilities"], ["code.write"])
+
+    def test_owner_cannot_grant_agent_file_scope_before_file_route_exists(self):
+        row = {"role": "builder", "status": "active"}
+        context, _ = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.put(
+                "/memory/agents/agent-123/capabilities",
+                headers=self.owner_headers,
+                json={"capabilities": ["files.write"]},
+            )
         self.assertEqual(response.status_code, 400)
-        self.assertIn("implemented", response.get_json()["error"])
 
     def test_revoked_token_is_rejected_even_if_agent_is_reactivated(self):
         row = {
