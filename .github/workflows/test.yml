@@ -32,4 +32,4 @@ jobs:
           node --check tests/command.test.js
 
       - name: Test encrypted backups
-        run: node --test tests/backup.test.js tests/command.test.js
+        run: node --test tests/backup.test.js tests/command.test.js tests/self_repair.test.js
