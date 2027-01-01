@@ -10,7 +10,9 @@ import json
 import logging
 import os
 import signal
+import stat
 import sys
+import tempfile
 from threading import Event
 import uuid
 from urllib.error import HTTPError, URLError
@@ -33,9 +35,9 @@ class WorkerError(RuntimeError):
 
 
 class AgentApi:
-    def __init__(self, base_url: str, token: str):
-        if not isinstance(base_url, str) or not isinstance(token, str) or not token.strip():
-            raise WorkerError("Agent API URL or token is missing or invalid.")
+    def __init__(self, base_url: str, token: str = ""):
+        if not isinstance(base_url, str) or not isinstance(token, str):
+            raise WorkerError("Agent API URL or token is invalid.")
         try:
             parsed = urlsplit(base_url.strip())
             hostname = parsed.hostname
@@ -50,16 +52,21 @@ class AgentApi:
         self.base_url = base_url.strip().rstrip("/")
         self.token = token.strip()
 
-    def request(self, method: str, path: str, payload: dict | None = None):
+    def request(self, method: str, path: str, payload: dict | None = None,
+                allow_unauthenticated: bool = False):
+        if not self.token and not allow_unauthenticated:
+            raise WorkerError("Agent access token is not initialized.")
         body = json.dumps(payload).encode("utf-8") if payload is not None else None
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        }
+        if self.token:
+            headers["Authorization"] = "Bearer " + self.token
         request = Request(
             self.base_url + path,
             data=body,
-            headers={
-                "Authorization": "Bearer " + self.token,
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-            },
+            headers=headers,
             method=method,
         )
         try:
@@ -78,6 +85,23 @@ class AgentApi:
         except (URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError):
             raise WorkerError("Agent API is temporarily unavailable.") from None
 
+    def refresh(self, refresh_token: str):
+        if not isinstance(refresh_token, str) or not 40 <= len(refresh_token) <= 256:
+            raise WorkerError("Agent refresh credential is invalid.")
+        result = self.request(
+            "POST", "/memory/agent/token/refresh",
+            {"refresh_token": refresh_token}, allow_unauthenticated=True,
+        )
+        access = result.get("token")
+        rotated = result.get("refresh_token")
+        expires_in = result.get("expires_in")
+        if (not isinstance(access, str) or not access
+                or not isinstance(rotated, str) or not 40 <= len(rotated) <= 256
+                or not isinstance(expires_in, int) or not 60 <= expires_in <= 3600):
+            raise WorkerError("Agent credential refresh response is invalid.")
+        self.token = access
+        return {"refresh_token": rotated, "expires_in": expires_in}
+
     def claim(self):
         return self.request("POST", "/memory/agent/jobs/claim", {})
 
@@ -87,6 +111,77 @@ class AgentApi:
             "/memory/agent/jobs/" + job_id + "/complete",
             {"status": status, "result": result, "error_code": error_code},
         )
+
+
+def _save_refresh_token(path: str, token: str) -> None:
+    """Atomically persist a rotated refresh token in a private 0600 file."""
+    if not isinstance(path, str) or not path.strip():
+        raise WorkerError("A protected agent credential file path is required.")
+    if not isinstance(token, str) or not 40 <= len(token) <= 256:
+        raise WorkerError("Agent refresh credential is invalid.")
+    target = os.path.abspath(path)
+    directory = os.path.dirname(target)
+    try:
+        os.makedirs(directory, mode=0o700, exist_ok=True)
+        directory_mode = stat.S_IMODE(os.stat(directory).st_mode)
+        if directory_mode & 0o077:
+            raise WorkerError("Agent credential directory permissions must be owner-only.")
+        if os.path.islink(target):
+            raise WorkerError("Agent credential file must not be a symbolic link.")
+        fd, temporary = tempfile.mkstemp(prefix=".ffedoge-refresh-", dir=directory)
+        try:
+            os.fchmod(fd, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                stream.write(json.dumps({"refresh_token": token}))
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, target)
+            os.chmod(target, 0o600)
+        except Exception:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+            try:
+                os.unlink(temporary)
+            except OSError:
+                pass
+            raise
+    except WorkerError:
+        raise
+    except OSError:
+        raise WorkerError("Agent credential could not be stored securely.") from None
+
+
+def _load_refresh_token(path: str, bootstrap_token: str = "") -> str:
+    """Load a private rotated token or atomically store the one-time bootstrap token."""
+    if not isinstance(path, str) or not path.strip():
+        raise WorkerError("FFEDOGE_AGENT_CREDENTIAL_FILE must point to a protected file.")
+    target = os.path.abspath(path)
+    if os.path.islink(target):
+        raise WorkerError("Agent credential file must not be a symbolic link.")
+    if not os.path.exists(target):
+        if not bootstrap_token:
+            raise WorkerError("Agent refresh credential is missing.")
+        _save_refresh_token(target, bootstrap_token)
+    try:
+        info = os.stat(target)
+        if stat.S_IMODE(info.st_mode) & 0o077:
+            raise WorkerError("Agent credential file permissions must be owner-only.")
+        if info.st_size > 4096:
+            raise WorkerError("Agent credential file exceeds its size limit.")
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+        descriptor = os.open(target, flags)
+        with os.fdopen(descriptor, "r", encoding="utf-8") as stream:
+            payload = json.load(stream)
+    except WorkerError:
+        raise
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        raise WorkerError("Agent credential file is unreadable or invalid.") from None
+    token = payload.get("refresh_token") if isinstance(payload, dict) else None
+    if not isinstance(token, str) or not 40 <= len(token) <= 256:
+        raise WorkerError("Agent credential file does not contain a valid refresh token.")
+    return token
 
 
 def _generate(job: dict, *, client=None, model: str | None = None) -> dict:
@@ -169,18 +264,24 @@ def main() -> int:
         logger.error("Agent worker is disabled. Set FFEDOGE_AGENT_WORKER_ENABLED=true to enable.")
         return 2
     base_url = os.environ.get("FFEDOGE_API_BASE_URL", "").strip()
-    token = os.environ.get("FFEDOGE_AGENT_TOKEN", "").strip()
-    if not base_url.startswith("https://") or not token:
-        logger.error("Agent API URL or agent token is missing or invalid.")
+    credential_file = os.environ.get("FFEDOGE_AGENT_CREDENTIAL_FILE", "").strip()
+    bootstrap_refresh = os.environ.get("FFEDOGE_AGENT_REFRESH_TOKEN", "").strip()
+    if not base_url.startswith("https://") or not credential_file:
+        logger.error("Agent API URL or protected credential file path is missing or invalid.")
         return 2
     if os.environ.get("FFEDOGE_AGENT_AI_ENABLED", "").strip().lower() != "true":
         logger.error("AI job execution is disabled. Set FFEDOGE_AGENT_AI_ENABLED=true only after reviewing provider costs.")
         return 2
     try:
-        api = AgentApi(base_url, token)
-    except WorkerError:
-        logger.error("Agent API configuration is invalid; worker stopped.")
-        return 2
+        refresh_token = _load_refresh_token(credential_file, bootstrap_refresh)
+        api = AgentApi(base_url)
+        refreshed = api.refresh(refresh_token)
+        refresh_token = refreshed["refresh_token"]
+        _save_refresh_token(credential_file, refresh_token)
+    except WorkerError as exc:
+        logger.error("Agent credential initialization failed; worker stopped.")
+        return 3 if exc.status in {401, 403} else 2
+    next_refresh_at = time.monotonic() + max(60, refreshed["expires_in"] - 120)
     stop_event = Event()
 
     def stop(_signum, _frame):
@@ -191,6 +292,15 @@ def main() -> int:
     logger.info("FFEDOGE agent worker started.")
     failure_count = 0
     while not stop_event.is_set():
+        if time.monotonic() >= next_refresh_at:
+            try:
+                refreshed = api.refresh(refresh_token)
+                refresh_token = refreshed["refresh_token"]
+                _save_refresh_token(credential_file, refresh_token)
+                next_refresh_at = time.monotonic() + max(60, refreshed["expires_in"] - 120)
+            except WorkerError as exc:
+                logger.error("Agent credential renewal failed; worker stopped safely.")
+                return 3 if exc.status in {401, 403} else 4
         try:
             worked = run_once(api)
             failure_count = 0
