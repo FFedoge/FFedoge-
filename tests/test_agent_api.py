@@ -507,26 +507,27 @@ class AgentApiAuthorizationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertEqual(conn.execute.call_count, 1)
 
-    def test_owner_cannot_queue_job_for_revoked_agent(self):
-        row = {
-            "role": "builder", "status": "active", "membership_status": "active",
-            "has_execution_grant": True,
-            "expires_at": None,
-            "revoked_at": datetime.now(timezone.utc),
-        }
-        context, conn = self.database_context(row)
-        with patch.object(agent_api.memory, "_connect", return_value=context):
-            response = self.client.post(
-                "/memory/agent/jobs",
-                headers=self.owner_headers,
-                json={
-                    "agent_id": "agent-123",
-                    "title": "Revoked agent task",
-                    "instructions": "This must not be queued.",
-                },
-            )
-        self.assertEqual(response.status_code, 403)
-        self.assertEqual(conn.execute.call_count, 1)
+    def test_owner_cannot_queue_job_for_suspended_or_revoked_agent(self):
+        for status in ("suspended", "revoked"):
+            row = {
+                "role": "builder", "status": status, "membership_status": status,
+                "has_execution_grant": True, "expires_at": None, "revoked_at": None,
+            }
+            context, conn = self.database_context(row)
+            with self.subTest(status=status), patch.object(
+                agent_api.memory, "_connect", return_value=context
+            ):
+                response = self.client.post(
+                    "/memory/agent/jobs",
+                    headers=self.owner_headers,
+                    json={
+                        "agent_id": "agent-123",
+                        "title": "Inactive agent task",
+                        "instructions": "This must not be queued.",
+                    },
+                )
+            self.assertEqual(response.status_code, 404)
+            self.assertEqual(conn.execute.call_count, 1)
 
     def test_owner_cannot_queue_job_with_secret_in_instructions(self):
         with patch.object(agent_api.memory, "_connect") as connect:
