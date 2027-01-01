@@ -16,11 +16,17 @@ class ChatEndpointValidationTests(unittest.TestCase):
             "DATABASE_URL": "postgresql://private",
             "FFEDOGE_ADMIN_PASSWORD_HASH": "private-hash",
             "FFEDOGE_SESSION_SECRET": "private-secret",
+            "OPENAI_API_KEY": "private-openai-key",
+            "FFEDOGE_AGENT_WORKER_ENABLED": "true",
         }):
             response = self.client.get("/health")
         self.assertEqual(response.status_code, 200)
         data = response.get_json()
         self.assertEqual(data["status"], "online")
+        self.assertTrue(data["ai_provider_configured"])
+        self.assertTrue(data["agent_worker_opt_in"])
+        self.assertEqual(data["chat_rate_limit_scope"], "per_process")
+        self.assertGreaterEqual(data["chat_rate_limit_per_minute"], 1)
         self.assertTrue(data["memory_auth_configured"])
         self.assertTrue(data["memory_database_configured"])
         self.assertFalse(data["github_workspace_token_configured"])
