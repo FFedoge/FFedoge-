@@ -465,7 +465,7 @@ class AgentApiAuthorizationTests(unittest.TestCase):
     def test_owner_can_queue_job_for_agent_with_execution_grant(self):
         row = {
             "role": "builder", "status": "active", "membership_status": "active",
-            "has_execution_grant": True,
+            "has_execution_grant": True, "expires_at": None, "revoked_at": None,
             "job_id": "job-123", "agent_id": "agent-123", "title": "Inspect dashboard",
             "project": "FFEDOGE-CORE", "attempt_count": 0, "max_attempts": 3,
             "created_at": None, "expires_at": None,
@@ -485,6 +485,48 @@ class AgentApiAuthorizationTests(unittest.TestCase):
             )
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.get_json()["job"]["title"], "Inspect dashboard")
+
+    def test_owner_cannot_queue_job_for_expired_agent(self):
+        row = {
+            "role": "builder", "status": "active", "membership_status": "active",
+            "has_execution_grant": True,
+            "expires_at": datetime(2020, 1, 1, tzinfo=timezone.utc),
+            "revoked_at": None,
+        }
+        context, conn = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.post(
+                "/memory/agent/jobs",
+                headers=self.owner_headers,
+                json={
+                    "agent_id": "agent-123",
+                    "title": "Expired agent task",
+                    "instructions": "This must not be queued.",
+                },
+            )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(conn.execute.call_count, 1)
+
+    def test_owner_cannot_queue_job_for_revoked_agent(self):
+        row = {
+            "role": "builder", "status": "active", "membership_status": "active",
+            "has_execution_grant": True,
+            "expires_at": None,
+            "revoked_at": datetime.now(timezone.utc),
+        }
+        context, conn = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.post(
+                "/memory/agent/jobs",
+                headers=self.owner_headers,
+                json={
+                    "agent_id": "agent-123",
+                    "title": "Revoked agent task",
+                    "instructions": "This must not be queued.",
+                },
+            )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(conn.execute.call_count, 1)
 
     def test_owner_cannot_queue_job_with_secret_in_instructions(self):
         with patch.object(agent_api.memory, "_connect") as connect:
