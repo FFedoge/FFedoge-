@@ -251,7 +251,7 @@ class AgentApiAuthorizationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertTrue(any(
             "INSERT INTO public.agent_audit_events" in call.args[0]
-            and "authorization.denied" in call.args[0]
+            and "authorization.denied" in call.args[1]
             for call in conn.execute.call_args_list
         ))
 
