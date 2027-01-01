@@ -719,11 +719,11 @@ def owner_list_approvals():
                        approval_row.decided_at, approval_row.decided_by,
                        approval_row.decision_note,
                        COALESCE((
-                           SELECT event.details_json
-                           FROM public.agent_audit_events event
-                           WHERE event.approval_id = approval_row.approval_id
-                             AND event.action = 'approval.requested'
-                           ORDER BY event.created_at DESC
+                           SELECT audit_event.details_json
+                           FROM public.agent_audit_events audit_event
+                           WHERE audit_event.approval_id = approval_row.approval_id
+                             AND audit_event.action = 'approval.requested'
+                           ORDER BY audit_event.created_at DESC
                            LIMIT 1
                        ), '{}'::jsonb) AS request_details
                 FROM public.agent_approvals approval_row
