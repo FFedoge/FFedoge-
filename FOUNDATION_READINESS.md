@@ -9,6 +9,7 @@ Pull request: #6 (draft; not merged)
 - Browser-local diagnostics and owner-confirmed, allowlisted repairs with original-data quarantine.
 - Owner-selected mobile text-file workspace; edits are downloaded as copies and are not uploaded automatically.
 - Chat API input validation and safer error responses.
+- Health endpoint reports AI-provider configuration, worker opt-in, and chat rate-limit settings as non-secret readiness indicators; it does not expose credential values or claim that a worker is running.
 - Model-backed `/chat` now has a configurable, in-memory per-process request limit (default 20 per minute) and returns HTTP 429 with `Retry-After` when exceeded. This is a best-effort spend guard, not a replacement for a shared edge/API gateway limiter.
 - Deny-by-default agent capability policy and owner-managed agent registry.
 - Short-lived signed agent access tokens; every agent request rechecks identity, workspace membership, status, expiry, and capability grants.
