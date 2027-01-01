@@ -539,9 +539,10 @@ def owner_list_approvals():
                 FROM public.agent_approvals
                 WHERE workspace_id = 'ffedoge'
                   AND (%s = 'all' OR status = %s)
+                  AND (%s <> 'pending' OR expires_at > now())
                 ORDER BY requested_at DESC LIMIT 100
                 """,
-                (status, status),
+                (status, status, status),
             ).fetchall()
         return jsonify({"approvals": rows})
     except (memory.MemoryConfigurationError, psycopg.Error):
