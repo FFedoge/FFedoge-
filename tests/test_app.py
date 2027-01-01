@@ -21,7 +21,17 @@ class ChatEndpointValidationTests(unittest.TestCase):
         self.assertEqual(data["status"], "online")
         self.assertTrue(data["memory_auth_configured"])
         self.assertTrue(data["memory_database_configured"])
+        self.assertFalse(data["github_workspace_token_configured"])
         self.assertNotIn("private", response.get_data(as_text=True))
+
+    def test_health_reports_github_token_presence_without_exposing_it(self):
+        with patch.dict("os.environ", {
+            "FFEDOGE_GITHUB_TOKEN": "private-github-token",
+            "FFEDOGE_GITHUB_REPOSITORY": "FFedoge/FFedoge-",
+        }):
+            response = self.client.get("/health")
+        self.assertTrue(response.get_json()["github_workspace_token_configured"])
+        self.assertNotIn("private-github-token", response.get_data(as_text=True))
 
     def test_health_reports_missing_memory_configuration(self):
         with patch.dict("os.environ", {
