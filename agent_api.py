@@ -390,3 +390,76 @@ def agent_create_memory():
     except (memory.MemoryConfigurationError, psycopg.Error):
         current_app.logger.exception("Agent memory write failed.")
         return _error("Agent memory could not be saved.", 503)
+
+
+
+@agent_api.get("/agent/checkpoints")
+@require_agent_capability("tasks.read")
+def agent_list_checkpoints():
+    project = request.args.get("project", "").strip()[:80]
+    try:
+        with memory._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT id, project, task, status, state_json, next_action, created_at
+                FROM public.task_checkpoints
+                WHERE workspace = %s AND (%s = '' OR project = %s)
+                ORDER BY created_at DESC LIMIT 100
+                """,
+                (g.agent_workspace, project, project),
+            ).fetchall()
+            _audit(
+                conn, workspace_id=g.agent_workspace, principal_id=g.agent_id,
+                agent_id=g.agent_id, capability="tasks.read",
+                action="checkpoint.list",
+            )
+        return jsonify({"checkpoints": rows})
+    except (memory.MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Agent checkpoint read failed.")
+        return _error("Agent checkpoints are temporarily unavailable.", 503)
+
+
+@agent_api.post("/agent/checkpoints")
+@require_agent_capability("tasks.write")
+def agent_create_checkpoint():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _error("A task checkpoint is required.", 400)
+    project, task = data.get("project"), data.get("task")
+    status = data.get("status", "active")
+    state = data.get("state", {})
+    next_action = data.get("next_action", "")
+    if not isinstance(project, str) or not project.strip() or len(project) > 80:
+        return _error("Project is required (80 characters maximum).", 400)
+    if not isinstance(task, str) or not task.strip() or len(task) > 200:
+        return _error("Task is required (200 characters maximum).", 400)
+    if not isinstance(status, str) or status not in memory.ALLOWED_CHECKPOINT_STATES:
+        return _error("Invalid checkpoint status.", 400)
+    if not isinstance(state, dict) or len(str(state)) > 50000:
+        return _error("Checkpoint state must be a JSON object under 50,000 characters.", 400)
+    if not isinstance(next_action, str) or len(next_action) > 2000:
+        return _error("Next action must be 2,000 characters or less.", 400)
+    checkpoint_id = str(uuid.uuid4())
+    try:
+        with memory._connect() as conn:
+            row = conn.execute(
+                """
+                INSERT INTO public.task_checkpoints
+                    (id, workspace, project, task, status, state_json, next_action, created_at)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, now())
+                RETURNING id, project, task, status, state_json, next_action, created_at
+                """,
+                (
+                    checkpoint_id, g.agent_workspace, project.strip(), task.strip(),
+                    status, Jsonb(state), next_action,
+                ),
+            ).fetchone()
+            _audit(
+                conn, workspace_id=g.agent_workspace, principal_id=g.agent_id,
+                agent_id=g.agent_id, capability="tasks.write",
+                action="checkpoint.created", target=checkpoint_id,
+            )
+        return jsonify({"checkpoint": row}), 201
+    except (memory.MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Agent checkpoint write failed.")
+        return _error("Agent checkpoint could not be saved.", 503)
