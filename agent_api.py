@@ -20,6 +20,9 @@ from agent_permissions import is_authorized, validate_requested_capabilities
 agent_api = Blueprint("agent_api", __name__, url_prefix="/memory")
 AGENT_TOKEN_MAX_AGE_SECONDS = 15 * 60
 AGENT_ROLES = frozenset({"maintainer", "builder", "researcher", "operator", "auditor"})
+ACTIVE_AGENT_CAPABILITIES = frozenset({
+    "memory.read", "memory.write", "tasks.read", "tasks.write",
+})
 
 
 def _error(message: str, status: int):
@@ -164,6 +167,11 @@ def create_agent():
             or len(set(normalized_requested)) != len(normalized_requested)
             or set(approved) != set(normalized_requested)):
         return _error("One or more requested capabilities are not permitted for this role.", 400)
+    if not set(normalized_requested).issubset(ACTIVE_AGENT_CAPABILITIES):
+        return _error(
+            "Only memory.read, memory.write, tasks.read, and tasks.write are currently enabled for agents.",
+            400,
+        )
 
     agent_id = str(uuid.uuid4())
     try:
