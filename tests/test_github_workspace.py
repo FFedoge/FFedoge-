@@ -149,6 +149,14 @@ class GitHubWorkspaceOperationTests(unittest.TestCase):
             with self.assertRaises(workspace.GitHubWorkspaceError):
                 workspace.create_agent_pull_request("agent-123", "Unexpected head")
 
+    def test_agent_pull_request_rejects_embedded_secret_before_network(self):
+        with patch.object(workspace, "_api") as api:
+            with self.assertRaises(workspace.GitHubWorkspaceError):
+                workspace.create_agent_pull_request(
+                    "agent-123", "Review request", "Credential: ghp_" + "a" * 36
+                )
+        api.assert_not_called()
+
     def test_agent_pull_request_rejects_invalid_title_before_network(self):
         with patch.object(workspace, "_api") as api:
             with self.assertRaises(workspace.GitHubWorkspaceError):
