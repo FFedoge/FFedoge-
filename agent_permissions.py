@@ -20,8 +20,9 @@ ROLE_CAPABILITIES = {
         "code.test", "deploy.request", "audit.read",
     }),
     "builder": frozenset({
-        "memory.read", "tasks.read", "tasks.write", "files.read",
-        "files.write", "code.read", "code.write", "code.test", "audit.read",
+        "memory.read", "memory.write", "tasks.read", "tasks.write",
+        "files.read", "files.write", "code.read", "code.write",
+        "code.test", "audit.read",
     }),
     "researcher": frozenset({
         "memory.read", "tasks.read", "files.read", "code.read", "audit.read",
