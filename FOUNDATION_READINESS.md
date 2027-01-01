@@ -18,7 +18,7 @@ Pull request: #6 (draft; not merged)
 - Restricted GitHub file workspace with allowlisted text files, per-agent branches, secret-pattern screening, and draft pull requests; no merge or deployment.
 - Opt-in text-only worker with mocked tests, bounded inputs/outputs, graceful shutdown, and no shell/tools/browser access.
 - Worker API configuration now rejects non-HTTPS endpoints and URLs containing embedded credentials, query strings, or fragments; tests cover endpoint validation and fail-closed behavior on expired/revoked credentials.
-- Frontend and backend CI checks pass on the current PR head. Backend suite reports 98 tests; frontend Node checks pass.
+- Earlier CI runs passed before the latest worker and chat hardening commits. The latest commits have not yet produced a retrievable CI result, so their tests must not be described as passed until GitHub Actions reports completion.
 - Agent schema migrations 003 and 004 were tested on an isolated Neon branch only.
 
 ## Free work still possible before production
@@ -26,7 +26,7 @@ Pull request: #6 (draft; not merged)
 - Continue code review and add tests for each concrete defect found.
 - Complete the secure runner credential lifecycle design.
 - Add multi-workspace identity mapping and enforce workspace isolation across every owner and agent endpoint.
-- Add API rate limits, operational health/metrics, and end-to-end tests against a disposable staging environment.
+- Replace the per-process chat throttle with a shared edge/API-gateway rate limiter before multi-instance production use; add operational metrics and end-to-end tests against a disposable staging environment.
 - Review GitHub path restrictions and add optimistic concurrency checks to repository writes.
 - Keep all generated code and documentation on the development branch until owner review.
 
@@ -54,4 +54,4 @@ Pull request: #6 (draft; not merged)
 
 ## Current decision
 
-The development foundation is implemented and CI-verified, but it is **not production-ready** and must remain unmerged/undeployed until the blockers and safety gates above are resolved. No paid service, production database, live deployment, or production data was changed during this review.
+The development foundation is partially implemented; earlier CI verification does not cover the latest commits, and the current branch is **not production-ready** and must remain unmerged/undeployed until the blockers and safety gates above are resolved. No paid service, production database, live deployment, or production data was changed during this review.
