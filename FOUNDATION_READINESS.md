@@ -17,6 +17,9 @@ Pull request: #6 (draft; not merged)
 - Agent repository writes remain restricted to allowlisted text files on per-agent development branches. Both GitHub Actions workflows run on pushes and provide automated development-branch checks; agents have no arbitrary shell or direct test-runner capability.
 - Short-lived signed agent access tokens; every agent request rechecks identity, workspace membership, status, expiry, and capability grants.
 - Scoped memory/checkpoint routes, audit events, owner approvals, and a durable agent job queue.
+- Owner-controlled runtime modes on the development branch: autonomous processes eligible queued jobs, supervised requires an individual owner approval timestamp, and emergency blocks new claims while preserving queued work.
+- Dashboard controls for reading/changing runtime mode and approving a single pending job while supervised; mode changes and job approvals are audited.
+- Additive migration 006 creates persisted runtime-mode state (safe default: supervised) and the per-job owner approval timestamp.
 - Job leases, bounded retries, owner cancellation, and completion reporting.
 - Restricted GitHub file workspace with allowlisted text files, per-agent branches, secret-pattern screening, and draft pull requests; no merge or deployment.
 - Opt-in text-only worker with mocked tests, bounded inputs/outputs, graceful shutdown, no shell/tools/browser access, a separate explicit AI-spend enablement gate, automatic access-token renewal using rotating one-time refresh credentials persisted in a protected owner-only file, and log redaction that avoids recording unexpected exception details.
@@ -27,6 +30,7 @@ Pull request: #6 (draft; not merged)
 ## Free work still possible before production
 
 - Finish the owner-approved policy integration tests, verify one-action approval semantics, and add a restricted test-runner only if it can invoke fixed suites without shell access.
+- Test migration 006 and autonomous/supervised/emergency runtime transitions against an isolated staging database; verify emergency mode blocks subsequent claims and preserves queued work.
 - Apply migration 005 to the target database and test credential rotation/recovery on staging; configure durable protected storage for the worker credential file.
 - Add multi-workspace identity mapping and enforce workspace isolation across every owner and agent endpoint.
 - Replace the per-process chat throttle with a shared edge/API-gateway rate limiter before multi-instance production use; add operational metrics and end-to-end tests against a disposable staging environment.
@@ -57,4 +61,4 @@ Pull request: #6 (draft; not merged)
 
 ## Current decision
 
-The development foundation is partially implemented. The owner permission matrix, generic per-action approval-request recording, sanitized approval context in the owner queue, and denied-authorization audit events are implemented on the development branch. Latest verification passed both GitHub Actions workflows: 125 backend tests passed and frontend code tests succeeded. Memory update/organization, a fixed agent-runner test executor, multi-workspace owner mapping, and one-time approval consumption by any future sensitive-action executor remain incomplete. The current branch is **not production-ready** and must remain unmerged/undeployed until the blockers and safety gates above are resolved. No paid service, production database, live deployment, or production data was changed during this review.
+The development foundation is partially implemented. Runtime-mode controls and supervised job approvals are implemented in development code, but migration 006 and runtime behavior still require CI and isolated-database verification. The owner permission matrix, generic per-action approval-request recording, sanitized approval context in the owner queue, and denied-authorization audit events are implemented on the development branch. Latest verification passed both GitHub Actions workflows: 125 backend tests passed and frontend code tests succeeded. Memory update/organization, a fixed agent-runner test executor, multi-workspace owner mapping, and one-time approval consumption by any future sensitive-action executor remain incomplete. The current branch is **not production-ready** and must remain unmerged/undeployed until the blockers and safety gates above are resolved. No paid service, production database, live deployment, or production data was changed during this review.
