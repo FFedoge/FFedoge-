@@ -16,15 +16,15 @@ Pull request: #6 (draft; not merged)
 - Scoped memory/checkpoint routes, audit events, owner approvals, and a durable agent job queue.
 - Job leases, bounded retries, owner cancellation, and completion reporting.
 - Restricted GitHub file workspace with allowlisted text files, per-agent branches, secret-pattern screening, and draft pull requests; no merge or deployment.
-- Opt-in text-only worker with mocked tests, bounded inputs/outputs, graceful shutdown, and no shell/tools/browser access.
-- Worker API configuration now rejects non-HTTPS endpoints and URLs containing embedded credentials, query strings, or fragments; tests cover endpoint validation and fail-closed behavior on expired/revoked credentials.
-- Latest code commit `6e594ed126229f82b2d4f9256e16acebca8e8a35` passed both GitHub Actions workflows: frontend code tests succeeded and backend checks succeeded (107 tests).
+- Opt-in text-only worker with mocked tests, bounded inputs/outputs, graceful shutdown, no shell/tools/browser access, and a second explicit AI-spend enablement gate (`FFEDOGE_AGENT_AI_ENABLED=true`). The worker refuses to start without both enablement flags.
+- Worker API configuration now rejects non-HTTPS endpoints and URLs containing embedded credentials, query strings, or fragments; it rejects non-object API responses and tests cover endpoint validation, spend-gate enforcement, and fail-closed behavior on expired/revoked credentials.
+- Previous code commit `6e594ed126229f82b2d4f9256e16acebca8e8a35` passed both GitHub Actions workflows (107 backend tests). The subsequent worker spend-gate changes are awaiting their own CI run.
 - Agent schema migrations 003 and 004 were tested on an isolated Neon branch only.
 
 ## Free work still possible before production
 
 - Continue code review and add tests for each concrete defect found.
-- Complete the secure runner credential lifecycle design.
+- Complete and test the secure runner credential lifecycle, including one-time refresh-token rotation and protected local persistence.
 - Add multi-workspace identity mapping and enforce workspace isolation across every owner and agent endpoint.
 - Replace the per-process chat throttle with a shared edge/API-gateway rate limiter before multi-instance production use; add operational metrics and end-to-end tests against a disposable staging environment.
 - Review GitHub path restrictions and add optimistic concurrency checks to repository writes.
@@ -54,4 +54,4 @@ Pull request: #6 (draft; not merged)
 
 ## Current decision
 
-The development foundation is partially implemented; the latest code commit passed CI, but the current branch is **not production-ready** and must remain unmerged/undeployed until the blockers and safety gates above are resolved. No paid service, production database, live deployment, or production data was changed during this review.
+The development foundation is partially implemented; the previous code commit passed CI, but the newest worker spend-gate changes are awaiting CI, and the current branch is **not production-ready** and must remain unmerged/undeployed until the blockers and safety gates above are resolved. No paid service, production database, live deployment, or production data was changed during this review.
