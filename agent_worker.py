@@ -12,6 +12,7 @@ import os
 import signal
 import sys
 import time
+import uuid
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -119,8 +120,10 @@ def run_once(api: AgentApi, generator=_generate) -> bool:
     if not job:
         return False
     job_id = job.get("job_id")
-    if not isinstance(job_id, str) or not job_id or len(job_id) > 80:
-        raise WorkerError("Claimed job identifier is invalid.")
+    try:
+        uuid.UUID(job_id)
+    except (TypeError, ValueError, AttributeError):
+        raise WorkerError("Claimed job identifier is invalid.") from None
     try:
         result = generator(job)
         api.complete(job_id, "succeeded", result)
