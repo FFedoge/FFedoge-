@@ -16,12 +16,19 @@ from psycopg.types.json import Jsonb
 
 import memory_api as memory
 from agent_permissions import is_authorized, validate_requested_capabilities
+from github_workspace import (
+    GitHubWorkspaceError,
+    read_agent_file,
+    validate_repository_path,
+    write_agent_file,
+)
 
 agent_api = Blueprint("agent_api", __name__, url_prefix="/memory")
 AGENT_TOKEN_MAX_AGE_SECONDS = 15 * 60
 AGENT_ROLES = frozenset({"maintainer", "builder", "researcher", "operator", "auditor"})
 ACTIVE_AGENT_CAPABILITIES = frozenset({
-    "memory.read", "memory.write", "tasks.read", "tasks.write", "deploy.request",
+    "memory.read", "memory.write", "tasks.read", "tasks.write",
+    "code.read", "code.write", "deploy.request",
 })
 
 
@@ -643,3 +650,60 @@ def update_agent_capabilities(agent_id):
     except (memory.MemoryConfigurationError, psycopg.Error):
         current_app.logger.exception("Unable to update agent capability grants.")
         return _error("Agent capabilities could not be updated.", 503)
+
+
+
+@agent_api.get("/agent/repository/file")
+@require_agent_capability("code.read")
+def agent_read_repository_file():
+    path = request.args.get("path", "")
+    try:
+        safe_path = validate_repository_path(path)
+        result = read_agent_file(g.agent_id, safe_path)
+        with memory._connect() as conn:
+            _audit(
+                conn, workspace_id=g.agent_workspace, principal_id=g.agent_id,
+                agent_id=g.agent_id, capability="code.read",
+                action="repository.file_read", target=safe_path,
+            )
+        return jsonify(result)
+    except GitHubWorkspaceError as exc:
+        status = 400 if exc.status is None else 502
+        current_app.logger.warning("Agent repository read blocked or unavailable: %s", str(exc))
+        return _error(str(exc), status)
+    except (memory.MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Unable to record agent repository read.")
+        return _error("Repository access is temporarily unavailable.", 503)
+
+
+@agent_api.put("/agent/repository/file")
+@require_agent_capability("code.write")
+def agent_write_repository_file():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _error("A repository file change is required.", 400)
+    path, content, message = data.get("path"), data.get("content"), data.get("message")
+    try:
+        safe_path = validate_repository_path(path)
+    except GitHubWorkspaceError as exc:
+        return _error(str(exc), 400)
+    if not isinstance(content, str) or len(content.encode("utf-8")) > 200000:
+        return _error("File content must be text under 200 KB.", 400)
+    if not isinstance(message, str) or not 1 <= len(message.strip()) <= 120:
+        return _error("Commit message must be between 1 and 120 characters.", 400)
+    try:
+        result = write_agent_file(g.agent_id, safe_path, content, message)
+        with memory._connect() as conn:
+            _audit(
+                conn, workspace_id=g.agent_workspace, principal_id=g.agent_id,
+                agent_id=g.agent_id, capability="code.write",
+                action="repository.file_written", target=safe_path,
+                details={"branch": result["branch"], "commit_sha": result["commit_sha"] or ""},
+            )
+        return jsonify(result), 201
+    except GitHubWorkspaceError as exc:
+        current_app.logger.warning("Agent repository write unavailable: %s", str(exc))
+        return _error(str(exc), 503)
+    except (memory.MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Unable to record agent repository write.")
+        return _error("Repository change could not be recorded.", 503)
