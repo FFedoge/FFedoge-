@@ -33,6 +33,22 @@ class ChatEndpointValidationTests(unittest.TestCase):
         self.assertFalse(response.get_json()["memory_auth_configured"])
         self.assertFalse(response.get_json()["memory_database_configured"])
 
+    def test_cors_preflight_allows_put_for_agent_controls(self):
+        response = self.client.options(
+            "/memory/agent/repository/file",
+            headers={
+                "Origin": "https://ffedoge.github.io",
+                "Access-Control-Request-Method": "PUT",
+                "Access-Control-Request-Headers": "authorization,content-type",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("PUT", response.headers.get("Access-Control-Allow-Methods", ""))
+        self.assertEqual(
+            response.headers.get("Access-Control-Allow-Origin"),
+            "https://ffedoge.github.io",
+        )
+
     def test_rejects_non_json_and_non_object_payloads(self):
         response = self.client.post("/chat", data="not json", content_type="text/plain")
         self.assertEqual(response.status_code, 400)
