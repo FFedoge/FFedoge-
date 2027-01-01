@@ -30,6 +30,7 @@ class AgentWorkerTests(unittest.TestCase):
     def test_worker_uses_bounded_exponential_backoff_for_transient_api_errors(self):
         env = {
             "FFEDOGE_AGENT_WORKER_ENABLED": "true",
+            "FFEDOGE_AGENT_AI_ENABLED": "true",
             "FFEDOGE_API_BASE_URL": "https://api.example.test",
             "FFEDOGE_AGENT_TOKEN": "short-lived-token",
         }
@@ -78,6 +79,37 @@ class AgentWorkerTests(unittest.TestCase):
             self.assertEqual(agent_worker.main(), 0)
         wait.assert_not_called()
 
+    def test_worker_requires_explicit_ai_spend_enablement(self):
+        env = {
+            "FFEDOGE_AGENT_WORKER_ENABLED": "true",
+            "FFEDOGE_API_BASE_URL": "https://api.example.test",
+            "FFEDOGE_AGENT_TOKEN": "short-lived-token",
+        }
+        with patch.dict(os.environ, env, clear=True), \
+             patch.object(agent_worker.logger, "error"):
+            self.assertEqual(agent_worker.main(), 2)
+
+    def test_worker_rejects_invalid_https_url_without_traceback(self):
+        env = {
+            "FFEDOGE_AGENT_WORKER_ENABLED": "true",
+            "FFEDOGE_AGENT_AI_ENABLED": "true",
+            "FFEDOGE_API_BASE_URL": "https://user:password@api.example.test",
+            "FFEDOGE_AGENT_TOKEN": "short-lived-token",
+        }
+        with patch.dict(os.environ, env, clear=True), \
+             patch.object(agent_worker.logger, "error"):
+            self.assertEqual(agent_worker.main(), 2)
+
+    def test_agent_api_rejects_non_object_json_response(self):
+        response = MagicMock()
+        response.read.return_value = b"[]"
+        context = MagicMock()
+        context.__enter__.return_value = response
+        with patch.object(agent_worker, "urlopen", return_value=context):
+            api = agent_worker.AgentApi("https://api.example.test", "token")
+            with self.assertRaises(agent_worker.WorkerError):
+                api.request("GET", "/health")
+
     def test_worker_is_disabled_by_default(self):
         with patch.dict(os.environ, {}, clear=True), patch.object(agent_worker.logger, "error"):
             self.assertEqual(agent_worker.main(), 2)
@@ -123,6 +155,12 @@ class AgentWorkerTests(unittest.TestCase):
             agent_worker._generate(job, client=client, model="test")
         client.responses.create.assert_not_called()
 
+
+    def test_generator_requires_ai_spend_gate_before_provider_initialization(self):
+        job = {"title": "Summarize", "project": "research", "instructions": "Summarize this topic.", "input_json": {}}
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesRegex(agent_worker.WorkerError, "FFEDOGE_AGENT_AI_ENABLED"):
+                agent_worker._generate(job)
 
     def test_generator_requires_explicit_model_configuration(self):
         client = MagicMock()
