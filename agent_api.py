@@ -821,7 +821,8 @@ def owner_create_agent_job():
         with memory._connect() as conn:
             agent = conn.execute(
                 """
-                SELECT ai.role, ai.status, wm.status AS membership_status,
+                SELECT ai.role, ai.status, ai.expires_at, ai.revoked_at,
+                       wm.status AS membership_status,
                        EXISTS (
                            SELECT 1 FROM public.agent_capability_grants grant_row
                            WHERE grant_row.agent_id = ai.agent_id
@@ -838,6 +839,10 @@ def owner_create_agent_job():
             ).fetchone()
             if not agent or agent["status"] != "active" or agent["membership_status"] != "active":
                 return _error("Active agent not found.", 404)
+            if agent["revoked_at"] is not None:
+                return _error("Agent access has been revoked. Reactivate and issue a new token before assigning work.", 403)
+            if agent["expires_at"] is not None and agent["expires_at"].timestamp() <= time.time():
+                return _error("Agent identity has expired and cannot receive new work.", 403)
             if not agent["has_execution_grant"] or not is_authorized(agent["role"], "tasks.execute"):
                 return _error("This agent has not been granted task execution.", 403)
             row = conn.execute(
