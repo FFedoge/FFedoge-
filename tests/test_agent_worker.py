@@ -99,7 +99,6 @@ class AgentWorkerTests(unittest.TestCase):
         env = {
             "FFEDOGE_AGENT_WORKER_ENABLED": "true",
             "FFEDOGE_API_BASE_URL": "https://api.example.test",
-            "FFEDOGE_AGENT_TOKEN": "short-lived-token",
         }
         with patch.dict(os.environ, env, clear=True), \
              patch.object(agent_worker.logger, "error"):
@@ -110,6 +109,8 @@ class AgentWorkerTests(unittest.TestCase):
             "FFEDOGE_AGENT_WORKER_ENABLED": "true",
             "FFEDOGE_AGENT_AI_ENABLED": "true",
             "FFEDOGE_API_BASE_URL": "https://user:password@api.example.test",
+            "FFEDOGE_AGENT_CREDENTIAL_FILE": "/tmp/ffedoge-worker-test/credentials.json",
+            "FFEDOGE_AGENT_REFRESH_TOKEN": "r" * 60,
             "FFEDOGE_AGENT_TOKEN": "short-lived-token",
         }
         with patch.dict(os.environ, env, clear=True), \
