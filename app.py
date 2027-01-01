@@ -42,16 +42,32 @@ def health():
     return jsonify({"status": "online", "memory_auth": "available"})
 
 
+MAX_CHAT_MESSAGE_LENGTH = 8000
+
+
 @app.route("/chat", methods=["POST"])
 def chat():
-    data = request.get_json(silent=True) or {}
-    message = data.get("message", "").strip()
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Send a JSON object containing a message."}), 400
 
+    raw_message = data.get("message")
+    if not isinstance(raw_message, str):
+        return jsonify({"error": "Message must be text."}), 400
+
+    message = raw_message.strip()
     if not message:
-        return jsonify({"error": "Please enter a message"}), 400
+        return jsonify({"error": "Please enter a message."}), 400
+    if len(message) > MAX_CHAT_MESSAGE_LENGTH:
+        return jsonify({
+            "error": "Message is too long. Maximum length is 8000 characters."
+        }), 413
 
     try:
         reply = assistant.respond(message)
+        if not isinstance(reply, str) or not reply.strip():
+            app.logger.error("FFEDOGE provider returned an empty or invalid response.")
+            return jsonify({"error": "AI response is currently unavailable."}), 503
         return jsonify({"reply": reply})
     except Exception:
         app.logger.exception("FFEDOGE chat request failed.")
