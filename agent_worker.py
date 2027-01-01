@@ -11,7 +11,7 @@ import logging
 import os
 import signal
 import sys
-import time
+from threading import Event
 import uuid
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -169,17 +169,16 @@ def main() -> int:
         logger.error("Agent API URL or agent token is missing or invalid.")
         return 2
     api = AgentApi(base_url, token)
-    stopping = False
+    stop_event = Event()
 
     def stop(_signum, _frame):
-        nonlocal stopping
-        stopping = True
+        stop_event.set()
 
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     logger.info("FFEDOGE agent worker started.")
     failure_count = 0
-    while not stopping:
+    while not stop_event.is_set():
         try:
             worked = run_once(api)
             failure_count = 0
@@ -194,9 +193,9 @@ def main() -> int:
             failure_count += 1
             logger.exception("Unexpected worker failure; retrying after backoff.")
             worked = False
-        if not worked and not stopping:
+        if not worked and not stop_event.is_set():
             delay = min(POLL_SECONDS * (2 ** max(0, failure_count - 1)), MAX_BACKOFF_SECONDS)
-            time.sleep(delay)
+            stop_event.wait(delay)
     logger.info("FFEDOGE agent worker stopped cleanly.")
     return 0
 
