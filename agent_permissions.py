@@ -15,12 +15,12 @@ ROLE_CAPABILITIES = {
         "permissions.manage", "audit.read", "recovery.restore",
     }),
     "maintainer": frozenset({
-        "memory.read", "memory.write", "tasks.read", "tasks.write",
+        "memory.read", "memory.write", "tasks.read", "tasks.write", "tasks.execute",
         "files.read", "files.write", "code.read", "code.write",
         "code.test", "code.submit", "deploy.request", "audit.read",
     }),
     "builder": frozenset({
-        "memory.read", "memory.write", "tasks.read", "tasks.write",
+        "memory.read", "memory.write", "tasks.read", "tasks.write", "tasks.execute",
         "files.read", "files.write", "code.read", "code.write",
         "code.test", "code.submit", "audit.read",
     }),
