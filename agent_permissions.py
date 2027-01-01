@@ -1,8 +1,8 @@
 """Deny-by-default permission policy for FFEDOGE automation agents.
 
-This module is deliberately independent of Flask and database state so the
-permission matrix can be tested before any agent execution endpoint is enabled.
-It does not issue credentials or grant an agent access by itself.
+Autonomous permissions are intentionally limited to the owner's approved
+baseline. Sensitive actions are never agent capabilities; agents may only
+submit an approval request for an owner to review.
 """
 from __future__ import annotations
 
@@ -13,30 +13,35 @@ ROLE_CAPABILITIES = {
         "code.read", "code.write", "code.test", "deploy.request",
         "deploy.execute", "agents.read", "agents.manage",
         "permissions.manage", "audit.read", "recovery.restore",
+        "approval.request",
     }),
     "maintainer": frozenset({
         "memory.read", "memory.write", "tasks.read", "tasks.write", "tasks.execute",
-        "code.read", "code.write", "code.submit", "deploy.request", "audit.read",
+        "code.read", "code.write", "approval.request",
     }),
     "builder": frozenset({
         "memory.read", "memory.write", "tasks.read", "tasks.write", "tasks.execute",
-        "code.read", "code.write", "code.submit", "audit.read",
+        "code.read", "code.write", "approval.request",
     }),
     "researcher": frozenset({
-        "memory.read", "tasks.read", "code.read", "audit.read",
+        "memory.read", "tasks.read", "code.read", "approval.request",
     }),
     "operator": frozenset({
-        "memory.read", "tasks.read", "tasks.write", "tasks.execute", "audit.read",
+        "memory.read", "tasks.read", "tasks.write", "tasks.execute", "approval.request",
     }),
     "auditor": frozenset({
-        "memory.read", "tasks.read", "code.read", "audit.read",
+        "memory.read", "tasks.read", "code.read", "approval.request",
     }),
 }
 
+# These actions must be approved by the owner for each individual request.
+# Approval requests are records for owner review, not executable grants.
 NEVER_AGENT_CAPABILITIES = frozenset({
     "secrets.read", "secrets.export", "secrets.rotate",
-    "permissions.manage", "agents.manage", "deploy.execute",
-    "recovery.restore",
+    "permissions.manage", "agents.manage", "deploy.request", "deploy.execute",
+    "code.submit", "code.test", "files.write.unscoped",
+    "recovery.restore", "external.send", "data.delete",
+    "security.change", "spend.execute", "private_data.read",
 })
 
 
