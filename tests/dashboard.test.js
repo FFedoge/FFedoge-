@@ -31,3 +31,11 @@ test("agent role selection updates the default least-privilege capability preset
   assert.match(html, /operator:\["memory\.read","tasks\.read","tasks\.write","tasks\.execute","audit\.read"\]/);
   assert.match(html, /maintainer:\["memory\.read","memory\.write","tasks\.read","tasks\.write","tasks\.execute","code\.read","code\.write","code\.submit","deploy\.request","audit\.read"\]/);
 });
+
+test("voice dictation supports both Intelligence Center messages and captured ideas", () => {
+  assert.match(html, /startVoice\('capturedText','captureVoiceStatus'\)/);
+  assert.match(html, /function startVoice\(targetId="question",statusId="voiceStatus"\)/);
+  assert.match(html, /window\.SpeechRecognition\|\|window\.webkitSpeechRecognition/);
+  assert.match(html, /window\.isSecureContext/);
+  assert.match(html, /Voice captured\. Review the text and edit it before saving or sending\./);
+});
