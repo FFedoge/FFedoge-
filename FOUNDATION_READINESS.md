@@ -1,0 +1,54 @@
+# FFEDOGE Foundation Readiness
+
+Last reviewed: 2027-01-01
+Branch: `feature/autonomous-diagnostics-self-repair`
+Pull request: #6 (draft; not merged)
+
+## Completed in the development branch
+
+- Browser-local diagnostics and owner-confirmed, allowlisted repairs with original-data quarantine.
+- Owner-selected mobile text-file workspace; edits are downloaded as copies and are not uploaded automatically.
+- Chat API input validation and safer error responses.
+- Deny-by-default agent capability policy and owner-managed agent registry.
+- Short-lived signed agent access tokens; every agent request rechecks identity, workspace membership, status, expiry, and capability grants.
+- Scoped memory/checkpoint routes, audit events, owner approvals, and a durable agent job queue.
+- Job leases, bounded retries, owner cancellation, and completion reporting.
+- Restricted GitHub file workspace with allowlisted text files, per-agent branches, secret-pattern screening, and draft pull requests; no merge or deployment.
+- Opt-in text-only worker with mocked tests, bounded inputs/outputs, graceful shutdown, and no shell/tools/browser access.
+- Frontend and backend CI checks pass on the current PR head. Backend suite reports 98 tests; frontend Node checks pass.
+- Agent schema migrations 003 and 004 were tested on an isolated Neon branch only.
+
+## Free work still possible before production
+
+- Continue code review and add tests for each concrete defect found.
+- Complete the secure runner credential lifecycle design.
+- Add multi-workspace identity mapping and enforce workspace isolation across every owner and agent endpoint.
+- Add API rate limits, operational health/metrics, and end-to-end tests against a disposable staging environment.
+- Review GitHub path restrictions and add optimistic concurrency checks to repository writes.
+- Keep all generated code and documentation on the development branch until owner review.
+
+## Explicit blockers (not completed)
+
+1. **Credential renewal:** Agent access tokens expire after 15 minutes. There is no automatic refresh-token rotation or secure worker-side secret persistence. Do not run a continuously polling worker with a manually copied short-lived token. A safe solution needs a server-side secret store or a runner that can atomically persist rotated credentials, one-time refresh tokens stored only as hashes server-side, replay detection, family revocation, expiry, and tests.
+2. **Production schema:** Migrations 003 and 004 have not been applied to production Neon. The agent registry and job queue are not live there.
+3. **Production code:** PR #6 is a draft and has not been merged. The Render service still runs `main`.
+4. **GitHub backend credential:** Render does not have `FFEDOGE_GITHUB_TOKEN`; the backend GitHub workspace is not configured. ChatGPT's GitHub connection is separate.
+5. **Background execution:** No worker is deployed. Queued jobs do not execute by themselves.
+6. **Model budget:** The worker's OpenAI provider call is not free by default and needs a valid funded API key or a deliberately integrated no-cost provider with its own limits. Do not enable an unbudgeted provider.
+7. **Phone access:** The mobile workspace is user-selected file import/edit/download only. Agents cannot directly control Android, other apps, or arbitrary phone storage.
+8. **Tenant model:** The current API is still effectively a single FFEDOGE workspace with a seeded `admin` owner. General multi-user and multi-workspace provisioning is not complete.
+
+## Required safety gates before any live enablement
+
+- Owner reviews and explicitly authorizes merging PR #6.
+- Review and approve production migrations separately; verify backups and rollback plan first.
+- Establish real owner identity/membership mapping and prove cross-workspace isolation with tests.
+- Provide GitHub credentials directly to the server secret manager; never through chat or source code.
+- Implement and test renewable runner credentials before continuous worker operation.
+- Choose a provider only after confirming cost, quota, data handling, and a hard spending limit.
+- Test on staging; verify audit trails, revocation, cancellation, job expiry, rate limits, and failure recovery.
+- Keep production deployment, merges, secrets, destructive recovery, and permission changes owner-controlled.
+
+## Current decision
+
+The development foundation is implemented and CI-verified, but it is **not production-ready** and must remain unmerged/undeployed until the blockers and safety gates above are resolved. No paid service, production database, live deployment, or production data was changed during this review.
