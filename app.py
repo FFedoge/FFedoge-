@@ -48,6 +48,12 @@ def health():
     # Report configuration presence only; never expose environment values.
     return jsonify({
         "status": "online",
+        "ai_provider_configured": bool(os.environ.get("OPENAI_API_KEY", "").strip()),
+        "agent_worker_opt_in": (
+            os.environ.get("FFEDOGE_AGENT_WORKER_ENABLED", "").strip().lower() == "true"
+        ),
+        "chat_rate_limit_per_minute": CHAT_RATE_LIMIT_PER_MINUTE,
+        "chat_rate_limit_scope": "per_process",
         "memory_auth_configured": bool(
             os.environ.get("FFEDOGE_ADMIN_PASSWORD_HASH", "").strip()
             and os.environ.get("FFEDOGE_SESSION_SECRET", "").strip()
