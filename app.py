@@ -22,7 +22,7 @@ CORS(
         r"/*": {
             "origins": _allowed_origins,
             "allow_headers": ["Content-Type", "Authorization"],
-            "methods": ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+            "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         }
     },
 )
