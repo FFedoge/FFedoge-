@@ -1,3 +1,4 @@
+import hashlib
 import os
 import time
 import unittest
@@ -48,6 +49,18 @@ class AgentApiAuthorizationTests(unittest.TestCase):
         context.__enter__.return_value = conn
         context.__exit__.return_value = False
         return context, conn
+
+    def test_refresh_endpoint_rejects_missing_or_short_credentials(self):
+        response = self.client.post("/memory/agent/token/refresh", json={"refresh_token": "short"})
+        self.assertEqual(response.status_code, 400)
+
+    def test_refresh_endpoint_rejects_unknown_credential(self):
+        context, _ = self.database_context(None)
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.post(
+                "/memory/agent/token/refresh", json={"refresh_token": "r" * 60}
+            )
+        self.assertEqual(response.status_code, 401)
 
     def test_agent_management_requires_owner_authentication(self):
         response = self.client.get("/memory/agents")
