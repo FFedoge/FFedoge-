@@ -32,7 +32,7 @@ The GitHub workspace integration requires a server-side `FFEDOGE_GITHUB_TOKEN` w
 
 The development branch includes an opt-in, text-only worker runtime in `agent_worker.py`. It claims one owner-queued task at a time, sends bounded task context to the configured OpenAI provider, and reports a result to the authenticated queue. It has no shell, browser, arbitrary tools, repository file access, or deployment ability. The worker is disabled unless `FFEDOGE_AGENT_WORKER_ENABLED=true` is set in its own server-side environment.
 
-The worker requires `FFEDOGE_API_BASE_URL`, a short-lived `FFEDOGE_AGENT_TOKEN`, and a separately funded `OPENAI_API_KEY`. Current agent tokens expire after 15 minutes; the worker stops on authorization failure and does not yet refresh tokens. Do not deploy it until secure token refresh/rotation, a valid provider budget, the isolated-tested database migrations, and a dedicated background-worker service are ready. It is intentionally not enabled on the production service.
+The worker requires `FFEDOGE_API_BASE_URL`, a short-lived `FFEDOGE_AGENT_TOKEN`, a separately funded `OPENAI_API_KEY`, and an explicitly configured `OPENAI_MODEL`. It does not guess a default model. Current agent tokens expire after 15 minutes; the worker stops on authorization failure and does not yet refresh tokens. Do not deploy it until secure token refresh/rotation, a valid provider budget, the isolated-tested database migrations, and a dedicated background-worker service are ready. It is intentionally not enabled on the production service.
 
 
 ## Voice dictation
