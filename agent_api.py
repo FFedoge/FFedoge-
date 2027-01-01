@@ -810,6 +810,10 @@ def owner_create_agent_job():
         return _error("Project must be between 1 and 80 characters.", 400)
     if not isinstance(input_data, dict) or len(str(input_data)) > 50000:
         return _error("Job input must be a JSON object under 50,000 characters.", 400)
+    try:
+        reject_embedded_secrets(instructions + "\\n" + str(input_data))
+    except GitHubWorkspaceError as exc:
+        return _error(str(exc), 400)
     if not isinstance(max_attempts, int) or isinstance(max_attempts, bool) or not 1 <= max_attempts <= 5:
         return _error("Maximum attempts must be between 1 and 5.", 400)
     job_id = str(uuid.uuid4())
@@ -937,6 +941,16 @@ def agent_claim_job():
             conn.execute(
                 """
                 UPDATE public.agent_jobs
+                SET status = 'failed', error_code = 'job_expired',
+                    finished_at = now(), lease_expires_at = NULL, updated_at = now()
+                WHERE workspace_id = %s AND agent_id = %s
+                  AND status IN ('pending', 'running') AND expires_at <= now()
+                """,
+                (g.agent_workspace, g.agent_id),
+            )
+            conn.execute(
+                """
+                UPDATE public.agent_jobs
                 SET status = 'failed', error_code = 'lease_expired',
                     finished_at = now(), lease_expires_at = NULL, updated_at = now()
                 WHERE workspace_id = %s AND agent_id = %s
@@ -1022,6 +1036,10 @@ def agent_complete_job(job_id):
         return _error("Job status must be succeeded or failed.", 400)
     if not isinstance(result, dict) or len(str(result)) > 50000:
         return _error("Job result must be a JSON object under 50,000 characters.", 400)
+    try:
+        reject_embedded_secrets(str(result))
+    except GitHubWorkspaceError as exc:
+        return _error(str(exc), 400)
     if not isinstance(error_code, str) or len(error_code) > 100:
         return _error("Error code must be 100 characters or less.", 400)
     try:
