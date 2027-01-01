@@ -9,7 +9,7 @@ from __future__ import annotations
 ROLE_CAPABILITIES = {
     "owner": frozenset({
         "memory.read", "memory.write", "memory.archive",
-        "tasks.read", "tasks.write", "files.read", "files.write",
+        "tasks.read", "tasks.write", "tasks.execute", "files.read", "files.write",
         "code.read", "code.write", "code.test", "deploy.request",
         "deploy.execute", "agents.read", "agents.manage",
         "permissions.manage", "audit.read", "recovery.restore",
