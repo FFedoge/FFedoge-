@@ -709,3 +709,37 @@ def agent_write_repository_file():
     except (memory.MemoryConfigurationError, psycopg.Error):
         current_app.logger.exception("Unable to record agent repository write.")
         return _error("Repository change could not be recorded.", 503)
+
+
+
+@agent_api.get("/agent/audit")
+@memory.require_memory_auth
+def owner_list_agent_audit():
+    agent_id = request.args.get("agent_id", "").strip()
+    if len(agent_id) > 80:
+        return _error("Agent ID filter is too long.", 400)
+    try:
+        limit = int(request.args.get("limit", "50"))
+    except (TypeError, ValueError):
+        return _error("Audit limit must be a number.", 400)
+    if not 1 <= limit <= 100:
+        return _error("Audit limit must be between 1 and 100.", 400)
+    try:
+        with memory._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT event_id, workspace_id, agent_id, principal_id,
+                       capability, action, target, outcome, approval_id,
+                       details_json, created_at
+                FROM public.agent_audit_events
+                WHERE workspace_id = 'ffedoge'
+                  AND (%s = '' OR agent_id = %s)
+                ORDER BY created_at DESC
+                LIMIT %s
+                """,
+                (agent_id, agent_id, limit),
+            ).fetchall()
+        return jsonify({"events": rows})
+    except (memory.MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Unable to read agent audit events.")
+        return _error("Agent audit log is temporarily unavailable.", 503)
