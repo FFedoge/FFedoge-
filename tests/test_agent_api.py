@@ -500,6 +500,37 @@ class AgentApiAuthorizationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         connect.assert_not_called()
 
+    def test_owner_job_list_includes_agent_result_for_review(self):
+        conn = MagicMock()
+        conn.execute.return_value.fetchall.return_value = [{
+            "job_id": "job-123",
+            "agent_id": "agent-123",
+            "title": "Inspect dashboard",
+            "project": "FFEDOGE-CORE",
+            "status": "succeeded",
+            "result_json": {"summary": "Review complete"},
+            "attempt_count": 1,
+            "max_attempts": 3,
+            "error_code": "",
+            "created_at": datetime.now(timezone.utc),
+            "claimed_at": datetime.now(timezone.utc),
+            "finished_at": datetime.now(timezone.utc),
+            "expires_at": datetime.now(timezone.utc),
+        }]
+        context = MagicMock()
+        context.__enter__.return_value = conn
+        context.__exit__.return_value = False
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.get(
+                "/memory/agent/jobs?status=all",
+                headers=self.owner_headers,
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.get_json()["jobs"][0]["result_json"]["summary"],
+            "Review complete",
+        )
+
     def test_owner_cannot_queue_job_without_execution_grant(self):
         row = {
             "role": "researcher", "status": "active", "membership_status": "active",
