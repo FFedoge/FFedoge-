@@ -107,20 +107,36 @@ def require_agent_capability(capability):
                         """,
                         (capability, agent_id, workspace_id),
                     ).fetchone()
-                if not row:
-                    return _error("Agent access is not authorized.", 403)
-                if row["status"] != "active" or row["membership_status"] != "active":
-                    return _error("Agent access has been suspended or revoked.", 403)
-                if row["expires_at"] and row["expires_at"].timestamp() <= time.time():
-                    return _error("Agent identity has expired.", 403)
-                if row["revoked_at"] and issued_at_ns <= int(row["revoked_at"].timestamp() * 1_000_000_000):
-                    return _error("Agent token was invalidated. Request a new token.", 401)
-                if not row["has_capability"] or not is_authorized(row["role"], capability):
-                    return _error("Agent lacks the required capability.", 403)
-                g.agent_id = agent_id
-                g.agent_workspace = workspace_id
-                g.agent_role = row["role"]
-                g.agent_capabilities = row["granted_capabilities"]
+                    if not row:
+                        return _error("Agent access is not authorized.", 403)
+                    denial = None
+                    denial_status = 403
+                    if row["status"] != "active" or row["membership_status"] != "active":
+                        denial = "agent_inactive"
+                    elif row["expires_at"] and row["expires_at"].timestamp() <= time.time():
+                        denial = "agent_expired"
+                    elif row["revoked_at"] and issued_at_ns <= int(row["revoked_at"].timestamp() * 1_000_000_000):
+                        denial = "token_revoked"
+                        denial_status = 401
+                    elif not row["has_capability"] or not is_authorized(row["role"], capability):
+                        denial = "capability_not_granted"
+                    if denial:
+                        _audit(
+                            conn, workspace_id=workspace_id, principal_id=agent_id,
+                            agent_id=agent_id, capability=capability,
+                            action="authorization.denied", target=request.path,
+                            outcome="denied", details={"reason": denial},
+                        )
+                        message = (
+                            "Agent token was invalidated. Request a new token."
+                            if denial == "token_revoked"
+                            else "Agent access has been denied by its current status or permissions."
+                        )
+                        return _error(message, denial_status)
+                    g.agent_id = agent_id
+                    g.agent_workspace = workspace_id
+                    g.agent_role = row["role"]
+                    g.agent_capabilities = row["granted_capabilities"]
             except (memory.MemoryConfigurationError, psycopg.Error):
                 current_app.logger.exception("Agent authorization lookup failed.")
                 return _error("Agent authorization is temporarily unavailable.", 503)
