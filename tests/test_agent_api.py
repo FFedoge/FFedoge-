@@ -335,6 +335,28 @@ class AgentApiAuthorizationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()["content"], "print(1)")
 
+    def test_builder_cannot_publish_detected_secret_in_pull_request_description(self):
+        row = {
+            "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
+            "status": "active", "expires_at": None, "revoked_at": None,
+            "membership_status": "active", "has_capability": True,
+            "granted_capabilities": ["code.submit"],
+        }
+        context, _ = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context), patch(
+            "github_workspace.create_agent_pull_request"
+        ) as create_pr:
+            response = self.client.post(
+                "/memory/agent/repository/pull-request",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+                json={
+                    "title": "Review changes",
+                    "body": "Credential: ghp_" + "a" * 36,
+                },
+            )
+        self.assertEqual(response.status_code, 400)
+        create_pr.assert_not_called()
+
     def test_builder_can_submit_draft_pull_request_for_owner_review(self):
         row = {
             "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
