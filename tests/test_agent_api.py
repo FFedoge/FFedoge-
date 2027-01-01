@@ -873,5 +873,104 @@ class AgentApiAuthorizationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 401)
 
 
+    def test_owner_can_switch_runtime_modes_and_audit_the_change(self):
+        context, conn = self.database_context(None)
+        conn.execute.return_value.fetchone.side_effect = [
+            {"mode": "supervised"},
+            {"workspace_id": "ffedoge", "mode": "autonomous",
+             "updated_by": "admin", "note": "Approved continuous task processing.",
+             "updated_at": None},
+        ]
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.patch(
+                "/memory/agent/runtime", headers=self.owner_headers,
+                json={"mode": "autonomous", "note": "Approved continuous task processing."},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["runtime"]["mode"], "autonomous")
+        self.assertTrue(any(
+            "agent.runtime_mode_changed" in str(call.args)
+            for call in conn.execute.call_args_list
+        ))
+
+    def test_runtime_mode_rejects_unknown_values_without_database_access(self):
+        with patch.object(agent_api.memory, "_connect") as connect:
+            response = self.client.patch(
+                "/memory/agent/runtime", headers=self.owner_headers,
+                json={"mode": "unrestricted"},
+            )
+        self.assertEqual(response.status_code, 400)
+        connect.assert_not_called()
+
+    def test_owner_can_approve_one_job_only_in_supervised_mode(self):
+        context, conn = self.database_context(None)
+        conn.execute.return_value.fetchone.side_effect = [
+            {"mode": "supervised"},
+            {"job_id": "job-123", "agent_id": "agent-123", "title": "Review task",
+             "status": "pending", "owner_approved_at": None},
+        ]
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.post(
+                "/memory/agent/jobs/job-123/approve", headers=self.owner_headers
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["job"]["job_id"], "job-123")
+        self.assertTrue(any(
+            "agent.job_owner_approved" in str(call.args)
+            for call in conn.execute.call_args_list
+        ))
+
+    def test_emergency_mode_blocks_claims_before_queue_access(self):
+        auth_row = {
+            "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
+            "status": "active", "expires_at": None, "revoked_at": None,
+            "membership_status": "active", "has_capability": True,
+            "granted_capabilities": ["tasks.execute"],
+        }
+        auth_context, _ = self.database_context(auth_row)
+        runtime_context, runtime_conn = self.database_context({"mode": "emergency"})
+        with patch.object(
+            agent_api.memory, "_connect", side_effect=[auth_context, runtime_context]
+        ):
+            response = self.client.post(
+                "/memory/agent/jobs/claim",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+                json={},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), {"job": None, "mode": "emergency"})
+        self.assertEqual(runtime_conn.execute.call_count, 1)
+
+    def test_supervised_mode_claim_query_requires_owner_approval(self):
+        auth_row = {
+            "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
+            "status": "active", "expires_at": None, "revoked_at": None,
+            "membership_status": "active", "has_capability": True,
+            "granted_capabilities": ["tasks.execute"],
+        }
+        auth_context, _ = self.database_context(auth_row)
+        runtime_conn = MagicMock()
+        runtime_result, claim_result = MagicMock(), MagicMock()
+        runtime_result.fetchone.return_value = {"mode": "supervised"}
+        claim_result.fetchone.return_value = None
+        runtime_conn.execute.side_effect = [runtime_result, MagicMock(), MagicMock(), claim_result]
+        runtime_context = MagicMock()
+        runtime_context.__enter__.return_value = runtime_conn
+        runtime_context.__exit__.return_value = False
+        with patch.object(
+            agent_api.memory, "_connect", side_effect=[auth_context, runtime_context]
+        ):
+            response = self.client.post(
+                "/memory/agent/jobs/claim",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+                json={},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), {"job": None, "mode": "supervised"})
+        claim_sql = runtime_conn.execute.call_args_list[3].args[0]
+        self.assertIn("owner_approved_at IS NOT NULL", claim_sql)
+        self.assertEqual(runtime_conn.execute.call_args_list[3].args[1][-1], "supervised")
+
+
 if __name__ == "__main__":
     unittest.main()
