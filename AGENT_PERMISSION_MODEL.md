@@ -28,11 +28,13 @@ Define a deny-by-default permission boundary before connecting autonomous agents
 
 ## Current implementation status
 
-agent_permissions.py is a pure, unit-tested policy matrix. It is not yet connected to an agent-token issuer or an execution endpoint. Existing memory API access remains owner-only. Do not interpret this policy module as granting any agent access.
+agent_permissions.py is a pure, unit-tested policy matrix. migrations/003_agent_permissions.sql adds the planned workspace, membership, agent identity, capability grant, approval, and audit tables. The migration was prepared and inspected on an isolated Neon branch; the existing memory, checkpoint, and conversation row counts matched the parent branch. It has not been applied to the live Neon branch.
+
+The policy module and schema are not yet connected to an agent-token issuer or an execution endpoint. Existing memory API access remains owner-only. Do not interpret these artifacts as granting any agent access.
 
 ## Next integration sequence
 
-1. Add persistent agent identities, workspace membership, capability grants, revocation, and audit records to the database schema.
+1. Review and explicitly approve the isolated-tested schema migration before applying it to the production Neon branch.
 2. Add owner-only agent management endpoints and tests.
 3. Issue scoped credentials only after persistence and revocation are working.
 4. Enforce workspace and capability checks on every memory, file, code, and task endpoint.
