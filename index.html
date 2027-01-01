@@ -208,6 +208,18 @@ footer{text-align:center;color:#888;padding:24px;font-size:12px}
 <div id="selfRepairSummary" class="summary" aria-live="polite">No diagnostic report available.</div>
 <div id="selfRepairHistory" class="summary" aria-live="polite">No repair history recorded.</div>
 </div>
+<div class="card"><h3>MOBILE FILE WORKSPACE</h3>
+<p class="muted">Choose text files from your phone to inspect or edit a browser copy. Files stay in this browser; nothing is uploaded. Download creates a separate edited copy and never overwrites your original.</p>
+<label for="mobileFilePicker" class="muted">Select files from this phone (TXT, MD, JSON, JS, CSS, HTML, CSV; max 10 files, 2 MB each)</label>
+<input type="file" id="mobileFilePicker" accept=".txt,.md,.json,.js,.css,.html,.csv,text/plain,application/json" multiple>
+<div id="mobileFileList" class="summary" aria-live="polite">No files selected.</div>
+<label for="mobileFileName" class="muted">Edited copy filename</label>
+<input id="mobileFileName" type="text" placeholder="Choose a file above">
+<label for="mobileFileEditor" class="muted">File editor</label>
+<textarea id="mobileFileEditor" spellcheck="false" placeholder="Choose a readable file to edit its browser copy."></textarea>
+<button type="button" id="mobileFileDownload">DOWNLOAD EDITED COPY</button>
+<p id="mobileFileStatus" class="status" aria-live="polite">Waiting for files you select.</p>
+</div>
 <div class="card"><h3>SECURITY EVENT HISTORY</h3><p class="muted">Events are stored locally in this browser. They are not sent to a server and can be cleared here.</p><button class="secondary" onclick="renderSecurityEvents()">REFRESH HISTORY</button> <button class="secondary" onclick="clearSecurityEvents()">CLEAR HISTORY</button><div id="securityEventSummary" class="status">No events recorded yet.</div><div id="securityEventList" class="summary" aria-live="polite">No events recorded yet.</div></div>
 <div class="card"><h3>PROTECTION CHECKLIST</h3><div id="securityChecklist"></div></div>
 <div class="card"><h3>DATA RECOVERY</h3><p class="muted">Create a fresh backup before major edits. Never upload backups containing private customer details to public websites.</p><label for="recoveryBackupPassword" class="muted">New backup password</label><input id="recoveryBackupPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters"><label for="recoveryBackupPasswordConfirm" class="muted">Confirm backup password</label><input id="recoveryBackupPasswordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Repeat backup password"><button onclick="exportBackup('recoveryBackupPassword','recoveryBackupPasswordConfirm')">CREATE SECURE BACKUP FILE</button></div>
@@ -485,5 +497,6 @@ function resolveHoloTaskIndex(command,tasks){
  window.FFEDOGEConsole={refresh:refreshReadouts,navigate:go};
 })();
 </script>
+<script src="mobile_file_workspace.js" defer></script>
 <script src="self_repair.js" defer></script>
 </body></html>
