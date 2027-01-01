@@ -16,22 +16,20 @@ ROLE_CAPABILITIES = {
     }),
     "maintainer": frozenset({
         "memory.read", "memory.write", "tasks.read", "tasks.write", "tasks.execute",
-        "files.read", "files.write", "code.read", "code.write",
-        "code.test", "code.submit", "deploy.request", "audit.read",
+        "code.read", "code.write", "code.submit", "deploy.request", "audit.read",
     }),
     "builder": frozenset({
         "memory.read", "memory.write", "tasks.read", "tasks.write", "tasks.execute",
-        "files.read", "files.write", "code.read", "code.write",
-        "code.test", "code.submit", "audit.read",
+        "code.read", "code.write", "code.submit", "audit.read",
     }),
     "researcher": frozenset({
-        "memory.read", "tasks.read", "files.read", "code.read", "audit.read",
+        "memory.read", "tasks.read", "code.read", "audit.read",
     }),
     "operator": frozenset({
-        "memory.read", "tasks.read", "tasks.write", "tasks.execute", "files.read", "audit.read",
+        "memory.read", "tasks.read", "tasks.write", "tasks.execute", "audit.read",
     }),
     "auditor": frozenset({
-        "memory.read", "tasks.read", "files.read", "code.read", "audit.read",
+        "memory.read", "tasks.read", "code.read", "audit.read",
     }),
 }
 
