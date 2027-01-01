@@ -77,14 +77,14 @@ class AgentApiAuthorizationTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 400)
 
-    def test_agent_creation_rejects_unimplemented_code_capability(self):
+    def test_agent_creation_rejects_unimplemented_file_capability(self):
         response = self.client.post(
             "/memory/agents",
             headers=self.owner_headers,
             json={
                 "display_name": "Builder",
                 "role": "builder",
-                "capabilities": ["code.write"],
+                "capabilities": ["files.write"],
             },
         )
         self.assertEqual(response.status_code, 400)
