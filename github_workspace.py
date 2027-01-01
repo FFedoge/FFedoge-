@@ -15,7 +15,7 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 DEFAULT_REPOSITORY = "FFedoge/FFedoge-"
-DEFAULT_BASE_BRANCH = "main"
+DEFAULT_BASE_BRANCH = "feature/autonomous-diagnostics-self-repair"
 MAX_FILE_BYTES = 200_000
 ALLOWED_SUFFIXES = {
     ".py", ".js", ".html", ".css", ".md", ".json", ".sql",
@@ -116,8 +116,10 @@ def _ensure_agent_branch(agent_id: str) -> str:
     try:
         _api("POST", "git/refs", {"ref": "refs/heads/" + branch, "sha": sha})
     except GitHubWorkspaceError as exc:
-        if exc.status != 422:  # 422 can mean another request created the branch.
+        if exc.status != 422:
             raise
+        # A concurrent creator may have won the race. Verify the branch exists.
+        _api("GET", ref)
     return branch
 
 
