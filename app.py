@@ -39,7 +39,17 @@ def home():
 
 @app.route("/health")
 def health():
-    return jsonify({"status": "online", "memory_auth": "available"})
+    # Report configuration presence only; never expose environment values.
+    return jsonify({
+        "status": "online",
+        "memory_auth_configured": bool(
+            os.environ.get("FFEDOGE_ADMIN_PASSWORD_HASH", "").strip()
+            and os.environ.get("FFEDOGE_SESSION_SECRET", "").strip()
+        ),
+        "memory_database_configured": bool(
+            os.environ.get("DATABASE_URL", "").strip()
+        ),
+    })
 
 
 MAX_CHAT_MESSAGE_LENGTH = 8000
