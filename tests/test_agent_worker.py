@@ -95,6 +95,32 @@ class AgentWorkerTests(unittest.TestCase):
             self.assertEqual(agent_worker.main(), 0)
         wait.assert_not_called()
 
+    def test_worker_does_not_log_unexpected_exception_details(self):
+        env = {
+            "FFEDOGE_AGENT_WORKER_ENABLED": "true",
+            "FFEDOGE_AGENT_AI_ENABLED": "true",
+            "FFEDOGE_API_BASE_URL": "https://api.example.test",
+            "FFEDOGE_AGENT_CREDENTIAL_FILE": "/tmp/ffedoge-worker-test/credentials.json",
+            "FFEDOGE_AGENT_REFRESH_TOKEN": "r" * 60,
+        }
+        handlers = {}
+        def capture_signal(signum, handler):
+            handlers[signum] = handler
+        def fail_and_stop(_api):
+            handlers[agent_worker.signal.SIGTERM](None, None)
+            raise RuntimeError("sensitive request payload")
+        with patch.dict(os.environ, env, clear=True), \
+             patch.object(agent_worker, "_load_refresh_token", return_value="r" * 60), \
+             patch.object(agent_worker, "_save_refresh_token"), \
+             patch.object(agent_worker.AgentApi, "refresh", return_value={"refresh_token": "r" * 60, "expires_in": 900}), \
+             patch.object(agent_worker.signal, "signal", side_effect=capture_signal), \
+             patch.object(agent_worker, "run_once", side_effect=fail_and_stop), \
+             patch.object(agent_worker.logger, "error") as log_error, \
+             patch.object(agent_worker.logger, "exception") as log_exception:
+            self.assertEqual(agent_worker.main(), 0)
+        log_exception.assert_not_called()
+        self.assertNotIn("sensitive request payload", str(log_error.call_args_list))
+
     def test_worker_requires_explicit_ai_spend_enablement(self):
         env = {
             "FFEDOGE_AGENT_WORKER_ENABLED": "true",
