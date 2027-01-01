@@ -15,7 +15,9 @@ class GitHubWorkspacePathTests(unittest.TestCase):
         for path in (
             "../app.py", "/app.py", "src/../../app.py",
             ".github/workflows/test.yml", "config/.env.production",
-            "keys/private.pem", "credentials/token.txt",
+            "keys/private.pem", "credentials/token.txt", "secrets.txt",
+            "config/api-token.json", "private-config/settings.py",
+            "passwords.csv", "keys.txt",
             "node_modules/pkg/index.js", "app.exe",
         ):
             with self.subTest(path=path):
