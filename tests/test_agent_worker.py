@@ -53,6 +53,15 @@ class AgentWorkerTests(unittest.TestCase):
             agent_worker._generate(job, client=client, model="test")
         client.responses.create.assert_not_called()
 
+
+    def test_generator_requires_explicit_model_configuration(self):
+        client = MagicMock()
+        job = {"title": "Summarize", "project": "research", "instructions": "Summarize this topic.", "input_json": {}}
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesRegex(agent_worker.WorkerError, "OPENAI_MODEL"):
+                agent_worker._generate(job, client=client)
+        client.responses.create.assert_not_called()
+
     def test_generator_uses_no_tools_and_returns_bounded_text(self):
         client = MagicMock()
         client.responses.create.return_value = SimpleNamespace(output_text="Task result")
