@@ -53,9 +53,10 @@ def is_authorized(role: str, capability: str) -> bool:
     if not isinstance(capability, str) or not capability.strip():
         return False
     normalized = capability.strip().lower()
-    if normalized in NEVER_AGENT_CAPABILITIES and role != "owner":
+    normalized_role = role.strip().lower() if isinstance(role, str) else ""
+    if normalized in NEVER_AGENT_CAPABILITIES and normalized_role != "owner":
         return False
-    return normalized in capabilities_for_role(role)
+    return normalized in capabilities_for_role(normalized_role)
 
 
 def validate_requested_capabilities(role: str, requested: object) -> tuple[str, ...]:
