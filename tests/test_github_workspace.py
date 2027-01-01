@@ -51,6 +51,19 @@ class GitHubWorkspaceOperationTests(unittest.TestCase):
         self.assertEqual(api.call_count, 2)
         self.assertEqual(api.call_args_list[0].args[1], "git/ref/heads/ffedoge-agent%2Fagent-123")
 
+    def test_read_rejects_repository_file_with_detected_secret(self):
+        encoded = base64.b64encode(("ghp_" + "a" * 36).encode()).decode("ascii")
+        with patch.object(
+            workspace,
+            "_api",
+            side_effect=[
+                {"ref": "refs/heads/agent"},
+                {"type": "file", "content": encoded},
+            ],
+        ):
+            with self.assertRaises(workspace.GitHubWorkspaceError):
+                workspace.read_agent_file("agent-123", "README.md")
+
     def test_read_uses_agent_branch_when_it_exists(self):
         encoded = base64.b64encode(b"# branch copy").decode("ascii")
         with patch.object(
