@@ -81,7 +81,13 @@ def require_agent_capability(capability):
                                    SELECT 1 FROM public.agent_capability_grants grant_row
                                    WHERE grant_row.agent_id = ai.agent_id
                                      AND grant_row.capability = %s
-                               ) AS has_capability
+                               ) AS has_capability,
+                               ARRAY(
+                                   SELECT granted.capability
+                                   FROM public.agent_capability_grants granted
+                                   WHERE granted.agent_id = ai.agent_id
+                                   ORDER BY granted.capability
+                               ) AS granted_capabilities
                         FROM public.agent_identities ai
                         JOIN public.workspace_memberships wm
                           ON wm.workspace_id = ai.workspace_id
@@ -104,6 +110,7 @@ def require_agent_capability(capability):
                 g.agent_id = agent_id
                 g.agent_workspace = workspace_id
                 g.agent_role = row["role"]
+                g.agent_capabilities = row["granted_capabilities"]
             except (memory.MemoryConfigurationError, psycopg.Error):
                 current_app.logger.exception("Agent authorization lookup failed.")
                 return _error("Agent authorization is temporarily unavailable.", 503)
@@ -302,7 +309,7 @@ def agent_session():
         "agent_id": g.agent_id,
         "workspace": g.agent_workspace,
         "role": g.agent_role,
-        "capabilities": sorted(ROLE_CAPABILITIES.get(g.agent_role, ())),
+        "capabilities": list(g.agent_capabilities),
     })
 
 
