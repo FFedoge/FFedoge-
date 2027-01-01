@@ -44,7 +44,7 @@ class AgentWorkerTests(unittest.TestCase):
              patch.object(agent_worker.logger, "error"), \
              patch.object(agent_worker.Event, "wait") as sleep:
             self.assertEqual(agent_worker.main(), 3)
-        self.assertEqual([call.args[1] for call in sleep.call_args_list], [15, 30])
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [15, 30])
 
     def test_worker_stops_on_agent_authorization_failure(self):
         env = {
