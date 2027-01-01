@@ -24,3 +24,10 @@ test("dashboard tells the owner queued jobs wait for a worker", () => {
   assert.match(html, /background agent worker is not connected yet/);
   assert.match(html, /queued jobs will wait until that worker is deployed/);
 });
+
+test("agent role selection updates the default least-privilege capability preset", () => {
+  assert.match(html, /onchange="syncAgentCapabilitiesForRole\(\)"/);
+  assert.match(html, /researcher:\["memory\.read","tasks\.read","code\.read","audit\.read"\]/);
+  assert.match(html, /operator:\["memory\.read","tasks\.read","tasks\.write","tasks\.execute","audit\.read"\]/);
+  assert.match(html, /maintainer:\["memory\.read","memory\.write","tasks\.read","tasks\.write","tasks\.execute","code\.read","code\.write","code\.submit","deploy\.request","audit\.read"\]/);
+});
