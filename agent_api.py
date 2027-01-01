@@ -635,7 +635,7 @@ def agent_request_approval():
         "spend": ("spend.execute", "spend"),
         "private_data.access": ("private_data.read", "private_data.access"),
     }
-    if action not in requested_actions:
+    if not isinstance(action, str) or action not in requested_actions:
         return _error("This action is not available for approval requests.", 400)
     if not isinstance(target, str) or not 1 <= len(target.strip()) <= 200:
         return _error("Approval target must be between 1 and 200 characters.", 400)
