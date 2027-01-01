@@ -35,6 +35,17 @@ CORS(
 app.register_blueprint(memory_api)
 app.register_blueprint(agent_api)
 
+
+@app.after_request
+def apply_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    if request.path == "/chat" or request.path == "/health" or request.path.startswith("/memory/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 assistant = FFEDOGE(OpenAIProvider())
 
 
