@@ -659,6 +659,9 @@ def agent_read_repository_file():
     path = request.args.get("path", "")
     try:
         safe_path = validate_repository_path(path)
+    except GitHubWorkspaceError as exc:
+        return _error(str(exc), 400)
+    try:
         result = read_agent_file(g.agent_id, safe_path)
         with memory._connect() as conn:
             _audit(
@@ -668,9 +671,8 @@ def agent_read_repository_file():
             )
         return jsonify(result)
     except GitHubWorkspaceError as exc:
-        status = 400 if exc.status is None else 502
-        current_app.logger.warning("Agent repository read blocked or unavailable: %s", str(exc))
-        return _error(str(exc), status)
+        current_app.logger.warning("Agent repository read unavailable: %s", str(exc))
+        return _error("GitHub repository access is not configured or temporarily unavailable.", 503)
     except (memory.MemoryConfigurationError, psycopg.Error):
         current_app.logger.exception("Unable to record agent repository read.")
         return _error("Repository access is temporarily unavailable.", 503)
