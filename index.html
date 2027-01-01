@@ -393,7 +393,7 @@ initSecurityShield();
    "show projects":["creative","creativeList",()=>getLocal("creative_projects").length," creative projects"],
    "list projects":["creative","creativeList",()=>getLocal("creative_projects").length," creative projects"]
   };
-  const addMatch=q.match(/^(?:add|create) task\\s+(.+)$/);
+  const addMatch=q.match(/^(?:add|create) task\s+(.+)$/);
   if(addMatch){
    const task=addMatch[1].trim(),tasks=getLocal("business_tasks");
    if(!task){feedback("Enter a task description. Example: add task call the grant office.");return}
@@ -401,7 +401,7 @@ initSecurityShield();
    tasks.push({task,done:false});
    try{localStorage.setItem("ffedoge_business_tasks",JSON.stringify(tasks));go("business");const list=byId("businessTaskList");if(list)list.scrollIntoView({behavior:"smooth",block:"center"});refreshReadouts();feedback("Task added and saved: "+task);input.value="";return}catch(_){feedback("Could not save the task. Browser storage may be unavailable.");return}
   }
-  const completeMatch=q.match(/^(?:complete|finish|done|mark) task\\s+(\\d+)(?:\\s+done|\\s+complete)?$/);
+  const completeMatch=q.match(/^(?:complete|finish|done|mark) task\s+(\d+)(?:\s+done|\s+complete)?$/);
   if(completeMatch){
    const index=Number(completeMatch[1])-1,tasks=getLocal("business_tasks");
    if(!Array.isArray(tasks)||index<0||index>=tasks.length){feedback("Task number not found. Use show tasks to see the task list.");return}
