@@ -2,9 +2,8 @@ name: FFEDOGE backend checks
 
 on:
   push:
-    branches: ["feature/memory-auth-api"]
   pull_request:
-    branches: ["main"]
+    branches: ["main", "feature/autonomous-diagnostics-self-repair"]
 
 jobs:
   backend-checks:
