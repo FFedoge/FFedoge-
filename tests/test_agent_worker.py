@@ -1,0 +1,79 @@
+import os
+import unittest
+import uuid
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+
+import agent_worker
+
+
+class AgentWorkerTests(unittest.TestCase):
+    def test_worker_is_disabled_by_default(self):
+        with patch.dict(os.environ, {}, clear=True), patch.object(agent_worker.logger, "error"):
+            self.assertEqual(agent_worker.main(), 2)
+
+    def test_run_once_returns_false_when_queue_is_empty(self):
+        api = MagicMock()
+        api.claim.return_value = {"job": None}
+        self.assertFalse(agent_worker.run_once(api))
+        api.complete.assert_not_called()
+
+    def test_run_once_completes_a_valid_claimed_job(self):
+        job_id = str(uuid.uuid4())
+        api = MagicMock()
+        api.claim.return_value = {"job": {"job_id": job_id}}
+        result = {"summary": "Prepared plan", "output": "Detailed plan", "model": "test"}
+        with patch.object(agent_worker, "_generate", return_value=result):
+            self.assertTrue(agent_worker.run_once(api))
+        api.complete.assert_called_once_with(job_id, "succeeded", result)
+
+    def test_run_once_records_bounded_failure_without_leaking_exception(self):
+        job_id = str(uuid.uuid4())
+        api = MagicMock()
+        api.claim.return_value = {"job": {"job_id": job_id}}
+        with patch.object(agent_worker, "_generate", side_effect=RuntimeError("private key text")), patch.object(agent_worker.logger, "warning"):
+            self.assertTrue(agent_worker.run_once(api))
+        args = api.complete.call_args.args
+        self.assertEqual(args[0], job_id)
+        self.assertEqual(args[1], "failed")
+        self.assertEqual(args[2], {"message": "The agent could not complete this task."})
+        self.assertNotIn("private key text", str(args))
+
+    def test_run_once_rejects_invalid_job_id_before_processing(self):
+        api = MagicMock()
+        api.claim.return_value = {"job": {"job_id": "../../admin"}}
+        with self.assertRaises(agent_worker.WorkerError):
+            agent_worker.run_once(api)
+        api.complete.assert_not_called()
+
+    def test_generator_rejects_oversized_job_before_model_call(self):
+        job = {"title": "Test", "project": "general", "instructions": "x" * 13000, "input_json": {}}
+        client = MagicMock()
+        with self.assertRaises(agent_worker.WorkerError):
+            agent_worker._generate(job, client=client, model="test")
+        client.responses.create.assert_not_called()
+
+    def test_generator_uses_no_tools_and_returns_bounded_text(self):
+        client = MagicMock()
+        client.responses.create.return_value = SimpleNamespace(output_text="Task result")
+        job = {"title": "Summarize", "project": "research", "instructions": "Summarize this topic.", "input_json": {"topic": "memory"}}
+        result = agent_worker._generate(job, client=client, model="test-model")
+        self.assertEqual(result["output"], "Task result")
+        kwargs = client.responses.create.call_args.kwargs
+        self.assertEqual(kwargs["model"], "test-model")
+        self.assertNotIn("tools", kwargs)
+        self.assertLessEqual(kwargs["max_output_tokens"], 2500)
+
+    def test_generator_rejects_empty_provider_output(self):
+        client = MagicMock()
+        client.responses.create.return_value = SimpleNamespace(output_text="  ")
+        with self.assertRaises(agent_worker.WorkerError):
+            agent_worker._generate(
+                {"title": "x", "instructions": "do work", "input_json": {}},
+                client=client,
+                model="test",
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
