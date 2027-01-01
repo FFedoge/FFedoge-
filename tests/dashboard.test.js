@@ -48,3 +48,15 @@ test("agent job instructions support voice dictation before queueing", () => {
   assert.match(html, /combined\.length>10000/);
   assert.match(html, /let voiceError=false/);
 });
+
+test("agent dictation is clearly a reviewed task assignment, not live chat", () => {
+  assert.match(html, /This is an assigned task, not live chat/);
+  const start = html.indexOf('function startVoice(targetId="question",statusId="voiceStatus")');
+  const end = html.indexOf("function runSecurityAudit()", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const voiceHandler = html.slice(start, end);
+  assert.doesNotMatch(voiceHandler, /queueAgentJob\(|sendMessage\(/);
+  assert.match(voiceHandler, /rec\.onerror=/);
+  assert.match(voiceHandler, /rec\.onend=/);
+});
