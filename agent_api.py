@@ -176,7 +176,7 @@ def create_agent():
         return _error("One or more requested capabilities are not permitted for this role.", 400)
     if not set(normalized_requested).issubset(ACTIVE_AGENT_CAPABILITIES):
         return _error(
-            "Only memory.read, memory.write, tasks.read, and tasks.write are currently enabled for agents.",
+            "Only capabilities with implemented, tested enforcement routes can be granted.",
             400,
         )
 
@@ -624,7 +624,7 @@ def update_agent_capabilities(agent_id):
                 return _error("One or more capabilities are not permitted for this role.", 400)
             if not set(normalized).issubset(ACTIVE_AGENT_CAPABILITIES):
                 return _error(
-                    "Only implemented memory, checkpoint, and deployment-request capabilities can be granted.",
+                    "Only capabilities with implemented, tested enforcement routes can be granted.",
                     400,
                 )
             conn.execute(
