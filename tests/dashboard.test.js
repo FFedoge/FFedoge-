@@ -1,0 +1,26 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+
+test("agent activity summaries use actual line breaks, not literal slash-n text", () => {
+  const agentUiStart = html.indexOf("async function loadAgentAudit");
+  const agentUiEnd = html.indexOf("async function saveMemory", agentUiStart);
+  assert.notEqual(agentUiStart, -1, "agent audit UI should exist");
+  assert.notEqual(agentUiEnd, -1, "memory UI should follow agent UI");
+  const agentUi = html.slice(agentUiStart, agentUiEnd);
+  assert.doesNotMatch(agentUi, /\\\\n/, "agent UI should not contain double-escaped newline sequences");
+});
+
+test("mobile job submission ignores repeated taps while a request is pending", () => {
+  assert.match(html, /id="queueAgentJobButton"/);
+  assert.match(html, /if\(button&&button\.disabled\)return/);
+  assert.match(html, /finally\{if\(button\)button\.disabled=false\}/);
+});
+
+test("dashboard tells the owner queued jobs wait for a worker", () => {
+  assert.match(html, /background agent worker is not connected yet/);
+  assert.match(html, /queued jobs will wait until that worker is deployed/);
+});
