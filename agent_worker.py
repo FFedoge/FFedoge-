@@ -327,7 +327,8 @@ def main() -> int:
             worked = False
         except Exception:
             failure_count += 1
-            logger.exception("Unexpected worker failure; retrying after backoff.")
+            # Unexpected exception text may contain request details; never log it.
+            logger.error("Unexpected worker failure; retrying after backoff.")
             worked = False
         if not worked and not stop_event.is_set():
             delay = min(POLL_SECONDS * (2 ** max(0, failure_count - 1)), MAX_BACKOFF_SECONDS)
