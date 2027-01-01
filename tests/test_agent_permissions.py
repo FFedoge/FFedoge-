@@ -20,6 +20,8 @@ class AgentPermissionPolicyTests(unittest.TestCase):
         self.assertTrue(is_authorized("builder", "code.write"))
         self.assertTrue(is_authorized("builder", "code.test"))
         self.assertTrue(is_authorized("builder", "code.submit"))
+        self.assertTrue(is_authorized("builder", "tasks.execute"))
+        self.assertTrue(is_authorized("operator", "tasks.execute"))
         self.assertFalse(is_authorized("builder", "deploy.execute"))
         self.assertFalse(is_authorized("builder", "permissions.manage"))
 
