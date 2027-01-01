@@ -346,22 +346,24 @@ setInterval(()=>createRecoverySnapshot("automatic"),6*60*60*1000);
 initSecurityShield();
 
 function parseHoloTaskCommand(raw){
- const q=String(raw||"").trim().toLowerCase().replace(/\\s+/g," ");
+ const source=String(raw||"").trim().replace(/\s+/g," "),q=source.toLowerCase();
  if(!q)return null;
- let m=q.match(/^(?:add|create|new)\\s+(?:a\\s+)?tasks?\\s+(.+)$/);
+ let m=source.match(/^(?:add|create|new)\s+(?:a\s+)?tasks?\s+(.+)$/i);
  if(m)return {type:"add",task:m[1].trim()};
- if(/^(?:add|create|new)\\s+(?:a\\s+)?tasks?$/.test(q))return {type:"add-help"};
- m=q.match(/^(?:complete|finish|mark|done)\\s+(?:the\\s+)?tasks?\\s*(.*)$/);
+ if(/^(?:add|create|new)\s+(?:a\s+)?tasks?$/i.test(source))return {type:"add-help"};
+ m=source.match(/^(?:complete|finish|mark|done)\s+(?:the\s+)?tasks?\s*(.*)$/i);
  if(!m)return null;
- let target=m[1].trim().replace(/^(?:number|#)\\s*/,"").replace(/^as\\s+/,"");
+ let target=m[1].trim().replace(/^(?:number|#)\s*/i,"").replace(/^as\s+/i,"");
  if(!target)return {type:"complete-help"};
- if(/^(?:first|1st)$/.test(target))return {type:"complete",mode:"index",index:0};
- if(/^(?:second|2nd)$/.test(target))return {type:"complete",mode:"index",index:1};
- if(/^(?:third|3rd)$/.test(target))return {type:"complete",mode:"index",index:2};
- if(/^(?:fourth|4th)$/.test(target))return {type:"complete",mode:"index",index:3};
- if(/^(?:fifth|5th)$/.test(target))return {type:"complete",mode:"index",index:4};
- if(/^\\d+$/.test(target))return {type:"complete",mode:"index",index:Number(target)-1};
- return {type:"complete",mode:"name",name:target.replace(/\\s+(?:as\\s+)?(?:done|complete)$/,"").trim()};
+ target=target.replace(/\s+(?:as\s+)?(?:done|complete)$/i,"").trim();
+ const ordinal=target.toLowerCase();
+ if(/^(?:first|1st)$/.test(ordinal))return {type:"complete",mode:"index",index:0};
+ if(/^(?:second|2nd)$/.test(ordinal))return {type:"complete",mode:"index",index:1};
+ if(/^(?:third|3rd)$/.test(ordinal))return {type:"complete",mode:"index",index:2};
+ if(/^(?:fourth|4th)$/.test(ordinal))return {type:"complete",mode:"index",index:3};
+ if(/^(?:fifth|5th)$/.test(ordinal))return {type:"complete",mode:"index",index:4};
+ if(/^\d+$/.test(target))return {type:"complete",mode:"index",index:Number(target)-1};
+ return {type:"complete",mode:"name",name:target};
 }
 function resolveHoloTaskIndex(command,tasks){
  if(!Array.isArray(tasks))return {error:"invalid"};
@@ -425,7 +427,7 @@ function resolveHoloTaskIndex(command,tasks){
    "show projects":["creative","creativeList",()=>getLocal("creative_projects").length," creative projects"],
    "list projects":["creative","creativeList",()=>getLocal("creative_projects").length," creative projects"]
   };
-  const taskCommand=parseHoloTaskCommand(q);
+  const taskCommand=parseHoloTaskCommand(input.value);
   if(taskCommand){
    const tasks=getLocal("business_tasks");
    if(taskCommand.type==="add-help"){feedback("Tell me what to add. Example: add task Call the grant office.");return}
