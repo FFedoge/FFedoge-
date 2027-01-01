@@ -486,6 +486,20 @@ class AgentApiAuthorizationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.get_json()["job"]["title"], "Inspect dashboard")
 
+    def test_owner_cannot_queue_job_with_secret_in_instructions(self):
+        with patch.object(agent_api.memory, "_connect") as connect:
+            response = self.client.post(
+                "/memory/agent/jobs",
+                headers=self.owner_headers,
+                json={
+                    "agent_id": "agent-123",
+                    "title": "Unsafe job",
+                    "instructions": "Use this token ghp_" + "a" * 36,
+                },
+            )
+        self.assertEqual(response.status_code, 400)
+        connect.assert_not_called()
+
     def test_owner_cannot_queue_job_without_execution_grant(self):
         row = {
             "role": "researcher", "status": "active", "membership_status": "active",
