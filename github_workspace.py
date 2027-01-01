@@ -183,3 +183,34 @@ def write_agent_file(agent_id: str, path: str, content: str, message: str):
         "commit_sha": commit.get("sha"),
         "content_sha": result.get("content", {}).get("sha"),
     }
+
+
+def create_agent_pull_request(agent_id: str, title: str, body: str = ""):
+    """Open a review request from an agent branch into the development branch only."""
+    branch = agent_branch(agent_id)
+    if not isinstance(title, str) or not 1 <= len(title.strip()) <= 120:
+        raise GitHubWorkspaceError("Pull request title must be between 1 and 120 characters.")
+    if not isinstance(body, str) or len(body) > 5000:
+        raise GitHubWorkspaceError("Pull request description must be 5,000 characters or less.")
+    result = _api(
+        "POST",
+        "pulls",
+        {
+            "title": title.strip(),
+            "body": body,
+            "head": branch,
+            "base": DEFAULT_BASE_BRANCH,
+            "draft": True,
+        },
+    )
+    base = result.get("base", {}).get("ref", "")
+    head = result.get("head", {}).get("ref", "")
+    if base != DEFAULT_BASE_BRANCH or head != branch:
+        raise GitHubWorkspaceError("GitHub returned a pull request outside the approved branch boundary.")
+    return {
+        "number": result.get("number"),
+        "html_url": result.get("html_url"),
+        "title": result.get("title"),
+        "base": base,
+        "head": head,
+    }
