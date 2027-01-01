@@ -126,6 +126,15 @@ class AgentWorkerTests(unittest.TestCase):
             self.assertEqual(agent_worker._load_refresh_token(path), token)
             self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o600)
 
+    def test_refresh_token_file_bootstraps_once_and_reloads_rotated_value(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "agent-credentials.json")
+            initial = "i" * 60
+            rotated = "n" * 60
+            self.assertEqual(agent_worker._load_refresh_token(path, initial), initial)
+            agent_worker._save_refresh_token(path, rotated)
+            self.assertEqual(agent_worker._load_refresh_token(path, initial), rotated)
+
     def test_refresh_token_file_rejects_permissive_permissions(self):
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "agent-credentials.json")
@@ -143,6 +152,24 @@ class AgentWorkerTests(unittest.TestCase):
             api = agent_worker.AgentApi("https://api.example.test", "token")
             with self.assertRaises(agent_worker.WorkerError):
                 api.request("GET", "/health")
+
+    def test_refresh_request_does_not_send_old_access_bearer(self):
+        payload = {
+            "token": "new-access-token",
+            "refresh_token": "n" * 60,
+            "expires_in": 900,
+        }
+        response = MagicMock()
+        response.read.return_value = __import__("json").dumps(payload).encode()
+        context = MagicMock()
+        context.__enter__.return_value = response
+        with patch.object(agent_worker, "urlopen", return_value=context) as open_url:
+            api = agent_worker.AgentApi("https://api.example.test", "old-access-token")
+            result = api.refresh("r" * 60)
+        request = open_url.call_args.args[0]
+        self.assertNotIn("Authorization", request.headers)
+        self.assertEqual(api.token, "new-access-token")
+        self.assertEqual(result["refresh_token"], "n" * 60)
 
     def test_worker_is_disabled_by_default(self):
         with patch.dict(os.environ, {}, clear=True), patch.object(agent_worker.logger, "error"):
