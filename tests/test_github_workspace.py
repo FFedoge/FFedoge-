@@ -38,7 +38,10 @@ class GitHubWorkspaceOperationTests(unittest.TestCase):
         with patch.object(
             workspace,
             "_api",
-            side_effect=[{}, {"type": "file", "content": encoded, "sha": "file-sha"}],
+            side_effect=[
+                workspace.GitHubWorkspaceError("not found", status=404),
+                {"type": "file", "content": encoded, "sha": "file-sha"},
+            ],
         ) as api:
             result = workspace.read_agent_file("agent-123", "app.py")
         self.assertEqual(result["content"], "print('hello')")
