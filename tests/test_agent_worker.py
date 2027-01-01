@@ -42,9 +42,9 @@ class AgentWorkerTests(unittest.TestCase):
              patch.object(agent_worker, "run_once", side_effect=failures), \
              patch.object(agent_worker.logger, "warning"), \
              patch.object(agent_worker.logger, "error"), \
-             patch.object(agent_worker.time, "sleep") as sleep:
+             patch.object(agent_worker.Event, "wait") as sleep:
             self.assertEqual(agent_worker.main(), 3)
-        self.assertEqual([call.args[0] for call in sleep.call_args_list], [15, 30])
+        self.assertEqual([call.args[1] for call in sleep.call_args_list], [15, 30])
 
     def test_worker_stops_on_agent_authorization_failure(self):
         env = {
@@ -58,6 +58,25 @@ class AgentWorkerTests(unittest.TestCase):
              patch.object(agent_worker.time, "sleep") as sleep:
             self.assertEqual(agent_worker.main(), 3)
         sleep.assert_not_called()
+
+    def test_worker_stops_cleanly_when_shutdown_signal_arrives(self):
+        env = {
+            "FFEDOGE_AGENT_WORKER_ENABLED": "true",
+            "FFEDOGE_API_BASE_URL": "https://api.example.test",
+            "FFEDOGE_AGENT_TOKEN": "short-lived-token",
+        }
+        handlers = {}
+        def capture_signal(signum, handler):
+            handlers[signum] = handler
+        def request_stop(_api):
+            handlers[agent_worker.signal.SIGTERM](None, None)
+            return False
+        with patch.dict(os.environ, env, clear=True), \
+             patch.object(agent_worker.signal, "signal", side_effect=capture_signal), \
+             patch.object(agent_worker, "run_once", side_effect=request_stop), \
+             patch.object(agent_worker.Event, "wait") as wait:
+            self.assertEqual(agent_worker.main(), 0)
+        wait.assert_not_called()
 
     def test_worker_is_disabled_by_default(self):
         with patch.dict(os.environ, {}, clear=True), patch.object(agent_worker.logger, "error"):
