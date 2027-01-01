@@ -29,9 +29,11 @@ jobs:
           for (const [, source] of scripts) new vm.Script(source);
           NODE
           node --check self_repair.js
+          node --check mobile_file_workspace.js
           node --check tests/self_repair.test.js
+          node --check tests/mobile_file_workspace.test.js
           node --check tests/backup.test.js
           node --check tests/command.test.js
 
       - name: Test encrypted backups
-        run: node --test tests/backup.test.js tests/command.test.js tests/self_repair.test.js
+        run: node --test tests/backup.test.js tests/command.test.js tests/self_repair.test.js tests/mobile_file_workspace.test.js
