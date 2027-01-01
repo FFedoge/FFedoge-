@@ -30,7 +30,7 @@ The GitHub workspace integration requires a server-side `FFEDOGE_GITHUB_TOKEN` w
 
 ## Agent worker foundation
 
-The development branch includes an opt-in, text-only worker runtime in `agent_worker.py`. It claims one owner-queued task at a time, sends bounded task context to the configured OpenAI provider, and reports a result to the authenticated queue. It has no shell, browser, arbitrary tools, repository file access, or deployment ability. The worker is disabled unless `FFEDOGE_AGENT_WORKER_ENABLED=true` is set in its own server-side environment.
+The development branch includes an opt-in, text-only worker runtime in `agent_worker.py`. It claims one owner-queued task at a time, sends bounded task context to the configured OpenAI provider, and reports a result to the authenticated queue. It has no shell, browser, arbitrary tools, repository file access, or deployment ability. The worker is disabled unless `FFEDOGE_AGENT_WORKER_ENABLED=true` and `FFEDOGE_AGENT_AI_ENABLED=true` are both set in its own server-side environment. The second flag is a separate explicit spend gate; without it, the worker refuses to start or initialize the provider.
 
 The worker requires `FFEDOGE_API_BASE_URL`, a short-lived `FFEDOGE_AGENT_TOKEN`, a separately funded `OPENAI_API_KEY`, and an explicitly configured `OPENAI_MODEL`. It does not guess a default model. Current agent tokens expire after 15 minutes; the worker stops on authorization failure and does not yet refresh tokens. The worker also requires a clean HTTPS API URL (no embedded credentials, query, or fragment) and uses bounded exponential backoff for transient API failures.
 
