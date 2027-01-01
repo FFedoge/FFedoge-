@@ -763,6 +763,10 @@ def agent_request_repository_pull_request():
     if not isinstance(body, str) or len(body) > 5000:
         return _error("Pull request description must be 5,000 characters or less.", 400)
     try:
+        reject_embedded_secrets(title.strip() + " " + body)
+    except GitHubWorkspaceError as exc:
+        return _error(str(exc), 400)
+    try:
         from github_workspace import create_agent_pull_request
         result = create_agent_pull_request(g.agent_id, title.strip(), body)
         with memory._connect() as conn:
