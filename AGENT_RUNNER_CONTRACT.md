@@ -21,7 +21,7 @@ The worker validates its configured API base URL before sending the bearer token
 A production runner needs:
 - A server-side agent token store and a tested credential-renewal/rotation process. **This is not implemented yet.** Agent access tokens expire after 15 minutes; the current worker stops when it receives 401/403. An owner can issue a replacement token, but manual re-issuance is not a safe continuous-worker strategy.
 - A durable, protected place for the runner to persist a rotated credential across restarts. Never store refresh credentials in browser storage, source code, job payloads, logs, or chat.
-- A configured model provider and valid model API budget/limits, unless a different provider is deliberately implemented.
+- A configured model provider and valid model API budget/limits, unless a different provider is deliberately implemented. The worker requires both `FFEDOGE_AGENT_WORKER_ENABLED=true` and the separate explicit spend gate `FFEDOGE_AGENT_AI_ENABLED=true`; without the second flag it refuses to start or initialize the provider. It also rejects non-object API JSON responses and invalid endpoint configuration without exposing credentials.
 - A durable worker process with retry/backoff, graceful shutdown, and structured logs.
 - Network access to the FFEDOGE API and GitHub.
 - Per-job time, token, output-size, and tool-call limits. The first worker has no tools and only generates a bounded text result; it cannot browse, edit files, run code, or execute external actions.
