@@ -214,6 +214,7 @@ def create_agent_pull_request(agent_id: str, title: str, body: str = ""):
         raise GitHubWorkspaceError("Pull request title must be between 1 and 120 characters.")
     if not isinstance(body, str) or len(body) > 5000:
         raise GitHubWorkspaceError("Pull request description must be 5,000 characters or less.")
+    reject_embedded_secrets(title.strip() + "\\n" + body)
     result = _api(
         "POST",
         "pulls",
