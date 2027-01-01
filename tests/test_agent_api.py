@@ -50,6 +50,35 @@ class AgentApiAuthorizationTests(unittest.TestCase):
         context.__exit__.return_value = False
         return context, conn
 
+    def test_owner_token_issue_returns_one_time_refresh_credential(self):
+        row = {
+            "agent_id": "agent-123",
+            "workspace_id": "ffedoge",
+            "status": "active",
+            "role": "builder",
+            "expires_at": None,
+            "revoked_at": None,
+            "membership_status": "active",
+        }
+        context, conn = self.database_context(row)
+        conn.execute.return_value.fetchall.return_value = [{"capability": "memory.read"}]
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.post(
+                "/memory/agents/agent-123/token", headers=self.owner_headers
+            )
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertTrue(data["token"])
+        self.assertTrue(data["refresh_token"])
+        self.assertEqual(data["refresh_token_expires_in"], 30 * 24 * 60 * 60)
+        self.assertEqual(data["capabilities"], ["memory.read"])
+        inserts = [
+            call for call in conn.execute.call_args_list
+            if "INSERT INTO public.agent_refresh_tokens" in call.args[0]
+        ]
+        self.assertEqual(len(inserts), 1)
+        self.assertNotIn(data["refresh_token"], str(inserts[0].args[1]))
+
     def test_refresh_endpoint_rejects_missing_or_short_credentials(self):
         response = self.client.post("/memory/agent/token/refresh", json={"refresh_token": "short"})
         self.assertEqual(response.status_code, 400)
