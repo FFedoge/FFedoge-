@@ -30,13 +30,12 @@ Define a deny-by-default permission boundary before connecting autonomous agents
 
 agent_permissions.py is a pure, unit-tested policy matrix. migrations/003_agent_permissions.sql adds the planned workspace, membership, agent identity, capability grant, approval, and audit tables. The migration was prepared and inspected on an isolated Neon branch; the existing memory, checkpoint, and conversation row counts matched the parent branch. It has not been applied to the live Neon branch.
 
-The policy module and schema are not yet connected to an agent-token issuer or an execution endpoint. Existing memory API access remains owner-only. Do not interpret these artifacts as granting any agent access.
+The policy module and schema now have an owner-managed agent registry API, short-lived signed agent tokens, per-request database checks for identity status/membership/grants, and scoped agent memory read/write routes. Revoking, suspending, or changing grants is checked against the database on each request. The API requires the new schema migration to be applied before it can operate; because that migration has not been applied to production, agent management and agent memory routes are not yet live. Existing owner memory routes remain owner-only.
 
 ## Next integration sequence
 
 1. Review and explicitly approve the isolated-tested schema migration before applying it to the production Neon branch.
-2. Add owner-only agent management endpoints and tests.
-3. Issue scoped credentials only after persistence and revocation are working.
-4. Enforce workspace and capability checks on every memory, file, code, and task endpoint.
-5. Add an approval queue for deployment and destructive actions.
-6. Verify with negative tests that cross-workspace access and privilege escalation are impossible.
+2. Review and approve the agent registry API before enabling it on the production service.
+3. Add workspace-scoped capability checks to file, code, and task endpoints before allowing those agent actions.
+4. Add owner approval endpoints for deployment and destructive actions.
+5. Add cross-workspace isolation tests and verify database membership constraints.
