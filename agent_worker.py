@@ -21,6 +21,7 @@ logger = logging.getLogger("ffedoge.agent_worker")
 MAX_OUTPUT_CHARS = 15_000
 MAX_INPUT_CHARS = 12_000
 POLL_SECONDS = 15
+MAX_BACKOFF_SECONDS = 300
 REQUEST_TIMEOUT_SECONDS = 20
 MODEL_TIMEOUT_SECONDS = 90
 
@@ -177,20 +178,25 @@ def main() -> int:
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     logger.info("FFEDOGE agent worker started.")
+    failure_count = 0
     while not stopping:
         try:
             worked = run_once(api)
+            failure_count = 0
         except WorkerError as exc:
             if exc.status in {401, 403}:
                 logger.error("Agent authorization expired or was denied; worker stopped.")
                 return 3
+            failure_count += 1
             logger.warning("Agent worker request failed; retrying after backoff.")
             worked = False
         except Exception:
+            failure_count += 1
             logger.exception("Unexpected worker failure; retrying after backoff.")
             worked = False
         if not worked and not stopping:
-            time.sleep(POLL_SECONDS)
+            delay = min(POLL_SECONDS * (2 ** max(0, failure_count - 1)), MAX_BACKOFF_SECONDS)
+            time.sleep(delay)
     logger.info("FFEDOGE agent worker stopped cleanly.")
     return 0
 
