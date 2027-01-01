@@ -362,14 +362,8 @@ def refresh_agent_token():
 
             next_refresh_token = secrets.token_urlsafe(48)
             next_refresh_id = str(uuid.uuid4())
-            conn.execute(
-                """
-                UPDATE public.agent_refresh_tokens
-                SET used_at = now(), replaced_by = %s
-                WHERE refresh_token_id = %s AND used_at IS NULL AND revoked_at IS NULL
-                """,
-                (next_refresh_id, row["refresh_token_id"]),
-            )
+            # Insert the successor before linking it from the consumed token;
+            # replaced_by is a self-referential foreign key.
             conn.execute(
                 """
                 INSERT INTO public.agent_refresh_tokens
@@ -383,6 +377,14 @@ def refresh_agent_token():
                     hashlib.sha256(next_refresh_token.encode("utf-8")).hexdigest(),
                     row["refresh_token_id"],
                 ),
+            )
+            conn.execute(
+                """
+                UPDATE public.agent_refresh_tokens
+                SET used_at = now(), replaced_by = %s
+                WHERE refresh_token_id = %s AND used_at IS NULL AND revoked_at IS NULL
+                """,
+                (next_refresh_id, row["refresh_token_id"]),
             )
             issued_at_ns = time.time_ns()
             access_token = memory._serializer().dumps({
