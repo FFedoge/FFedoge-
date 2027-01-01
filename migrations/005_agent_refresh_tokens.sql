@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS public.agent_refresh_tokens (
     expires_at timestamptz NOT NULL,
     used_at timestamptz,
     revoked_at timestamptz,
+    replaced_by uuid REFERENCES public.agent_refresh_tokens(refresh_token_id),
     created_at timestamptz NOT NULL DEFAULT now(),
     CHECK (expires_at > issued_at)
 );
