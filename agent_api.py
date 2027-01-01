@@ -28,7 +28,7 @@ agent_api = Blueprint("agent_api", __name__, url_prefix="/memory")
 AGENT_TOKEN_MAX_AGE_SECONDS = 15 * 60
 AGENT_ROLES = frozenset({"maintainer", "builder", "researcher", "operator", "auditor"})
 ACTIVE_AGENT_CAPABILITIES = frozenset({
-    "memory.read", "memory.write", "tasks.read", "tasks.write",
+    "memory.read", "memory.write", "tasks.read", "tasks.write", "tasks.execute",
     "code.read", "code.write", "code.submit", "deploy.request",
 })
 
