@@ -77,6 +77,19 @@ class AgentApiAuthorizationTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 400)
 
+    def test_agent_creation_rejects_unimplemented_code_capability(self):
+        response = self.client.post(
+            "/memory/agents",
+            headers=self.owner_headers,
+            json={
+                "display_name": "Builder",
+                "role": "builder",
+                "capabilities": ["code.write"],
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("currently enabled", response.get_json()["error"])
+
     def test_agent_memory_endpoint_requires_token(self):
         response = self.client.get("/memory/agent/items")
         self.assertEqual(response.status_code, 401)
