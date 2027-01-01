@@ -114,7 +114,9 @@ def _generate(job: dict, *, client=None, model: str | None = None) -> dict:
     return {"summary": output[:500], "output": output, "model": model_name}
 
 
-def run_once(api: AgentApi, generator=_generate) -> bool:
+def run_once(api: AgentApi, generator=None) -> bool:
+    if generator is None:
+        generator = _generate
     response = api.claim()
     job = response.get("job") if isinstance(response, dict) else None
     if not job:
