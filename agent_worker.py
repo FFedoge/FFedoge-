@@ -13,6 +13,7 @@ import signal
 import stat
 import sys
 import tempfile
+import time
 from threading import Event
 import uuid
 from urllib.error import HTTPError, URLError
@@ -88,10 +89,15 @@ class AgentApi:
     def refresh(self, refresh_token: str):
         if not isinstance(refresh_token, str) or not 40 <= len(refresh_token) <= 256:
             raise WorkerError("Agent refresh credential is invalid.")
-        result = self.request(
-            "POST", "/memory/agent/token/refresh",
-            {"refresh_token": refresh_token}, allow_unauthenticated=True,
-        )
+        previous_access_token = self.token
+        self.token = ""
+        try:
+            result = self.request(
+                "POST", "/memory/agent/token/refresh",
+                {"refresh_token": refresh_token}, allow_unauthenticated=True,
+            )
+        finally:
+            self.token = previous_access_token
         access = result.get("token")
         rotated = result.get("refresh_token")
         expires_in = result.get("expires_in")
