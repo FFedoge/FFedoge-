@@ -171,13 +171,15 @@ def _load_refresh_token(path: str, bootstrap_token: str = "") -> str:
             raise WorkerError("Agent refresh credential is missing.")
         _save_refresh_token(target, bootstrap_token)
     try:
-        info = os.stat(target)
-        if stat.S_IMODE(info.st_mode) & 0o077:
-            raise WorkerError("Agent credential file permissions must be owner-only.")
-        if info.st_size > 4096:
-            raise WorkerError("Agent credential file exceeds its size limit.")
         flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
         descriptor = os.open(target, flags)
+        info = os.fstat(descriptor)
+        if stat.S_IMODE(info.st_mode) & 0o077:
+            os.close(descriptor)
+            raise WorkerError("Agent credential file permissions must be owner-only.")
+        if info.st_size > 4096:
+            os.close(descriptor)
+            raise WorkerError("Agent credential file exceeds its size limit.")
         with os.fdopen(descriptor, "r", encoding="utf-8") as stream:
             payload = json.load(stream)
     except WorkerError:
