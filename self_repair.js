@@ -2,7 +2,11 @@
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.FFEDOGESelfRepair = api;
-  if (root && root.document) {\n    let storage = null;\n    try { storage = root.localStorage; } catch (_) {}\n    api.mount(root.document, storage);\n  }
+  if (root && root.document) {
+    let storage = null;
+    try { storage = root.localStorage; } catch (_) {}
+    api.mount(root.document, storage);
+  }
 })(typeof window !== "undefined" ? window : null, function () {
   "use strict";
 
