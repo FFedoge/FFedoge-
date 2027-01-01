@@ -9,6 +9,30 @@ class ChatEndpointValidationTests(unittest.TestCase):
         app_module.app.config.update(TESTING=True)
         self.client = app_module.app.test_client()
 
+    def test_health_reports_configuration_presence_without_secrets(self):
+        with patch.dict("os.environ", {
+            "DATABASE_URL": "postgresql://private",
+            "FFEDOGE_ADMIN_PASSWORD_HASH": "private-hash",
+            "FFEDOGE_SESSION_SECRET": "private-secret",
+        }):
+            response = self.client.get("/health")
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertEqual(data["status"], "online")
+        self.assertTrue(data["memory_auth_configured"])
+        self.assertTrue(data["memory_database_configured"])
+        self.assertNotIn("private", response.get_data(as_text=True))
+
+    def test_health_reports_missing_memory_configuration(self):
+        with patch.dict("os.environ", {
+            "DATABASE_URL": "",
+            "FFEDOGE_ADMIN_PASSWORD_HASH": "",
+            "FFEDOGE_SESSION_SECRET": "",
+        }):
+            response = self.client.get("/health")
+        self.assertFalse(response.get_json()["memory_auth_configured"])
+        self.assertFalse(response.get_json()["memory_database_configured"])
+
     def test_rejects_non_json_and_non_object_payloads(self):
         response = self.client.post("/chat", data="not json", content_type="text/plain")
         self.assertEqual(response.status_code, 400)
