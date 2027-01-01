@@ -76,7 +76,8 @@ class AgentWorkerTests(unittest.TestCase):
             "FFEDOGE_AGENT_WORKER_ENABLED": "true",
             "FFEDOGE_AGENT_AI_ENABLED": "true",
             "FFEDOGE_API_BASE_URL": "https://api.example.test",
-            "FFEDOGE_AGENT_TOKEN": "short-lived-token",
+            "FFEDOGE_AGENT_CREDENTIAL_FILE": "/tmp/ffedoge-worker-test/credentials.json",
+            "FFEDOGE_AGENT_REFRESH_TOKEN": "r" * 60,
         }
         handlers = {}
         def capture_signal(signum, handler):
