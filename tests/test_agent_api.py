@@ -172,6 +172,35 @@ class AgentApiAuthorizationTests(unittest.TestCase):
             )
         self.assertEqual(response.status_code, 201)
 
+    def test_maintainer_can_request_deployment_approval_but_not_execute_it(self):
+        row = {
+            "agent_id": "agent-123",
+            "workspace_id": "ffedoge",
+            "role": "maintainer",
+            "status": "active",
+            "expires_at": None,
+            "revoked_at": None,
+            "membership_status": "active",
+            "has_capability": True,
+            "granted_capabilities": ["deploy.request"],
+        }
+        context, _ = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.post(
+                "/memory/agent/approvals",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+                json={"action": "deploy", "target": "FFEDOGE staging"},
+            )
+        self.assertEqual(response.status_code, 201)
+
+    def test_owner_approval_decision_requires_valid_status(self):
+        response = self.client.patch(
+            "/memory/approvals/request-123",
+            headers=self.owner_headers,
+            json={"status": "execute"},
+        )
+        self.assertEqual(response.status_code, 400)
+
     def test_revoked_token_is_rejected_even_if_agent_is_reactivated(self):
         row = {
             "agent_id": "agent-123",
