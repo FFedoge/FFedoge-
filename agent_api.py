@@ -60,11 +60,11 @@ def require_agent_capability(capability):
 
             agent_id = payload.get("sub")
             workspace_id = payload.get("workspace")
-            issued_at = payload.get("iat")
+            issued_at_ns = payload.get("iat_ns")
             if (payload.get("scope") != "agent"
                     or not isinstance(agent_id, str)
                     or not isinstance(workspace_id, str)
-                    or not isinstance(issued_at, int)):
+                    or not isinstance(issued_at_ns, int)):
                 return _error("Agent token is invalid.", 401)
 
             try:
@@ -99,7 +99,7 @@ def require_agent_capability(capability):
                     return _error("Agent access has been suspended or revoked.", 403)
                 if row["expires_at"] and row["expires_at"].timestamp() <= time.time():
                     return _error("Agent identity has expired.", 403)
-                if row["revoked_at"] and issued_at <= int(row["revoked_at"].timestamp()):
+                if row["revoked_at"] and issued_at_ns <= int(row["revoked_at"].timestamp() * 1_000_000_000):
                     return _error("Agent token was invalidated. Request a new token.", 401)
                 if not row["has_capability"] or not is_authorized(row["role"], capability):
                     return _error("Agent lacks the required capability.", 403)
@@ -237,10 +237,10 @@ def issue_agent_token(agent_id):
                 (agent_id,),
             ).fetchall()
             capabilities = [item["capability"] for item in grants]
-            issued_at = int(time.time())
+            issued_at_ns = time.time_ns()
             token = memory._serializer().dumps({
                 "sub": agent_id, "scope": "agent", "workspace": row["workspace_id"],
-                "iat": issued_at,
+                "iat_ns": issued_at_ns,
             })
             _audit(
                 conn, workspace_id=row["workspace_id"], principal_id="admin",
