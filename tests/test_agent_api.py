@@ -62,6 +62,40 @@ class AgentApiAuthorizationTests(unittest.TestCase):
             )
         self.assertEqual(response.status_code, 401)
 
+    def test_refresh_endpoint_rotates_credential_and_persists_digest(self):
+        row = {
+            "refresh_token_id": "old-refresh-id",
+            "family_id": "family-123",
+            "workspace_id": "ffedoge",
+            "agent_id": "agent-123",
+            "expires_at": datetime.fromtimestamp(time.time() + 3600, timezone.utc),
+            "used_at": None,
+            "revoked_at": None,
+            "agent_status": "active",
+            "role": "builder",
+            "agent_expires_at": None,
+            "agent_revoked_at": None,
+            "membership_status": "active",
+        }
+        context, conn = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.post(
+                "/memory/agent/token/refresh", json={"refresh_token": "r" * 60}
+            )
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertTrue(data["token"])
+        self.assertTrue(data["refresh_token"])
+        self.assertNotEqual(data["refresh_token"], "r" * 60)
+        inserts = [
+            call for call in conn.execute.call_args_list
+            if "INSERT INTO public.agent_refresh_tokens" in call.args[0]
+        ]
+        self.assertEqual(len(inserts), 1)
+        stored_hash = inserts[0].args[1][4]
+        self.assertEqual(stored_hash, hashlib.sha256(data["refresh_token"].encode()).hexdigest())
+        self.assertNotEqual(stored_hash, data["refresh_token"])
+
     def test_agent_management_requires_owner_authentication(self):
         response = self.client.get("/memory/agents")
         self.assertEqual(response.status_code, 401)
