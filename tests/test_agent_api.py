@@ -287,7 +287,7 @@ class AgentApiAuthorizationTests(unittest.TestCase):
             "revoked_at": None,
             "membership_status": "active",
             "has_capability": True,
-            "granted_capabilities": ["deploy.request"],
+            "granted_capabilities": ["approval.request"],
         }
         context, _ = self.database_context(row)
         with patch.object(agent_api.memory, "_connect", return_value=context):
@@ -297,6 +297,39 @@ class AgentApiAuthorizationTests(unittest.TestCase):
                 json={"action": "deploy", "target": "staging"},
             )
         self.assertEqual(response.status_code, 201)
+
+    def test_agent_can_request_code_submission_approval_but_cannot_submit_it(self):
+        row = {
+            "agent_id": "agent-123",
+            "workspace_id": "ffedoge",
+            "role": "builder",
+            "status": "active",
+            "expires_at": None,
+            "revoked_at": None,
+            "membership_status": "active",
+            "has_capability": True,
+            "granted_capabilities": ["approval.request"],
+        }
+        context, conn = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.post(
+                "/memory/agent/approvals",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+                json={
+                    "action": "code.submit",
+                    "target": "ffedoge-agent/agent-123",
+                    "details": {"reason": "Request review of tested changes."},
+                },
+            )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.get_json()["execution"], "not_performed")
+        insert_calls = [
+            call for call in conn.execute.call_args_list
+            if "INSERT INTO public.agent_approvals" in call.args[0]
+        ]
+        self.assertEqual(len(insert_calls), 1)
+        self.assertIn("code.submit", insert_calls[0].args[1])
+        self.assertIn("ffedoge-agent/agent-123", insert_calls[0].args[1])
 
     def test_agent_cannot_submit_arbitrary_approval_target(self):
         row = {
@@ -308,7 +341,7 @@ class AgentApiAuthorizationTests(unittest.TestCase):
             "revoked_at": None,
             "membership_status": "active",
             "has_capability": True,
-            "granted_capabilities": ["deploy.request"],
+            "granted_capabilities": ["approval.request"],
         }
         context, _ = self.database_context(row)
         with patch.object(agent_api.memory, "_connect", return_value=context):
@@ -440,7 +473,7 @@ class AgentApiAuthorizationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()["content"], "print(1)")
 
-    def test_builder_cannot_publish_detected_secret_in_pull_request_description(self):
+    def test_builder_cannot_submit_pull_request_without_owner_approval(self):
         row = {
             "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
             "status": "active", "expires_at": None, "revoked_at": None,
@@ -459,10 +492,10 @@ class AgentApiAuthorizationTests(unittest.TestCase):
                     "body": "Credential: ghp_" + "a" * 36,
                 },
             )
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 403)
         create_pr.assert_not_called()
 
-    def test_builder_can_submit_draft_pull_request_for_owner_review(self):
+    def test_builder_cannot_submit_draft_pull_request_without_owner_approval(self):
         row = {
             "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
             "status": "active", "expires_at": None, "revoked_at": None,
@@ -485,8 +518,7 @@ class AgentApiAuthorizationTests(unittest.TestCase):
                 headers={"Authorization": "Bearer " + self.agent_token()},
                 json={"title": "Agent changes", "body": "Review requested."},
             )
-        self.assertEqual(response.status_code, 201)
-        self.assertEqual(response.get_json()["base"], "feature/autonomous-diagnostics-self-repair")
+        self.assertEqual(response.status_code, 403)
 
     def test_builder_repository_write_rejects_secret_content_before_github_call(self):
         row = {
@@ -585,9 +617,8 @@ class AgentApiAuthorizationTests(unittest.TestCase):
                 headers={"Authorization": "Bearer " + self.agent_token()},
                 json={"title": "Review agent changes", "body": "Please review."},
             )
-        self.assertEqual(response.status_code, 201)
-        self.assertEqual(response.get_json()["number"], 41)
-        create_pr.assert_called_once()
+        self.assertEqual(response.status_code, 403)
+        create_pr.assert_not_called()
 
     def test_owner_can_queue_job_for_agent_with_execution_grant(self):
         row = {
