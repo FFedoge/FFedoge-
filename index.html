@@ -393,6 +393,22 @@ initSecurityShield();
    "show projects":["creative","creativeList",()=>getLocal("creative_projects").length," creative projects"],
    "list projects":["creative","creativeList",()=>getLocal("creative_projects").length," creative projects"]
   };
+  const addMatch=q.match(/^(?:add|create) task\\s+(.+)$/);
+  if(addMatch){
+   const task=addMatch[1].trim(),tasks=getLocal("business_tasks");
+   if(!task){feedback("Enter a task description. Example: add task call the grant office.");return}
+   if(!Array.isArray(tasks)){feedback("Task data is invalid; no changes were made.");return}
+   tasks.push({task,done:false});
+   try{localStorage.setItem("ffedoge_business_tasks",JSON.stringify(tasks));go("business");const list=byId("businessTaskList");if(list)list.scrollIntoView({behavior:"smooth",block:"center"});refreshReadouts();feedback("Task added and saved: "+task);input.value="";return}catch(_){feedback("Could not save the task. Browser storage may be unavailable.");return}
+  }
+  const completeMatch=q.match(/^(?:complete|finish|done|mark) task\\s+(\\d+)(?:\\s+done|\\s+complete)?$/);
+  if(completeMatch){
+   const index=Number(completeMatch[1])-1,tasks=getLocal("business_tasks");
+   if(!Array.isArray(tasks)||index<0||index>=tasks.length){feedback("Task number not found. Use show tasks to see the task list.");return}
+   if(tasks[index].done||tasks[index].completed){feedback("That task is already complete: "+(tasks[index].task||"Task "+(index+1)));return}
+   tasks[index].done=true;
+   try{localStorage.setItem("ffedoge_business_tasks",JSON.stringify(tasks));go("business");const list=byId("businessTaskList");if(list)list.scrollIntoView({behavior:"smooth",block:"center"});refreshReadouts();feedback("Completed and saved task "+(index+1)+": "+(tasks[index].task||""));input.value="";return}catch(_){feedback("Could not save the task update. Browser storage may be unavailable.");return}
+  }
   const view=localViews[q];
   if(view){go(view[0]);const target=byId(view[1]);if(target){target.scrollIntoView({behavior:"smooth",block:"center"});feedback("Showing "+view[2]()+view[3]+".")}input.value="";return}
   const match=sections.find(([id,words])=>id===q||words.split(" ").includes(q)||words.includes(q)||id.includes(q));
@@ -402,7 +418,7 @@ initSecurityShield();
   if(q==="save memory"){go("memory");byId("memoryTitle")?.focus();feedback("Local Memory Center opened. Enter a title and content to save.");input.value="";return}
   const target=sections.find(([,words])=>words.includes(q));
   if(target){go(target[0]);input.value="";return}
-  feedback("No command matched “"+q+"”. Try: show task, show tasks, show opportunities, show income, show projects, intelligence, business, creative, memory, mission, backup, or ask AI.");
+  feedback("No command matched “"+q+"”. Try: show tasks, add task [description], complete task [number], show opportunities, show income, show projects, intelligence, business, creative, memory, mission, backup, or ask AI.");
  }
  byId("holoCommandRun")?.addEventListener("click",execute);
  byId("holoCommand")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();execute()}if(e.key==="Escape"){e.currentTarget.value="";feedback("Command cleared.")}});
