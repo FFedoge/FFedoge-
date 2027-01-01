@@ -757,6 +757,7 @@ class AgentApiAuthorizationTests(unittest.TestCase):
 
     def test_agent_can_claim_scoped_job_with_execution_grant(self):
         row = {
+            "mode": "autonomous",
             "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
             "status": "active", "expires_at": None, "revoked_at": None,
             "membership_status": "active", "has_capability": True,
