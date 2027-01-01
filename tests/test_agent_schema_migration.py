@@ -70,5 +70,24 @@ class AgentJobsMigrationTests(unittest.TestCase):
         self.assertIn("('agent_jobs_schema', '1')", self.sql)
 
 
+class AgentRefreshTokensMigrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.sql = pathlib.Path("migrations/005_agent_refresh_tokens.sql").read_text()
+
+    def test_migration_stores_only_hashes_and_supports_rotation(self):
+        self.assertIn("CREATE TABLE IF NOT EXISTS public.agent_refresh_tokens", self.sql)
+        self.assertIn("token_hash char(64) NOT NULL UNIQUE", self.sql)
+        self.assertIn("parent_token_id uuid", self.sql)
+        self.assertIn("replaced_by uuid", self.sql)
+        self.assertIn("family_id uuid NOT NULL", self.sql)
+
+    def test_refresh_token_migration_is_additive_and_versioned(self):
+        upper = self.sql.upper()
+        self.assertNotIn("DROP TABLE", upper)
+        self.assertNotIn("TRUNCATE", upper)
+        self.assertIn("('agent_refresh_tokens_schema', '1')", self.sql)
+        self.assertIn("ON CONFLICT (key) DO UPDATE", self.sql)
+
 if __name__ == "__main__":
     unittest.main()
