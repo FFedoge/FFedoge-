@@ -55,7 +55,7 @@ class AgentWorkerTests(unittest.TestCase):
         with patch.dict(os.environ, env, clear=True), \
              patch.object(agent_worker, "run_once", side_effect=agent_worker.WorkerError("denied", status=401)), \
              patch.object(agent_worker.logger, "error"), \
-             patch.object(agent_worker.time, "sleep") as sleep:
+             patch.object(agent_worker.Event, "wait") as sleep:
             self.assertEqual(agent_worker.main(), 3)
         sleep.assert_not_called()
 
