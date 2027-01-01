@@ -1,0 +1,154 @@
+import os
+import time
+import unittest
+from datetime import datetime, timezone
+from unittest.mock import MagicMock, patch
+
+from flask import Flask
+from werkzeug.security import generate_password_hash
+
+import agent_api
+import memory_api
+
+
+class AgentApiAuthorizationTests(unittest.TestCase):
+    def setUp(self):
+        self.env = patch.dict(os.environ, {
+            "DATABASE_URL": "postgresql://test:test@localhost/test",
+            "FFEDOGE_ADMIN_PASSWORD_HASH": generate_password_hash("correct-horse-battery"),
+            "FFEDOGE_SESSION_SECRET": "test-only-session-secret-that-is-long-enough",
+        })
+        self.env.start()
+        app = Flask(__name__)
+        app.register_blueprint(memory_api.memory_api)
+        app.register_blueprint(agent_api.agent_api)
+        app.config.update(TESTING=True)
+        self.client = app.test_client()
+        self.owner_token = memory_api._serializer().dumps(
+            {"sub": "admin", "scope": "memory"}
+        )
+        self.owner_headers = {"Authorization": "Bearer " + self.owner_token}
+
+    def tearDown(self):
+        self.env.stop()
+
+    def agent_token(self, issued_at=None):
+        return memory_api._serializer().dumps({
+            "sub": "agent-123",
+            "scope": "agent",
+            "workspace": "ffedoge",
+            "iat": int(time.time()) if issued_at is None else issued_at,
+        })
+
+    @staticmethod
+    def database_context(row):
+        conn = MagicMock()
+        conn.execute.return_value.fetchone.return_value = row
+        context = MagicMock()
+        context.__enter__.return_value = conn
+        context.__exit__.return_value = False
+        return context, conn
+
+    def test_agent_management_requires_owner_authentication(self):
+        response = self.client.get("/memory/agents")
+        self.assertEqual(response.status_code, 401)
+
+    def test_agent_creation_rejects_owner_role_before_database_access(self):
+        response = self.client.post(
+            "/memory/agents",
+            headers=self.owner_headers,
+            json={
+                "display_name": "Unsafe Agent",
+                "role": "owner",
+                "capabilities": ["memory.read"],
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_agent_creation_rejects_escalated_capability_before_database_access(self):
+        response = self.client.post(
+            "/memory/agents",
+            headers=self.owner_headers,
+            json={
+                "display_name": "Builder",
+                "role": "builder",
+                "capabilities": ["code.write", "deploy.execute"],
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_agent_memory_endpoint_requires_token(self):
+        response = self.client.get("/memory/agent/items")
+        self.assertEqual(response.status_code, 401)
+
+    def test_agent_memory_endpoint_rejects_invalid_token(self):
+        response = self.client.get(
+            "/memory/agent/items",
+            headers={"Authorization": "Bearer not-a-token"},
+        )
+        self.assertEqual(response.status_code, 401)
+
+    def test_active_agent_with_grant_can_open_scoped_session(self):
+        row = {
+            "agent_id": "agent-123",
+            "workspace_id": "ffedoge",
+            "role": "builder",
+            "status": "active",
+            "expires_at": None,
+            "revoked_at": None,
+            "membership_status": "active",
+            "has_capability": True,
+        }
+        context, _ = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.get(
+                "/memory/agent/session",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["agent_id"], "agent-123")
+        self.assertEqual(response.get_json()["workspace"], "ffedoge")
+        self.assertEqual(response.get_json()["role"], "builder")
+
+    def test_agent_without_persisted_capability_is_denied(self):
+        row = {
+            "agent_id": "agent-123",
+            "workspace_id": "ffedoge",
+            "role": "builder",
+            "status": "active",
+            "expires_at": None,
+            "revoked_at": None,
+            "membership_status": "active",
+            "has_capability": False,
+        }
+        context, _ = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.get(
+                "/memory/agent/session",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+            )
+        self.assertEqual(response.status_code, 403)
+
+    def test_revoked_token_is_rejected_even_if_agent_is_reactivated(self):
+        row = {
+            "agent_id": "agent-123",
+            "workspace_id": "ffedoge",
+            "role": "builder",
+            "status": "active",
+            "expires_at": None,
+            "revoked_at": datetime.now(timezone.utc),
+            "membership_status": "active",
+            "has_capability": True,
+        }
+        context, _ = self.database_context(row)
+        old_token = self.agent_token(issued_at=int(time.time()) - 60)
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.get(
+                "/memory/agent/session",
+                headers={"Authorization": "Bearer " + old_token},
+            )
+        self.assertEqual(response.status_code, 401)
+
+
+if __name__ == "__main__":
+    unittest.main()
