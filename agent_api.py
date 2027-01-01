@@ -585,3 +585,61 @@ def owner_decide_approval(approval_id):
     except (memory.MemoryConfigurationError, psycopg.Error):
         current_app.logger.exception("Unable to decide agent approval request.")
         return _error("Approval decision could not be saved.", 503)
+
+
+
+@agent_api.put("/agents/<agent_id>/capabilities")
+@memory.require_memory_auth
+def update_agent_capabilities(agent_id):
+    data = request.get_json(silent=True)
+    requested = data.get("capabilities") if isinstance(data, dict) else None
+    if not isinstance(requested, list) or len(requested) > 30:
+        return _error("Capabilities must be a list of up to 30 entries.", 400)
+    try:
+        with memory._connect() as conn:
+            agent = conn.execute(
+                """
+                SELECT role, status FROM public.agent_identities
+                WHERE agent_id = %s AND workspace_id = 'ffedoge'
+                """,
+                (agent_id,),
+            ).fetchone()
+            if not agent:
+                return _error("Agent not found.", 404)
+            role = agent["role"]
+            approved = validate_requested_capabilities(role, requested)
+            normalized = [
+                item.strip().lower() for item in requested if isinstance(item, str)
+            ]
+            if (len(normalized) != len(requested)
+                    or len(set(normalized)) != len(normalized)
+                    or set(approved) != set(normalized)):
+                return _error("One or more capabilities are not permitted for this role.", 400)
+            if not set(normalized).issubset(ACTIVE_AGENT_CAPABILITIES):
+                return _error(
+                    "Only implemented memory, checkpoint, and deployment-request capabilities can be granted.",
+                    400,
+                )
+            conn.execute(
+                "DELETE FROM public.agent_capability_grants WHERE agent_id = %s",
+                (agent_id,),
+            )
+            for capability in approved:
+                conn.execute(
+                    """
+                    INSERT INTO public.agent_capability_grants
+                        (agent_id, capability, granted_by, created_at)
+                    VALUES (%s, %s, 'admin', now())
+                    """,
+                    (agent_id, capability),
+                )
+            _audit(
+                conn, workspace_id="ffedoge", principal_id="admin",
+                agent_id=agent_id, capability="agents.manage",
+                action="agent.capabilities_changed", target=agent_id,
+                details={"capabilities": list(approved)},
+            )
+        return jsonify({"agent_id": agent_id, "capabilities": list(approved)})
+    except (memory.MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Unable to update agent capability grants.")
+        return _error("Agent capabilities could not be updated.", 503)
