@@ -11,6 +11,13 @@ class ChatEndpointValidationTests(unittest.TestCase):
             app_module._chat_request_times.clear()
         self.client = app_module.app.test_client()
 
+    def test_sensitive_api_responses_receive_security_headers_and_no_store(self):
+        response = self.client.get("/health")
+        self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(response.headers["Referrer-Policy"], "no-referrer")
+        self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+
     def test_health_reports_configuration_presence_without_secrets(self):
         with patch.dict("os.environ", {
             "DATABASE_URL": "postgresql://private",
