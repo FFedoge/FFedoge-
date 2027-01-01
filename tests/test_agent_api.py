@@ -538,6 +538,54 @@ class AgentApiAuthorizationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json()["job"]["job_id"], "job-123")
 
+    def test_agent_can_renew_its_active_job_lease(self):
+        auth_row = {
+            "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
+            "status": "active", "expires_at": None, "revoked_at": None,
+            "membership_status": "active", "has_capability": True,
+            "granted_capabilities": ["tasks.execute"],
+        }
+        lease_row = {"job_id": "job-123", "status": "running", "lease_expires_at": None}
+        conn = MagicMock()
+        auth_result, update_result = MagicMock(), MagicMock()
+        auth_result.fetchone.return_value = auth_row
+        update_result.fetchone.return_value = lease_row
+        conn.execute.side_effect = [auth_result, update_result]
+        context = MagicMock()
+        context.__enter__.return_value = conn
+        context.__exit__.return_value = False
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.post(
+                "/memory/agent/jobs/job-123/heartbeat",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+                json={},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["job"]["status"], "running")
+
+    def test_agent_cannot_renew_another_agents_job_lease(self):
+        auth_row = {
+            "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
+            "status": "active", "expires_at": None, "revoked_at": None,
+            "membership_status": "active", "has_capability": True,
+            "granted_capabilities": ["tasks.execute"],
+        }
+        conn = MagicMock()
+        auth_result, update_result = MagicMock(), MagicMock()
+        auth_result.fetchone.return_value = auth_row
+        update_result.fetchone.return_value = None
+        conn.execute.side_effect = [auth_result, update_result]
+        context = MagicMock()
+        context.__enter__.return_value = conn
+        context.__exit__.return_value = False
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.post(
+                "/memory/agent/jobs/job-other/heartbeat",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+                json={},
+            )
+        self.assertEqual(response.status_code, 409)
+
     def test_agent_can_complete_only_its_running_job(self):
         auth_row = {
             "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
