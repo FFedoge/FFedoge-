@@ -67,7 +67,10 @@ class AgentApi:
                 raw = response.read(100_001)
                 if len(raw) > 100_000:
                     raise WorkerError("Agent API response exceeded its size limit.")
-                return json.loads(raw.decode("utf-8")) if raw else {}
+                parsed = json.loads(raw.decode("utf-8")) if raw else {}
+                if not isinstance(parsed, dict):
+                    raise WorkerError("Agent API returned an invalid response.")
+                return parsed
         except HTTPError as exc:
             raise WorkerError(
                 "Agent API rejected the worker request.", status=exc.code
@@ -102,6 +105,8 @@ def _generate(job: dict, *, client=None, model: str | None = None) -> dict:
         raise WorkerError("Job input exceeds the worker limit.")
 
     if client is None:
+        if os.environ.get("FFEDOGE_AGENT_AI_ENABLED", "").strip().lower() != "true":
+            raise WorkerError("AI job execution is disabled. Explicitly enable FFEDOGE_AGENT_AI_ENABLED after reviewing provider costs.")
         from openai import OpenAI
         api_key = os.environ.get("OPENAI_API_KEY", "").strip()
         if not api_key:
@@ -168,7 +173,14 @@ def main() -> int:
     if not base_url.startswith("https://") or not token:
         logger.error("Agent API URL or agent token is missing or invalid.")
         return 2
-    api = AgentApi(base_url, token)
+    if os.environ.get("FFEDOGE_AGENT_AI_ENABLED", "").strip().lower() != "true":
+        logger.error("AI job execution is disabled. Set FFEDOGE_AGENT_AI_ENABLED=true only after reviewing provider costs.")
+        return 2
+    try:
+        api = AgentApi(base_url, token)
+    except WorkerError:
+        logger.error("Agent API configuration is invalid; worker stopped.")
+        return 2
     stop_event = Event()
 
     def stop(_signum, _frame):
