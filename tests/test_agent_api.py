@@ -260,6 +260,45 @@ class AgentApiAuthorizationTests(unittest.TestCase):
             )
         self.assertEqual(response.status_code, 400)
 
+    def test_builder_can_read_repository_file_on_scoped_branch(self):
+        row = {
+            "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
+            "status": "active", "expires_at": None, "revoked_at": None,
+            "membership_status": "active", "has_capability": True,
+            "granted_capabilities": ["code.read"],
+        }
+        context, _ = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context), patch.object(
+            agent_api, "read_agent_file",
+            return_value={"path": "app.py", "branch": "ffedoge-agent/agent-123", "content": "print(1)", "sha": "blob"},
+        ):
+            response = self.client.get(
+                "/memory/agent/repository/file?path=app.py",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["content"], "print(1)")
+
+    def test_builder_can_write_repository_file_on_scoped_branch(self):
+        row = {
+            "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
+            "status": "active", "expires_at": None, "revoked_at": None,
+            "membership_status": "active", "has_capability": True,
+            "granted_capabilities": ["code.write"],
+        }
+        context, _ = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context), patch.object(
+            agent_api, "write_agent_file",
+            return_value={"path": "app.py", "branch": "ffedoge-agent/agent-123", "commit_sha": "commit"},
+        ):
+            response = self.client.put(
+                "/memory/agent/repository/file",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+                json={"path": "app.py", "content": "print(2)", "message": "Update app"},
+            )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.get_json()["branch"], "ffedoge-agent/agent-123")
+
     def test_revoked_token_is_rejected_even_if_agent_is_reactivated(self):
         row = {
             "agent_id": "agent-123",
