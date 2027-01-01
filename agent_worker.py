@@ -15,6 +15,7 @@ import time
 import uuid
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
 
 logger = logging.getLogger("ffedoge.agent_worker")
 MAX_OUTPUT_CHARS = 15_000
@@ -32,8 +33,21 @@ class WorkerError(RuntimeError):
 
 class AgentApi:
     def __init__(self, base_url: str, token: str):
-        self.base_url = base_url.rstrip("/")
-        self.token = token
+        if not isinstance(base_url, str) or not isinstance(token, str) or not token.strip():
+            raise WorkerError("Agent API URL or token is missing or invalid.")
+        try:
+            parsed = urlsplit(base_url.strip())
+            hostname = parsed.hostname
+            port = parsed.port
+        except ValueError:
+            raise WorkerError("Agent API URL is invalid.") from None
+        if (parsed.scheme != "https" or not hostname or parsed.username
+                or parsed.password or parsed.query or parsed.fragment):
+            raise WorkerError("Agent API URL must be HTTPS without embedded credentials, query, or fragment.")
+        if port is not None and not 1 <= port <= 65535:
+            raise WorkerError("Agent API URL port is invalid.")
+        self.base_url = base_url.strip().rstrip("/")
+        self.token = token.strip()
 
     def request(self, method: str, path: str, payload: dict | None = None):
         body = json.dumps(payload).encode("utf-8") if payload is not None else None
