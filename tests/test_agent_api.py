@@ -189,9 +189,30 @@ class AgentApiAuthorizationTests(unittest.TestCase):
             response = self.client.post(
                 "/memory/agent/approvals",
                 headers={"Authorization": "Bearer " + self.agent_token()},
-                json={"action": "deploy", "target": "FFEDOGE staging"},
+                json={"action": "deploy", "target": "staging"},
             )
         self.assertEqual(response.status_code, 201)
+
+    def test_agent_cannot_submit_arbitrary_approval_target(self):
+        row = {
+            "agent_id": "agent-123",
+            "workspace_id": "ffedoge",
+            "role": "maintainer",
+            "status": "active",
+            "expires_at": None,
+            "revoked_at": None,
+            "membership_status": "active",
+            "has_capability": True,
+            "granted_capabilities": ["deploy.request"],
+        }
+        context, _ = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.post(
+                "/memory/agent/approvals",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+                json={"action": "deploy", "target": "https://example.com/secret"},
+            )
+        self.assertEqual(response.status_code, 400)
 
     def test_owner_approval_decision_requires_valid_status(self):
         response = self.client.patch(
