@@ -16,10 +16,10 @@ Pull request: #6 (draft; not merged)
 - Scoped memory/checkpoint routes, audit events, owner approvals, and a durable agent job queue.
 - Job leases, bounded retries, owner cancellation, and completion reporting.
 - Restricted GitHub file workspace with allowlisted text files, per-agent branches, secret-pattern screening, and draft pull requests; no merge or deployment.
-- Opt-in text-only worker with mocked tests, bounded inputs/outputs, graceful shutdown, no shell/tools/browser access, and a second explicit AI-spend enablement gate (`FFEDOGE_AGENT_AI_ENABLED=true`). The worker refuses to start without both enablement flags.
+- Opt-in text-only worker with mocked tests, bounded inputs/outputs, graceful shutdown, no shell/tools/browser access, a separate explicit AI-spend enablement gate, and automatic access-token renewal using rotating one-time refresh credentials persisted in a protected owner-only file.
 - Worker API configuration now rejects non-HTTPS endpoints and URLs containing embedded credentials, query strings, or fragments; it rejects non-object API responses and tests cover endpoint validation, spend-gate enforcement, and fail-closed behavior on expired/revoked credentials.
 - Code commit `afa395e7af4181fca6f710c0487522e0ab2e91c8` passed both GitHub Actions workflows: frontend code tests succeeded and backend checks succeeded (111 tests).
-- Agent schema migrations 003 and 004 were tested on an isolated Neon branch only. Migration 005 is new and has not yet been applied to any production database.
+- Agent schema migrations 003 and 004 were tested on an isolated Neon branch only. Migration 005 has CI/source validation but has not yet been applied to an isolated or production database.
 
 ## Free work still possible before production
 
@@ -32,7 +32,7 @@ Pull request: #6 (draft; not merged)
 
 ## Explicit blockers (not completed)
 
-1. **Credential renewal deployment:** One-time 30-day refresh tokens, hash-only storage, rotation, replay detection/family revocation, and atomic 0600 worker-side persistence are implemented in the development branch. Migration 005 has not been applied to production, and a durable protected credential path has not been configured. A lost refresh response after server-side rotation requires owner re-issuance; this recovery path still needs staging verification.
+1. **Credential renewal deployment:** One-time 30-day refresh tokens, hash-only storage, rotation, replay detection/family revocation, and atomic 0600 worker-side persistence are implemented in the development branch. Migration 005 has not been applied to the isolated or production database, and a durable protected credential path has not been configured. A lost refresh response after server-side rotation requires owner re-issuance; this recovery path still needs staging verification.
 2. **Production schema:** Migrations 003 and 004 have not been applied to production Neon. The agent registry and job queue are not live there.
 3. **Production code:** PR #6 is a draft and has not been merged. The Render service still runs `main`.
 4. **GitHub backend credential:** Render does not have `FFEDOGE_GITHUB_TOKEN`; the backend GitHub workspace is not configured. ChatGPT's GitHub connection is separate.
@@ -47,7 +47,7 @@ Pull request: #6 (draft; not merged)
 - Review and approve production migrations separately; verify backups and rollback plan first.
 - Establish real owner identity/membership mapping and prove cross-workspace isolation with tests.
 - Provide GitHub credentials directly to the server secret manager; never through chat or source code.
-- Apply migration 005 and verify credential rotation, replay revocation, lost-response recovery, and durable worker credential storage on staging before continuous operation.
+- Apply migration 005 to an isolated staging database and verify credential issuance, rotation, replay revocation, lost-response recovery, and durable worker credential storage before continuous operation.
 - Choose a provider only after confirming cost, quota, data handling, and a hard spending limit.
 - Test on staging; verify audit trails, revocation, cancellation, job expiry, rate limits, and failure recovery.
 - Keep production deployment, merges, secrets, destructive recovery, and permission changes owner-controlled.
