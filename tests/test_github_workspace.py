@@ -112,6 +112,21 @@ class GitHubWorkspaceOperationTests(unittest.TestCase):
                 workspace.create_agent_pull_request("agent-123", "", "body")
         api.assert_not_called()
 
+    def test_write_rejects_known_secret_patterns_before_network_access(self):
+        secret_samples = (
+            "ghp_" + "a" * 36,
+            "github_pat_" + "a" * 40,
+            "sk-proj-" + "a" * 40,
+            "AKIA" + "A" * 16,
+            "-----BEGIN PRIVATE KEY-----",
+            "postgresql://user:password@db.example.com/app",
+        )
+        for sample in secret_samples:
+            with self.subTest(sample=sample[:8]), patch.object(workspace, "_api") as api:
+                with self.assertRaises(workspace.GitHubWorkspaceError):
+                    workspace.write_agent_file("agent-123", "app.py", sample, "Add file")
+                api.assert_not_called()
+
     def test_write_rejects_oversized_content_before_network_access(self):
         with patch.object(workspace, "_api") as api:
             with self.assertRaises(workspace.GitHubWorkspaceError):
