@@ -525,15 +525,24 @@ class AgentApiAuthorizationTests(unittest.TestCase):
         self.assertEqual(response.get_json()["job"]["job_id"], "job-123")
 
     def test_agent_can_complete_only_its_running_job(self):
-        row = {
+        auth_row = {
             "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
             "status": "active", "expires_at": None, "revoked_at": None,
             "membership_status": "active", "has_capability": True,
             "granted_capabilities": ["tasks.execute"],
+        }
+        job_row = {
             "job_id": "job-123", "status": "succeeded",
             "finished_at": None, "error_code": "",
         }
-        context, _ = self.database_context(row)
+        conn = MagicMock()
+        auth_result, update_result, audit_result = MagicMock(), MagicMock(), MagicMock()
+        auth_result.fetchone.return_value = auth_row
+        update_result.fetchone.return_value = job_row
+        conn.execute.side_effect = [auth_result, update_result, audit_result]
+        context = MagicMock()
+        context.__enter__.return_value = conn
+        context.__exit__.return_value = False
         with patch.object(agent_api.memory, "_connect", return_value=context):
             response = self.client.post(
                 "/memory/agent/jobs/job-123/complete",
