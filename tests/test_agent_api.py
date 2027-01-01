@@ -121,6 +121,10 @@ class AgentApiAuthorizationTests(unittest.TestCase):
             if "INSERT INTO public.agent_refresh_tokens" in call.args[0]
         ]
         self.assertEqual(len(inserts), 1)
+        calls = conn.execute.call_args_list
+        insert_index = next(i for i, call in enumerate(calls) if "INSERT INTO public.agent_refresh_tokens" in call.args[0])
+        link_index = next(i for i, call in enumerate(calls) if "SET used_at = now(), replaced_by = %s" in call.args[0])
+        self.assertLess(insert_index, link_index)
         stored_hash = inserts[0].args[1][4]
         self.assertEqual(stored_hash, hashlib.sha256(data["refresh_token"].encode()).hexdigest())
         self.assertNotEqual(stored_hash, data["refresh_token"])
