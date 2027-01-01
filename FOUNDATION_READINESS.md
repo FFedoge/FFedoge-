@@ -15,6 +15,7 @@ Pull request: #6 (draft; not merged)
 - Job leases, bounded retries, owner cancellation, and completion reporting.
 - Restricted GitHub file workspace with allowlisted text files, per-agent branches, secret-pattern screening, and draft pull requests; no merge or deployment.
 - Opt-in text-only worker with mocked tests, bounded inputs/outputs, graceful shutdown, and no shell/tools/browser access.
+- Worker API configuration now rejects non-HTTPS endpoints and URLs containing embedded credentials, query strings, or fragments; tests cover endpoint validation and fail-closed behavior on expired/revoked credentials.
 - Frontend and backend CI checks pass on the current PR head. Backend suite reports 98 tests; frontend Node checks pass.
 - Agent schema migrations 003 and 004 were tested on an isolated Neon branch only.
 
