@@ -361,6 +361,29 @@ class AgentApiAuthorizationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.get_json()["base"], "feature/autonomous-diagnostics-self-repair")
 
+    def test_builder_repository_write_rejects_secret_content_before_github_call(self):
+        row = {
+            "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
+            "status": "active", "expires_at": None, "revoked_at": None,
+            "membership_status": "active", "has_capability": True,
+            "granted_capabilities": ["code.write"],
+        }
+        context, _ = self.database_context(row)
+        with patch.object(agent_api.memory, "_connect", return_value=context), patch.object(
+            agent_api, "write_agent_file"
+        ) as write_file:
+            response = self.client.put(
+                "/memory/agent/repository/file",
+                headers={"Authorization": "Bearer " + self.agent_token()},
+                json={
+                    "path": "app.py",
+                    "content": "ghp_" + "a" * 36,
+                    "message": "Add file",
+                },
+            )
+        self.assertEqual(response.status_code, 400)
+        write_file.assert_not_called()
+
     def test_builder_can_write_repository_file_on_scoped_branch(self):
         row = {
             "agent_id": "agent-123", "workspace_id": "ffedoge", "role": "builder",
