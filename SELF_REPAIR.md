@@ -43,4 +43,4 @@ The tests cover healthy data, malformed data detection, explicit approval, quara
 
 ## Not yet autonomous
 
-This release does not let AI agents write or deploy code, change permissions, repair Neon/Postgres, rotate secrets, or modify Render services. Those operations require separate authenticated server-side tooling, scoped credentials, backups, approval gates, and integration tests. The dashboard reports these boundaries rather than pretending those capabilities exist.
+This browser-local repair module itself does not modify server code, Neon/Postgres, credentials, or Render services. A separate restricted agent workspace is being developed in `AGENT_PERMISSION_MODEL.md`; it uses per-agent GitHub branches and is not production-enabled until its database migration, hosting credentials, and end-to-end tests are approved. Neither component grants terminal access, secret access, unrestricted phone access, or direct production deployment.
