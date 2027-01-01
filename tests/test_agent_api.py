@@ -214,6 +214,26 @@ class AgentApiAuthorizationTests(unittest.TestCase):
             )
         self.assertEqual(response.status_code, 400)
 
+    def test_agent_audit_log_requires_owner_authentication(self):
+        response = self.client.get("/memory/agent/audit")
+        self.assertEqual(response.status_code, 401)
+
+    def test_owner_can_read_recent_agent_audit_events(self):
+        context, conn = self.database_context(None)
+        conn.execute.return_value.fetchall.return_value = [
+            {"event_id": "event-1", "action": "repository.file_written"}
+        ]
+        with patch.object(agent_api.memory, "_connect", return_value=context):
+            response = self.client.get("/memory/agent/audit?limit=10", headers=self.owner_headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["events"][0]["event_id"], "event-1")
+
+    def test_agent_audit_log_rejects_invalid_limit(self):
+        response = self.client.get(
+            "/memory/agent/audit?limit=1000", headers=self.owner_headers
+        )
+        self.assertEqual(response.status_code, 400)
+
     def test_owner_approval_decision_requires_valid_status(self):
         response = self.client.patch(
             "/memory/approvals/request-123",
