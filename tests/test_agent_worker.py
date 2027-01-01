@@ -50,6 +50,7 @@ class AgentWorkerTests(unittest.TestCase):
     def test_worker_stops_on_agent_authorization_failure(self):
         env = {
             "FFEDOGE_AGENT_WORKER_ENABLED": "true",
+            "FFEDOGE_AGENT_AI_ENABLED": "true",
             "FFEDOGE_API_BASE_URL": "https://api.example.test",
             "FFEDOGE_AGENT_TOKEN": "short-lived-token",
         }
@@ -63,6 +64,7 @@ class AgentWorkerTests(unittest.TestCase):
     def test_worker_stops_cleanly_when_shutdown_signal_arrives(self):
         env = {
             "FFEDOGE_AGENT_WORKER_ENABLED": "true",
+            "FFEDOGE_AGENT_AI_ENABLED": "true",
             "FFEDOGE_API_BASE_URL": "https://api.example.test",
             "FFEDOGE_AGENT_TOKEN": "short-lived-token",
         }
