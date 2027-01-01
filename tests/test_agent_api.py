@@ -435,7 +435,7 @@ class AgentApiAuthorizationTests(unittest.TestCase):
                 headers={"Authorization": "Bearer " + self.agent_token()},
                 json={"path": "app.py", "content": secret, "message": "test"},
             )
-        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.status_code, 400)
         write_file.assert_not_called()
 
     def test_agent_repository_pull_request_is_draft_and_scoped_to_dev(self):
