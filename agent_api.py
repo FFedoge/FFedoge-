@@ -786,3 +786,270 @@ def agent_request_repository_pull_request():
     except (memory.MemoryConfigurationError, psycopg.Error):
         current_app.logger.exception("Unable to record agent pull request.")
         return _error("Pull request could not be recorded.", 503)
+
+
+@agent_api.post("/agent/jobs")
+@memory.require_memory_auth
+def owner_create_agent_job():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _error("An agent job is required.", 400)
+    agent_id = data.get("agent_id")
+    title = data.get("title")
+    instructions = data.get("instructions")
+    project = data.get("project", "general")
+    input_data = data.get("input", {})
+    max_attempts = data.get("max_attempts", 3)
+    if not isinstance(agent_id, str) or not 1 <= len(agent_id) <= 80:
+        return _error("Choose a valid agent identity.", 400)
+    if not isinstance(title, str) or not 1 <= len(title.strip()) <= 160:
+        return _error("Job title must be between 1 and 160 characters.", 400)
+    if not isinstance(instructions, str) or not 1 <= len(instructions.strip()) <= 10000:
+        return _error("Job instructions must be between 1 and 10,000 characters.", 400)
+    if not isinstance(project, str) or not 1 <= len(project.strip()) <= 80:
+        return _error("Project must be between 1 and 80 characters.", 400)
+    if not isinstance(input_data, dict) or len(str(input_data)) > 50000:
+        return _error("Job input must be a JSON object under 50,000 characters.", 400)
+    if not isinstance(max_attempts, int) or isinstance(max_attempts, bool) or not 1 <= max_attempts <= 5:
+        return _error("Maximum attempts must be between 1 and 5.", 400)
+    job_id = str(uuid.uuid4())
+    try:
+        with memory._connect() as conn:
+            agent = conn.execute(
+                """
+                SELECT ai.role, ai.status, wm.status AS membership_status,
+                       EXISTS (
+                           SELECT 1 FROM public.agent_capability_grants grant_row
+                           WHERE grant_row.agent_id = ai.agent_id
+                             AND grant_row.capability = 'tasks.execute'
+                       ) AS has_execution_grant
+                FROM public.agent_identities ai
+                JOIN public.workspace_memberships wm
+                  ON wm.workspace_id = ai.workspace_id
+                 AND wm.principal_id = ai.agent_id
+                 AND wm.principal_type = 'agent'
+                WHERE ai.agent_id = %s AND ai.workspace_id = 'ffedoge'
+                """,
+                (agent_id,),
+            ).fetchone()
+            if not agent or agent["status"] != "active" or agent["membership_status"] != "active":
+                return _error("Active agent not found.", 404)
+            if not agent["has_execution_grant"] or not is_authorized(agent["role"], "tasks.execute"):
+                return _error("This agent has not been granted task execution.", 403)
+            row = conn.execute(
+                """
+                INSERT INTO public.agent_jobs
+                    (job_id, workspace_id, agent_id, created_by, title,
+                     instructions, project, input_json, status, max_attempts,
+                     created_at, expires_at, updated_at)
+                VALUES (%s, 'ffedoge', %s, 'admin', %s, %s, %s, %s,
+                        'pending', %s, now(), now() + interval '7 days', now())
+                RETURNING job_id, agent_id, title, project, status,
+                          attempt_count, max_attempts, created_at, expires_at
+                """,
+                (
+                    job_id, agent_id, title.strip(), instructions.strip(),
+                    project.strip(), Jsonb(input_data), max_attempts,
+                ),
+            ).fetchone()
+            _audit(
+                conn, workspace_id="ffedoge", principal_id="admin",
+                agent_id=agent_id, capability="tasks.write",
+                action="agent.job_created", target=job_id,
+                details={"title": title.strip(), "project": project.strip()},
+            )
+        return jsonify({"job": row}), 201
+    except (memory.MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Unable to create agent job.")
+        return _error("Agent job could not be queued.", 503)
+
+
+@agent_api.get("/agent/jobs")
+@memory.require_memory_auth
+def owner_list_agent_jobs():
+    status = request.args.get("status", "all").strip().lower()
+    agent_id = request.args.get("agent_id", "").strip()
+    if status not in {"all", "pending", "running", "succeeded", "failed", "cancelled"}:
+        return _error("Invalid job status filter.", 400)
+    if len(agent_id) > 80:
+        return _error("Agent ID filter is too long.", 400)
+    try:
+        limit = int(request.args.get("limit", "50"))
+    except (TypeError, ValueError):
+        return _error("Job limit must be a number.", 400)
+    if not 1 <= limit <= 100:
+        return _error("Job limit must be between 1 and 100.", 400)
+    try:
+        with memory._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT job_id, agent_id, title, project, status,
+                       attempt_count, max_attempts, error_code,
+                       created_at, claimed_at, finished_at, expires_at
+                FROM public.agent_jobs
+                WHERE workspace_id = 'ffedoge'
+                  AND (%s = 'all' OR status = %s)
+                  AND (%s = '' OR agent_id = %s)
+                ORDER BY created_at DESC LIMIT %s
+                """,
+                (status, status, agent_id, agent_id, limit),
+            ).fetchall()
+        return jsonify({"jobs": rows})
+    except (memory.MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Unable to list agent jobs.")
+        return _error("Agent job queue is temporarily unavailable.", 503)
+
+
+@agent_api.post("/agent/jobs/<job_id>/cancel")
+@memory.require_memory_auth
+def owner_cancel_agent_job(job_id):
+    try:
+        with memory._connect() as conn:
+            row = conn.execute(
+                """
+                UPDATE public.agent_jobs
+                SET status = 'cancelled', finished_at = now(),
+                    lease_expires_at = NULL, updated_at = now()
+                WHERE job_id = %s AND workspace_id = 'ffedoge'
+                  AND status IN ('pending', 'running')
+                RETURNING job_id, agent_id, title, status, updated_at
+                """,
+                (job_id,),
+            ).fetchone()
+            if not row:
+                return _error("Job was not found or is already finished.", 409)
+            _audit(
+                conn, workspace_id="ffedoge", principal_id="admin",
+                agent_id=row["agent_id"], capability="tasks.write",
+                action="agent.job_cancelled", target=job_id,
+            )
+        return jsonify({"job": row})
+    except (memory.MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Unable to cancel agent job.")
+        return _error("Agent job could not be cancelled.", 503)
+
+
+@agent_api.post("/agent/jobs/claim")
+@require_agent_capability("tasks.execute")
+def agent_claim_job():
+    try:
+        with memory._connect() as conn:
+            conn.execute(
+                """
+                UPDATE public.agent_jobs
+                SET status = 'failed', error_code = 'lease_expired',
+                    finished_at = now(), lease_expires_at = NULL, updated_at = now()
+                WHERE workspace_id = %s AND agent_id = %s
+                  AND status = 'running' AND lease_expires_at <= now()
+                  AND attempt_count >= max_attempts
+                """,
+                (g.agent_workspace, g.agent_id),
+            )
+            row = conn.execute(
+                """
+                WITH candidate AS (
+                    SELECT job_id
+                    FROM public.agent_jobs
+                    WHERE workspace_id = %s AND agent_id = %s
+                      AND expires_at > now()
+                      AND (
+                          status = 'pending'
+                          OR (status = 'running' AND lease_expires_at <= now()
+                              AND attempt_count < max_attempts)
+                      )
+                    ORDER BY created_at
+                    FOR UPDATE SKIP LOCKED
+                    LIMIT 1
+                )
+                UPDATE public.agent_jobs job
+                SET status = 'running', attempt_count = job.attempt_count + 1,
+                    claimed_at = now(), lease_expires_at = now() + interval '10 minutes',
+                    updated_at = now()
+                FROM candidate
+                WHERE job.job_id = candidate.job_id
+                RETURNING job.job_id, job.title, job.instructions, job.project,
+                          job.input_json, job.attempt_count, job.max_attempts,
+                          job.lease_expires_at
+                """,
+                (g.agent_workspace, g.agent_id),
+            ).fetchone()
+            if row:
+                _audit(
+                    conn, workspace_id=g.agent_workspace, principal_id=g.agent_id,
+                    agent_id=g.agent_id, capability="tasks.execute",
+                    action="agent.job_claimed", target=row["job_id"],
+                )
+        return jsonify({"job": row})
+    except (memory.MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Unable to claim agent job.")
+        return _error("Agent job queue is temporarily unavailable.", 503)
+
+
+@agent_api.post("/agent/jobs/<job_id>/heartbeat")
+@require_agent_capability("tasks.execute")
+def agent_heartbeat_job(job_id):
+    try:
+        with memory._connect() as conn:
+            row = conn.execute(
+                """
+                UPDATE public.agent_jobs
+                SET lease_expires_at = now() + interval '10 minutes',
+                    updated_at = now()
+                WHERE job_id = %s AND workspace_id = %s AND agent_id = %s
+                  AND status = 'running' AND lease_expires_at > now()
+                RETURNING job_id, status, lease_expires_at
+                """,
+                (job_id, g.agent_workspace, g.agent_id),
+            ).fetchone()
+            if not row:
+                return _error("Job lease is no longer active.", 409)
+        return jsonify({"job": row})
+    except (memory.MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Unable to renew agent job lease.")
+        return _error("Agent job lease could not be renewed.", 503)
+
+
+@agent_api.post("/agent/jobs/<job_id>/complete")
+@require_agent_capability("tasks.execute")
+def agent_complete_job(job_id):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _error("A job result is required.", 400)
+    status = data.get("status")
+    result = data.get("result", {})
+    error_code = data.get("error_code", "")
+    if status not in {"succeeded", "failed"}:
+        return _error("Job status must be succeeded or failed.", 400)
+    if not isinstance(result, dict) or len(str(result)) > 50000:
+        return _error("Job result must be a JSON object under 50,000 characters.", 400)
+    if not isinstance(error_code, str) or len(error_code) > 100:
+        return _error("Error code must be 100 characters or less.", 400)
+    try:
+        with memory._connect() as conn:
+            row = conn.execute(
+                """
+                UPDATE public.agent_jobs
+                SET status = %s, result_json = %s, error_code = %s,
+                    finished_at = now(), lease_expires_at = NULL, updated_at = now()
+                WHERE job_id = %s AND workspace_id = %s AND agent_id = %s
+                  AND status = 'running' AND lease_expires_at > now()
+                RETURNING job_id, status, finished_at, error_code
+                """,
+                (
+                    status, Jsonb(result), error_code, job_id,
+                    g.agent_workspace, g.agent_id,
+                ),
+            ).fetchone()
+            if not row:
+                return _error("Job is not active for this agent.", 409)
+            _audit(
+                conn, workspace_id=g.agent_workspace, principal_id=g.agent_id,
+                agent_id=g.agent_id, capability="tasks.execute",
+                action="agent.job_" + status, target=job_id,
+                outcome="error" if status == "failed" else "success",
+                details={"error_code": error_code},
+            )
+        return jsonify({"job": row})
+    except (memory.MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Unable to complete agent job.")
+        return _error("Agent job result could not be saved.", 503)
