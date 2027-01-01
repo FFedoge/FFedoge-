@@ -44,7 +44,7 @@ def validate_repository_path(path: str) -> str:
     if any(part in {"", ".", ".."} or part.lower() in BLOCKED_PARTS for part in parts):
         raise GitHubWorkspaceError("Repository path is outside the agent workspace allowlist.")
     filename = parts[-1].lower()
-    if filename in {".env", ".env.local", "id_rsa", "id_ed25519"}:
+    if filename.startswith(".env") or filename in {"id_rsa", "id_ed25519"}:
         raise GitHubWorkspaceError("Sensitive files are not accessible to agents.")
     if filename.endswith((".pem", ".key", ".p12", ".pfx")):
         raise GitHubWorkspaceError("Private key files are not accessible to agents.")
@@ -102,14 +102,14 @@ def agent_branch(agent_id: str) -> str:
 
 def _ensure_agent_branch(agent_id: str) -> str:
     branch = agent_branch(agent_id)
-    ref = "git/ref/heads/" + quote(branch, safe="/")
+    ref = "git/ref/heads/" + quote(branch, safe="")
     try:
         _api("GET", ref)
         return branch
     except GitHubWorkspaceError as exc:
         if exc.status != 404:
             raise
-    base = _api("GET", "git/ref/heads/" + quote(DEFAULT_BASE_BRANCH, safe="/"))
+    base = _api("GET", "git/ref/heads/" + quote(DEFAULT_BASE_BRANCH, safe=""))
     sha = base.get("object", {}).get("sha")
     if not isinstance(sha, str) or not sha:
         raise GitHubWorkspaceError("GitHub base branch did not return a valid commit.")
@@ -123,10 +123,16 @@ def _ensure_agent_branch(agent_id: str) -> str:
 
 def read_agent_file(agent_id: str, path: str):
     safe_path = validate_repository_path(path)
-    branch = _ensure_agent_branch(agent_id)
+    branch = agent_branch(agent_id)
+    try:
+        _api("GET", "git/ref/heads/" + quote(branch, safe=""))
+    except GitHubWorkspaceError as exc:
+        if exc.status != 404:
+            raise
+        branch = DEFAULT_BASE_BRANCH
     result = _api(
         "GET",
-        "contents/" + quote(safe_path, safe="/") + "?ref=" + quote(branch, safe="/"),
+        "contents/" + quote(safe_path, safe="/") + "?ref=" + quote(branch, safe=""),
     )
     if result.get("type") != "file" or not isinstance(result.get("content"), str):
         raise GitHubWorkspaceError("The requested repository path is not a readable file.")
@@ -149,7 +155,7 @@ def write_agent_file(agent_id: str, path: str, content: str, message: str):
     endpoint = "contents/" + quote(safe_path, safe="/")
     current_sha = None
     try:
-        existing = _api("GET", endpoint + "?ref=" + quote(branch, safe="/"))
+        existing = _api("GET", endpoint + "?ref=" + quote(branch, safe=""))
         current_sha = existing.get("sha")
     except GitHubWorkspaceError as exc:
         if exc.status != 404:
