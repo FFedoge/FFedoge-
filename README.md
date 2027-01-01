@@ -33,3 +33,10 @@ The GitHub workspace integration requires a server-side `FFEDOGE_GITHUB_TOKEN` w
 The development branch includes an opt-in, text-only worker runtime in `agent_worker.py`. It claims one owner-queued task at a time, sends bounded task context to the configured OpenAI provider, and reports a result to the authenticated queue. It has no shell, browser, arbitrary tools, repository file access, or deployment ability. The worker is disabled unless `FFEDOGE_AGENT_WORKER_ENABLED=true` is set in its own server-side environment.
 
 The worker requires `FFEDOGE_API_BASE_URL`, a short-lived `FFEDOGE_AGENT_TOKEN`, and a separately funded `OPENAI_API_KEY`. Current agent tokens expire after 15 minutes; the worker stops on authorization failure and does not yet refresh tokens. Do not deploy it until secure token refresh/rotation, a valid provider budget, the isolated-tested database migrations, and a dedicated background-worker service are ready. It is intentionally not enabled on the production service.
+
+
+## Voice dictation
+
+The dashboard's Intelligence Center, Idea Capture, and Agent Command Center support browser speech dictation where the browser implements the Web Speech API. Use the HTTPS GitHub Pages site in a supported browser, allow microphone access, and review/edit the recognized text before sending a message, saving a note, or queueing an agent job. Dictation does not auto-submit. If speech recognition is unavailable, use the Android keyboard microphone as a fallback.
+
+Agent dictation currently fills the selected agent's job-instructions field; it does not create a live, back-and-forth agent chat. Jobs remain queued until the separately configured background worker is running. The worker is not currently production-enabled.
