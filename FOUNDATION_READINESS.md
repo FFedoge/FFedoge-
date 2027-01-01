@@ -19,7 +19,7 @@ Pull request: #6 (draft; not merged)
 - Opt-in text-only worker with mocked tests, bounded inputs/outputs, graceful shutdown, no shell/tools/browser access, a separate explicit AI-spend enablement gate, and automatic access-token renewal using rotating one-time refresh credentials persisted in a protected owner-only file.
 - Worker API configuration now rejects non-HTTPS endpoints and URLs containing embedded credentials, query strings, or fragments; it rejects non-object API responses and tests cover endpoint validation, spend-gate enforcement, and fail-closed behavior on expired/revoked credentials.
 - Code commit `afa395e7af4181fca6f710c0487522e0ab2e91c8` passed both GitHub Actions workflows: frontend code tests succeeded and backend checks succeeded (111 tests).
-- Agent schema migrations 003 and 004 were tested on an isolated Neon branch only. Migration 005 has CI/source validation but has not yet been applied to an isolated or production database.
+- Migrations 003, 004, and 005 were applied successfully to a disposable Neon branch cloned from the current default branch. The schema markers, refresh-token table constraints/indexes, and a parent/successor token-chain insert/link test succeeded. The disposable branch was deleted without applying changes to its parent.
 
 ## Free work still possible before production
 
@@ -32,7 +32,7 @@ Pull request: #6 (draft; not merged)
 
 ## Explicit blockers (not completed)
 
-1. **Credential renewal deployment:** One-time 30-day refresh tokens, hash-only storage, rotation, replay detection/family revocation, and atomic 0600 worker-side persistence are implemented in the development branch. Migration 005 has not been applied to the isolated or production database, and a durable protected credential path has not been configured. A lost refresh response after server-side rotation requires owner re-issuance; this recovery path still needs staging verification.
+1. **Credential renewal deployment:** One-time 30-day refresh tokens, hash-only storage, rotation, replay detection/family revocation, and atomic 0600 worker-side persistence are implemented and CI-tested. Migrations 003–005 have been validated on a disposable Neon branch, but have not been applied to production. A durable protected credential path has not been configured. A lost refresh response after server-side rotation requires owner re-issuance; this recovery path still needs staging verification.
 2. **Production schema:** Migrations 003 and 004 have not been applied to production Neon. The agent registry and job queue are not live there.
 3. **Production code:** PR #6 is a draft and has not been merged. The Render service still runs `main`.
 4. **GitHub backend credential:** Render does not have `FFEDOGE_GITHUB_TOKEN`; the backend GitHub workspace is not configured. ChatGPT's GitHub connection is separate.
