@@ -21,7 +21,7 @@ agent_api = Blueprint("agent_api", __name__, url_prefix="/memory")
 AGENT_TOKEN_MAX_AGE_SECONDS = 15 * 60
 AGENT_ROLES = frozenset({"maintainer", "builder", "researcher", "operator", "auditor"})
 ACTIVE_AGENT_CAPABILITIES = frozenset({
-    "memory.read", "memory.write", "tasks.read", "tasks.write",
+    "memory.read", "memory.write", "tasks.read", "tasks.write", "deploy.request",
 })
 
 
@@ -30,17 +30,17 @@ def _error(message: str, status: int):
 
 
 def _audit(conn, *, workspace_id, principal_id, agent_id, capability, action,
-           target="", outcome="success", details=None):
+           target="", outcome="success", details=None, approval_id=None):
     conn.execute(
         """
         INSERT INTO public.agent_audit_events
             (event_id, workspace_id, agent_id, principal_id, capability,
-             action, target, outcome, details_json, created_at)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, now())
+             action, target, outcome, approval_id, details_json, created_at)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now())
         """,
         (
             str(uuid.uuid4()), workspace_id, agent_id, principal_id,
-            capability, action, target, outcome, Jsonb(details or {}),
+            capability, action, target, outcome, approval_id, Jsonb(details or {}),
         ),
     )
 
@@ -471,3 +471,110 @@ def agent_create_checkpoint():
     except (memory.MemoryConfigurationError, psycopg.Error):
         current_app.logger.exception("Agent checkpoint write failed.")
         return _error("Agent checkpoint could not be saved.", 503)
+
+
+
+@agent_api.post("/agent/approvals")
+@require_agent_capability("deploy.request")
+def agent_request_approval():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _error("An approval request is required.", 400)
+    action = data.get("action")
+    target = data.get("target", "")
+    details = data.get("details", {})
+    if action != "deploy":
+        return _error("Only deployment requests are currently supported.", 400)
+    if not isinstance(target, str) or len(target) > 200:
+        return _error("Approval target must be 200 characters or less.", 400)
+    if not isinstance(details, dict) or len(str(details)) > 10000:
+        return _error("Approval details must be a small JSON object.", 400)
+    approval_id = str(uuid.uuid4())
+    try:
+        with memory._connect() as conn:
+            row = conn.execute(
+                """
+                INSERT INTO public.agent_approvals
+                    (approval_id, workspace_id, requested_by, capability,
+                     action, target, status, requested_at, expires_at)
+                VALUES (%s, %s, %s, 'deploy.request', 'deploy', %s,
+                        'pending', now(), now() + interval '24 hours')
+                RETURNING approval_id, workspace_id, requested_by, capability,
+                          action, target, status, requested_at, expires_at
+                """,
+                (approval_id, g.agent_workspace, g.agent_id, target),
+            ).fetchone()
+            _audit(
+                conn, workspace_id=g.agent_workspace, principal_id=g.agent_id,
+                agent_id=g.agent_id, capability="deploy.request",
+                action="approval.requested", target=target,
+                outcome="approval_required", approval_id=approval_id,
+                details=details,
+            )
+        return jsonify({"approval": row}), 201
+    except (memory.MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Agent approval request failed.")
+        return _error("Approval request could not be saved.", 503)
+
+
+@agent_api.get("/approvals")
+@memory.require_memory_auth
+def owner_list_approvals():
+    status = request.args.get("status", "pending").strip().lower()
+    if status not in {"pending", "approved", "rejected", "expired", "cancelled", "all"}:
+        return _error("Invalid approval status filter.", 400)
+    try:
+        with memory._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT approval_id, workspace_id, requested_by, capability,
+                       action, target, status, requested_at, expires_at,
+                       decided_at, decided_by, decision_note
+                FROM public.agent_approvals
+                WHERE workspace_id = 'ffedoge'
+                  AND (%s = 'all' OR status = %s)
+                ORDER BY requested_at DESC LIMIT 100
+                """,
+                (status, status),
+            ).fetchall()
+        return jsonify({"approvals": rows})
+    except (memory.MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Unable to list agent approval requests.")
+        return _error("Approval queue is temporarily unavailable.", 503)
+
+
+@agent_api.patch("/approvals/<approval_id>")
+@memory.require_memory_auth
+def owner_decide_approval(approval_id):
+    data = request.get_json(silent=True)
+    status = data.get("status") if isinstance(data, dict) else None
+    note = data.get("decision_note", "") if isinstance(data, dict) else ""
+    if status not in {"approved", "rejected"}:
+        return _error("Choose approved or rejected.", 400)
+    if not isinstance(note, str) or len(note) > 1000:
+        return _error("Decision note must be 1,000 characters or less.", 400)
+    try:
+        with memory._connect() as conn:
+            row = conn.execute(
+                """
+                UPDATE public.agent_approvals
+                SET status = %s, decided_at = now(), decided_by = 'admin',
+                    decision_note = %s
+                WHERE approval_id = %s AND workspace_id = 'ffedoge'
+                  AND status = 'pending' AND expires_at > now()
+                RETURNING approval_id, status, decided_at, decided_by, decision_note
+                """,
+                (status, note, approval_id),
+            ).fetchone()
+            if not row:
+                return _error("Approval request was not found, has expired, or was already decided.", 409)
+            _audit(
+                conn, workspace_id="ffedoge", principal_id="admin",
+                agent_id=None, capability="permissions.manage",
+                action="approval." + status, target=approval_id,
+                approval_id=approval_id, details={"decision_note": note},
+            )
+        return jsonify({"approval": row})
+    except (memory.MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Unable to decide agent approval request.")
+        return _error("Approval decision could not be saved.", 503)
