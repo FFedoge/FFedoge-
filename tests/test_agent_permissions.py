@@ -15,30 +15,44 @@ class AgentPermissionPolicyTests(unittest.TestCase):
         self.assertFalse(is_authorized("builder", ""))
         self.assertFalse(is_authorized(None, "code.read"))
 
-    def test_builder_can_edit_and_test_but_not_deploy(self):
-        self.assertTrue(is_authorized("builder", "memory.write"))
-        self.assertTrue(is_authorized("builder", "code.write"))
-        self.assertFalse(is_authorized("builder", "code.test"))
-        self.assertTrue(is_authorized("builder", "code.submit"))
-        self.assertTrue(is_authorized("builder", "tasks.execute"))
-        self.assertTrue(is_authorized("operator", "tasks.execute"))
-        self.assertFalse(is_authorized("builder", "deploy.execute"))
-        self.assertFalse(is_authorized("builder", "permissions.manage"))
+    def test_builder_has_only_the_autonomous_development_baseline(self):
+        for capability in (
+            "memory.read", "memory.write", "tasks.read", "tasks.write",
+            "tasks.execute", "code.read", "code.write", "approval.request",
+        ):
+            with self.subTest(capability=capability):
+                self.assertTrue(is_authorized("builder", capability))
+        for capability in (
+            "code.submit", "code.test", "deploy.request", "deploy.execute",
+            "permissions.manage", "secrets.read", "recovery.restore",
+            "external.send", "data.delete", "security.change", "spend.execute",
+        ):
+            with self.subTest(capability=capability):
+                self.assertFalse(is_authorized("builder", capability))
 
-    def test_unimplemented_capabilities_are_not_granted_to_agents(self):
-        for role in ("maintainer", "builder", "researcher", "operator", "auditor"):
-            with self.subTest(role=role):
-                self.assertFalse(is_authorized(role, "files.read"))
-                self.assertFalse(is_authorized(role, "files.write"))
-                self.assertFalse(is_authorized(role, "code.test"))
+    def test_maintainer_and_builder_cannot_exceed_the_owner_policy(self):
+        for role in ("maintainer", "builder"):
+            for capability in ("memory.write", "tasks.write", "code.write"):
+                self.assertTrue(is_authorized(role, capability))
+            self.assertFalse(is_authorized(role, "audit.read"))
 
-    def test_researcher_is_read_only(self):
-        self.assertTrue(is_authorized("researcher", "memory.read"))
-        self.assertFalse(is_authorized("researcher", "files.read"))
-        self.assertFalse(is_authorized("researcher", "memory.write"))
-        self.assertFalse(is_authorized("researcher", "tasks.write"))
+    def test_researcher_and_auditor_are_read_only(self):
+        for role in ("researcher", "auditor"):
+            self.assertTrue(is_authorized(role, "memory.read"))
+            self.assertTrue(is_authorized(role, "tasks.read"))
+            self.assertTrue(is_authorized(role, "code.read"))
+            self.assertTrue(is_authorized(role, "approval.request"))
+            self.assertFalse(is_authorized(role, "memory.write"))
+            self.assertFalse(is_authorized(role, "tasks.write"))
+            self.assertFalse(is_authorized(role, "code.write"))
 
-    def test_no_agent_role_can_access_secret_capabilities(self):
+    def test_operator_can_manage_tasks_but_not_edit_code_or_memory(self):
+        self.assertTrue(is_authorized("operator", "tasks.read"))
+        self.assertTrue(is_authorized("operator", "tasks.write"))
+        self.assertFalse(is_authorized("operator", "code.write"))
+        self.assertFalse(is_authorized("operator", "memory.write"))
+
+    def test_no_agent_role_can_access_sensitive_capabilities(self):
         for role in ("maintainer", "builder", "researcher", "operator", "auditor"):
             for capability in NEVER_AGENT_CAPABILITIES:
                 with self.subTest(role=role, capability=capability):
