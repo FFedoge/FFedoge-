@@ -19,6 +19,7 @@ from agent_permissions import is_authorized, validate_requested_capabilities
 from github_workspace import (
     GitHubWorkspaceError,
     read_agent_file,
+    reject_embedded_secrets,
     validate_repository_path,
     write_agent_file,
 )
@@ -693,6 +694,10 @@ def agent_write_repository_file():
         return _error("File content must be text under 200 KB.", 400)
     if not isinstance(message, str) or not 1 <= len(message.strip()) <= 120:
         return _error("Commit message must be between 1 and 120 characters.", 400)
+    try:
+        reject_embedded_secrets(content)
+    except GitHubWorkspaceError as exc:
+        return _error(str(exc), 400)
     try:
         result = write_agent_file(g.agent_id, safe_path, content, message)
         with memory._connect() as conn:
