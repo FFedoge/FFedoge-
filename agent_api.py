@@ -28,7 +28,7 @@ AGENT_TOKEN_MAX_AGE_SECONDS = 15 * 60
 AGENT_ROLES = frozenset({"maintainer", "builder", "researcher", "operator", "auditor"})
 ACTIVE_AGENT_CAPABILITIES = frozenset({
     "memory.read", "memory.write", "tasks.read", "tasks.write",
-    "code.read", "code.write", "deploy.request",
+    "code.read", "code.write", "code.submit", "deploy.request",
 })
 
 
@@ -743,3 +743,41 @@ def owner_list_agent_audit():
     except (memory.MemoryConfigurationError, psycopg.Error):
         current_app.logger.exception("Unable to read agent audit events.")
         return _error("Agent audit log is temporarily unavailable.", 503)
+
+
+
+@agent_api.post("/agent/repository/pull-request")
+@require_agent_capability("code.submit")
+def agent_request_repository_pull_request():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _error("A pull request request is required.", 400)
+    title, body = data.get("title"), data.get("body", "")
+    if not isinstance(title, str) or not 1 <= len(title.strip()) <= 120:
+        return _error("Pull request title must be between 1 and 120 characters.", 400)
+    if not isinstance(body, str) or len(body) > 5000:
+        return _error("Pull request description must be 5,000 characters or less.", 400)
+    try:
+        from github_workspace import create_agent_pull_request
+        result = create_agent_pull_request(g.agent_id, title.strip(), body)
+        with memory._connect() as conn:
+            _audit(
+                conn, workspace_id=g.agent_workspace, principal_id=g.agent_id,
+                agent_id=g.agent_id, capability="code.submit",
+                action="repository.pull_request_created",
+                target=result.get("html_url", ""),
+                details={"number": str(result.get("number", "")), "base": result.get("base", "")},
+            )
+        return jsonify({
+            "number": result.get("number"),
+            "html_url": result.get("html_url"),
+            "title": result.get("title"),
+            "base": result.get("base", ""),
+            "head": result.get("head", ""),
+        }), 201
+    except GitHubWorkspaceError as exc:
+        current_app.logger.warning("Agent pull request creation unavailable: %s", str(exc))
+        return _error("Agent pull request could not be created: " + str(exc), 503)
+    except (memory.MemoryConfigurationError, psycopg.Error):
+        current_app.logger.exception("Unable to record agent pull request.")
+        return _error("Pull request could not be recorded.", 503)
