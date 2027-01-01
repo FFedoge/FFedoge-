@@ -28,7 +28,7 @@ ROLE_CAPABILITIES = {
         "memory.read", "tasks.read", "files.read", "code.read", "audit.read",
     }),
     "operator": frozenset({
-        "memory.read", "tasks.read", "tasks.write", "files.read", "audit.read",
+        "memory.read", "tasks.read", "tasks.write", "tasks.execute", "files.read", "audit.read",
     }),
     "auditor": frozenset({
         "memory.read", "tasks.read", "files.read", "code.read", "audit.read",
