@@ -15,11 +15,7 @@ from flask import Blueprint, current_app, g, jsonify, request
 from psycopg.types.json import Jsonb
 
 import memory_api as memory
-from agent_permissions import (
-    ROLE_CAPABILITIES,
-    is_authorized,
-    validate_requested_capabilities,
-)
+from agent_permissions import is_authorized, validate_requested_capabilities
 
 agent_api = Blueprint("agent_api", __name__, url_prefix="/memory")
 AGENT_TOKEN_MAX_AGE_SECONDS = 15 * 60
