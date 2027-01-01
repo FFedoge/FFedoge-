@@ -8,6 +8,25 @@ import agent_worker
 
 
 class AgentWorkerTests(unittest.TestCase):
+    def test_agent_api_requires_https(self):
+        with self.assertRaises(agent_worker.WorkerError):
+            agent_worker.AgentApi("http://api.example.test", "token")
+
+    def test_agent_api_rejects_embedded_credentials_and_url_parameters(self):
+        for url in (
+            "https://user:password@api.example.test",
+            "https://api.example.test?token=secret",
+            "https://api.example.test#fragment",
+        ):
+            with self.subTest(url=url):
+                with self.assertRaises(agent_worker.WorkerError):
+                    agent_worker.AgentApi(url, "token")
+
+    def test_agent_api_accepts_clean_https_endpoint_and_trims_token(self):
+        api = agent_worker.AgentApi(" https://api.example.test/ ", " token ")
+        self.assertEqual(api.base_url, "https://api.example.test")
+        self.assertEqual(api.token, "token")
+
     def test_worker_is_disabled_by_default(self):
         with patch.dict(os.environ, {}, clear=True), patch.object(agent_worker.logger, "error"):
             self.assertEqual(agent_worker.main(), 2)
