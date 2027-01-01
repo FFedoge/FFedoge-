@@ -58,7 +58,8 @@ class AgentWorkerTests(unittest.TestCase):
             "FFEDOGE_AGENT_WORKER_ENABLED": "true",
             "FFEDOGE_AGENT_AI_ENABLED": "true",
             "FFEDOGE_API_BASE_URL": "https://api.example.test",
-            "FFEDOGE_AGENT_TOKEN": "short-lived-token",
+            "FFEDOGE_AGENT_CREDENTIAL_FILE": "/tmp/ffedoge-worker-test/credentials.json",
+            "FFEDOGE_AGENT_REFRESH_TOKEN": "r" * 60,
         }
         with patch.dict(os.environ, env, clear=True), \
              patch.object(agent_worker, "_load_refresh_token", return_value="r" * 60), \
@@ -111,6 +112,8 @@ class AgentWorkerTests(unittest.TestCase):
             "FFEDOGE_AGENT_TOKEN": "short-lived-token",
         }
         with patch.dict(os.environ, env, clear=True), \
+             patch.object(agent_worker, "_load_refresh_token", return_value="r" * 60), \
+             patch.object(agent_worker, "_save_refresh_token"), \
              patch.object(agent_worker.logger, "error"):
             self.assertEqual(agent_worker.main(), 2)
 
