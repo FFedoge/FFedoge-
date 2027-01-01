@@ -259,7 +259,7 @@ function resetSchedule(){if(confirm("Reset today's checklist?")){saveData("sched
 function addOpportunity(){const name=$("oppName").value.trim();if(!name)return;const a=getData("opportunities",[]);a.push({name,status:$("oppStatus").value});if(saveData("opportunities",a)){$("oppName").value="";renderOpportunities()}}
 function renderOpportunities(){const l=$("opportunityList");l.replaceChildren();getData("opportunities",[]).forEach((x,i)=>{const d=document.createElement("div");d.className="entry";d.textContent=x.name+" — "+x.status;const b=document.createElement("button");b.className="secondary";b.textContent="DELETE";b.onclick=()=>{const a=getData("opportunities",[]);a.splice(i,1);saveData("opportunities",a);renderOpportunities()};d.append(b);l.append(d)})}
 function addBusinessTask(){const task=$("businessTaskInput").value.trim();if(!task)return;const a=getData("business_tasks",[]);a.push({task,done:false});if(saveData("business_tasks",a)){$("businessTaskInput").value="";renderBusinessTasks()}}
-function renderBusinessTasks(){const l=$("businessTaskList");l.replaceChildren();getData("business_tasks",[]).forEach((x,i)=>{const d=document.createElement("div");d.className="entry";const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!x.done;cb.onchange=()=>{const a=getData("business_tasks",[]);a[i].done=cb.checked;saveData("business_tasks",a);renderBusinessTasks()};const b=document.createElement("button");b.className="secondary";b.textContent="DELETE";b.onclick=()=>{const a=getData("business_tasks",[]);a.splice(i,1);saveData("business_tasks",a);renderBusinessTasks()};d.append(cb,document.createTextNode(" "+x.task),b);l.append(d)})}
+function renderBusinessTasks(){const l=$("businessTaskList");l.replaceChildren();getData("business_tasks",[]).forEach((x,i)=>{const d=document.createElement("div");d.className="entry";const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!x.done;cb.onchange=()=>{const a=getData("business_tasks",[]);a[i].done=cb.checked;saveData("business_tasks",a);renderBusinessTasks()};const b=document.createElement("button");b.className="secondary";b.textContent="DELETE";b.onclick=()=>{const a=getData("business_tasks",[]);a.splice(i,1);saveData("business_tasks",a);renderBusinessTasks()};d.append(cb,document.createTextNode(" "+(i+1)+". "+x.task),b);l.append(d)})}
 function addIncomeEntry(){const description=$("incomeDescription").value.trim(),amount=Number($("incomeAmount").value),type=$("incomeType").value;if(!description||!Number.isFinite(amount)||amount<=0)return alert("Enter a description and amount greater than zero.");const a=getData("income_entries",[]);a.push({description,amount,type});if(saveData("income_entries",a)){$("incomeDescription").value="";$("incomeAmount").value="";renderIncome()}}
 function renderIncome(){const l=$("incomeList");l.replaceChildren();let earned=0,expenses=0;getData("income_entries",[]).forEach((x,i)=>{if(x.type==="earning")earned+=x.amount;else expenses+=x.amount;const d=document.createElement("div");d.className="entry";d.textContent=x.type+" — "+x.description+" $"+Number(x.amount).toFixed(2);const b=document.createElement("button");b.className="secondary";b.textContent="DELETE";b.onclick=()=>{const a=getData("income_entries",[]);a.splice(i,1);saveData("income_entries",a);renderIncome()};d.append(b);l.append(d)});setText("totalEarned","$"+earned.toFixed(2));setText("totalExpenses","$"+expenses.toFixed(2));setText("netProfit","$"+(earned-expenses).toFixed(2))}
 function saveCreative(){const title=$("creativeTitle").value.trim(),notes=$("creativeNotes").value.trim();if(!title||!notes)return alert("Enter a project title and content.");const a=getData("creative_projects",[]);a.unshift({title,notes,type:$("creativeType").value,created:new Date().toLocaleString()});if(saveData("creative_projects",a)){$("creativeTitle").value="";$("creativeNotes").value="";renderCreative()}}
@@ -345,6 +345,38 @@ renderRecoveryHistory();
 setInterval(()=>createRecoverySnapshot("automatic"),6*60*60*1000);
 initSecurityShield();
 
+function parseHoloTaskCommand(raw){
+ const q=String(raw||"").trim().toLowerCase().replace(/\\s+/g," ");
+ if(!q)return null;
+ let m=q.match(/^(?:add|create|new)\\s+(?:a\\s+)?tasks?\\s+(.+)$/);
+ if(m)return {type:"add",task:m[1].trim()};
+ if(/^(?:add|create|new)\\s+(?:a\\s+)?tasks?$/.test(q))return {type:"add-help"};
+ m=q.match(/^(?:complete|finish|mark|done)\\s+(?:the\\s+)?tasks?\\s*(.*)$/);
+ if(!m)return null;
+ let target=m[1].trim().replace(/^(?:number|#)\\s*/,"").replace(/^as\\s+/,"");
+ if(!target)return {type:"complete-help"};
+ if(/^(?:first|1st)$/.test(target))return {type:"complete",mode:"index",index:0};
+ if(/^(?:second|2nd)$/.test(target))return {type:"complete",mode:"index",index:1};
+ if(/^(?:third|3rd)$/.test(target))return {type:"complete",mode:"index",index:2};
+ if(/^(?:fourth|4th)$/.test(target))return {type:"complete",mode:"index",index:3};
+ if(/^(?:fifth|5th)$/.test(target))return {type:"complete",mode:"index",index:4};
+ if(/^\\d+$/.test(target))return {type:"complete",mode:"index",index:Number(target)-1};
+ return {type:"complete",mode:"name",name:target.replace(/\\s+(?:as\\s+)?(?:done|complete)$/,"").trim()};
+}
+function resolveHoloTaskIndex(command,tasks){
+ if(!Array.isArray(tasks))return {error:"invalid"};
+ if(command.mode==="index"){
+  if(!Number.isInteger(command.index)||command.index<0||command.index>=tasks.length)return {error:"not-found"};
+  return {index:command.index};
+ }
+ const wanted=String(command.name||"").trim().toLowerCase().replace(/\\s+/g," ");
+ const matches=[];
+ tasks.forEach((task,index)=>{if(String(task&&task.task||"").trim().toLowerCase().replace(/\\s+/g," ")===wanted)matches.push(index)});
+ if(!matches.length)return {error:"not-found"};
+ if(matches.length>1)return {error:"ambiguous"};
+ return {index:matches[0]};
+}
+
 /* Functional holographic console: every readout is derived from actual browser data. */
 (function initHolographicConsole(){
  const byId=id=>document.getElementById(id);
@@ -393,21 +425,33 @@ initSecurityShield();
    "show projects":["creative","creativeList",()=>getLocal("creative_projects").length," creative projects"],
    "list projects":["creative","creativeList",()=>getLocal("creative_projects").length," creative projects"]
   };
-  const addMatch=q.match(/^(?:add|create) task\s+(.+)$/);
-  if(addMatch){
-   const task=addMatch[1].trim(),tasks=getLocal("business_tasks");
-   if(!task){feedback("Enter a task description. Example: add task call the grant office.");return}
-   if(!Array.isArray(tasks)){feedback("Task data is invalid; no changes were made.");return}
-   tasks.push({task,done:false});
-   try{localStorage.setItem("ffedoge_business_tasks",JSON.stringify(tasks));go("business");const list=byId("businessTaskList");if(list)list.scrollIntoView({behavior:"smooth",block:"center"});refreshReadouts();feedback("Task added and saved: "+task);input.value="";return}catch(_){feedback("Could not save the task. Browser storage may be unavailable.");return}
-  }
-  const completeMatch=q.match(/^(?:complete|finish|done|mark) task\s+(\d+)(?:\s+done|\s+complete)?$/);
-  if(completeMatch){
-   const index=Number(completeMatch[1])-1,tasks=getLocal("business_tasks");
-   if(!Array.isArray(tasks)||index<0||index>=tasks.length){feedback("Task number not found. Use show tasks to see the task list.");return}
-   if(tasks[index].done||tasks[index].completed){feedback("That task is already complete: "+(tasks[index].task||"Task "+(index+1)));return}
-   tasks[index].done=true;
-   try{localStorage.setItem("ffedoge_business_tasks",JSON.stringify(tasks));go("business");const list=byId("businessTaskList");if(list)list.scrollIntoView({behavior:"smooth",block:"center"});refreshReadouts();feedback("Completed and saved task "+(index+1)+": "+(tasks[index].task||""));input.value="";return}catch(_){feedback("Could not save the task update. Browser storage may be unavailable.");return}
+  const taskCommand=parseHoloTaskCommand(q);
+  if(taskCommand){
+   const tasks=getLocal("business_tasks");
+   if(taskCommand.type==="add-help"){feedback("Tell me what to add. Example: add task Call the grant office.");return}
+   if(taskCommand.type==="add"){
+    if(!taskCommand.task){feedback("Enter a task description. Example: add task Call the grant office.");return}
+    if(!Array.isArray(tasks)){feedback("Task data is invalid; no changes were made.");return}
+    tasks.push({task:taskCommand.task,done:false});
+    if(saveData("business_tasks",tasks)){
+     go("business");const list=byId("businessTaskList");if(list)list.scrollIntoView({behavior:"smooth",block:"center"});
+     feedback("Task added and saved: "+taskCommand.task);input.value="";
+    }
+    return;
+   }
+   if(taskCommand.type==="complete-help"){feedback("Specify a task number or its exact name. Example: complete task 1, or complete task Call the grant office. Use show tasks to see numbered tasks.");return}
+   const resolved=resolveHoloTaskIndex(taskCommand,tasks);
+   if(resolved.error==="invalid"){feedback("Task data is invalid; no changes were made.");return}
+   if(resolved.error==="not-found"){feedback("I couldn't find that task. Use show tasks to see the numbered list, then try its number or exact name.");return}
+   if(resolved.error==="ambiguous"){feedback("More than one task has that name. Use its number from the task list instead.");return}
+   const task=tasks[resolved.index];
+   if(task.done||task.completed){feedback("That task is already complete: "+(task.task||"Task "+(resolved.index+1)));return}
+   task.done=true;
+   if(saveData("business_tasks",tasks)){
+    go("business");const list=byId("businessTaskList");if(list)list.scrollIntoView({behavior:"smooth",block:"center"});
+    feedback("Completed and saved task "+(resolved.index+1)+": "+(task.task||""));input.value="";
+   }
+   return;
   }
   const view=localViews[q];
   if(view){go(view[0]);const target=byId(view[1]);if(target){target.scrollIntoView({behavior:"smooth",block:"center"});feedback("Showing "+view[2]()+view[3]+".")}input.value="";return}
