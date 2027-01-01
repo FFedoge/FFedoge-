@@ -39,3 +39,9 @@ test("voice dictation supports both Intelligence Center messages and captured id
   assert.match(html, /window\.isSecureContext/);
   assert.match(html, /Voice captured\. Review the text and edit it before saving or sending\./);
 });
+
+test("agent job instructions support voice dictation before queueing", () => {
+  assert.match(html, /startVoice\('agentJobInstructions','agentVoiceStatus'\)/);
+  assert.match(html, /id="agentVoiceStatus"/);
+  assert.match(html, /id="queueAgentJobButton"/);
+});
