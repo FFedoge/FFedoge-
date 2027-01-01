@@ -18,7 +18,7 @@ Pull request: #6 (draft; not merged)
 - Restricted GitHub file workspace with allowlisted text files, per-agent branches, secret-pattern screening, and draft pull requests; no merge or deployment.
 - Opt-in text-only worker with mocked tests, bounded inputs/outputs, graceful shutdown, and no shell/tools/browser access.
 - Worker API configuration now rejects non-HTTPS endpoints and URLs containing embedded credentials, query strings, or fragments; tests cover endpoint validation and fail-closed behavior on expired/revoked credentials.
-- Earlier CI runs passed before the latest worker and chat hardening commits. The latest commits have not yet produced a retrievable CI result, so their tests must not be described as passed until GitHub Actions reports completion.
+- Latest code commit `6e594ed126229f82b2d4f9256e16acebca8e8a35` passed both GitHub Actions workflows: frontend code tests succeeded and backend checks succeeded (107 tests).
 - Agent schema migrations 003 and 004 were tested on an isolated Neon branch only.
 
 ## Free work still possible before production
@@ -54,4 +54,4 @@ Pull request: #6 (draft; not merged)
 
 ## Current decision
 
-The development foundation is partially implemented; earlier CI verification does not cover the latest commits, and the current branch is **not production-ready** and must remain unmerged/undeployed until the blockers and safety gates above are resolved. No paid service, production database, live deployment, or production data was changed during this review.
+The development foundation is partially implemented; the latest code commit passed CI, but the current branch is **not production-ready** and must remain unmerged/undeployed until the blockers and safety gates above are resolved. No paid service, production database, live deployment, or production data was changed during this review.
