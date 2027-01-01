@@ -45,7 +45,7 @@ class GitHubWorkspaceOperationTests(unittest.TestCase):
         ) as api:
             result = workspace.read_agent_file("agent-123", "app.py")
         self.assertEqual(result["content"], "print('hello')")
-        self.assertEqual(result["branch"], "main")
+        self.assertEqual(result["branch"], "feature/autonomous-diagnostics-self-repair")
         self.assertEqual(api.call_count, 2)
         self.assertEqual(api.call_args_list[0].args[1], "git/ref/heads/ffedoge-agent%2Fagent-123")
 
