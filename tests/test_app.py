@@ -59,6 +59,15 @@ class ChatEndpointValidationTests(unittest.TestCase):
             "https://ffedoge.github.io",
         )
 
+    def test_rejects_request_bodies_over_global_limit(self):
+        limit = app_module.app.config["MAX_CONTENT_LENGTH"]
+        response = self.client.post(
+            "/chat",
+            data=b"x" * (limit + 1),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 413)
+
     def test_rejects_non_json_and_non_object_payloads(self):
         response = self.client.post("/chat", data="not json", content_type="text/plain")
         self.assertEqual(response.status_code, 400)
