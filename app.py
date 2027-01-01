@@ -1,4 +1,8 @@
 import os
+import math
+import time
+from collections import deque
+from threading import Lock
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
@@ -62,6 +66,33 @@ def health():
 
 
 MAX_CHAT_MESSAGE_LENGTH = 8000
+CHAT_RATE_WINDOW_SECONDS = 60
+try:
+    CHAT_RATE_LIMIT_PER_MINUTE = max(
+        1, min(1000, int(os.environ.get("FFEDOGE_CHAT_RATE_LIMIT_PER_MINUTE", "20")))
+    )
+except ValueError:
+    CHAT_RATE_LIMIT_PER_MINUTE = 20
+
+# Best-effort, per-process protection for the model-backed public chat route.
+# A shared/edge limiter is still required for multi-instance production scaling.
+_chat_request_times = deque()
+_chat_rate_lock = Lock()
+
+
+def _consume_chat_rate_limit():
+    now = time.monotonic()
+    cutoff = now - CHAT_RATE_WINDOW_SECONDS
+    with _chat_rate_lock:
+        while _chat_request_times and _chat_request_times[0] <= cutoff:
+            _chat_request_times.popleft()
+        if len(_chat_request_times) >= CHAT_RATE_LIMIT_PER_MINUTE:
+            retry_after = max(
+                1, math.ceil(_chat_request_times[0] + CHAT_RATE_WINDOW_SECONDS - now)
+            )
+            return False, retry_after
+        _chat_request_times.append(now)
+    return True, 0
 
 
 @app.route("/chat", methods=["POST"])
@@ -81,6 +112,13 @@ def chat():
         return jsonify({
             "error": "Message is too long. Maximum length is 8000 characters."
         }), 413
+
+    allowed, retry_after = _consume_chat_rate_limit()
+    if not allowed:
+        response = jsonify({"error": "Too many chat requests. Please wait before trying again."})
+        response.status_code = 429
+        response.headers["Retry-After"] = str(retry_after)
+        return response
 
     try:
         reply = assistant.respond(message)
