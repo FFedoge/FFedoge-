@@ -145,9 +145,12 @@ def oracle_status():
             row = conn.execute(
                 """SELECT count(*) AS total,
                    count(*) FILTER (WHERE status = ANY(%s)) AS active,
-                   count(*) FILTER (WHERE status = 'completed') AS completed
+                   count(*) FILTER (WHERE status = 'completed') AS completed,
+                   (SELECT count(*) FROM public.oracle_sources WHERE workspace = %s) AS source_records,
+                   (SELECT count(*) FROM public.oracle_findings WHERE workspace = %s) AS findings,
+                   (SELECT count(*) FROM public.oracle_reports WHERE workspace = %s) AS reports
                    FROM public.oracle_assignments WHERE workspace = %s""",
-                (list(ACTIVE_STATUSES), WORKSPACE_ID),
+                (list(ACTIVE_STATUSES), WORKSPACE_ID, WORKSPACE_ID, WORKSPACE_ID, WORKSPACE_ID),
             ).fetchone()
         return jsonify({
             "available": True,
