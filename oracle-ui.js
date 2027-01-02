@@ -128,6 +128,51 @@ async function transitionOracleAssignment(id, status) {
   }
 }
 
+
+function renderOracleReport(report, target) {
+  const body = report.body || {};
+  const card = document.createElement("article");
+  card.className = "entry";
+  card.append(oracleText("h4", report.title + " — v" + report.version));
+  card.append(oracleText("p", body.executive_summary || "Preliminary report.", "status"));
+  card.append(oracleText("h4", "Research objective"));
+  card.append(oracleText("p", body.objective || ""));
+  if (body.scope) {
+    card.append(oracleText("h4", "Scope"));
+    card.append(oracleText("p", body.scope));
+  }
+  card.append(oracleText("h4", "Method"));
+  card.append(oracleText("p", body.method || ""));
+  card.append(oracleText("h4", "Findings"));
+  const groups = body.findings || {};
+  Object.entries(groups).forEach(([kind, items]) => {
+    if (!Array.isArray(items) || !items.length) return;
+    card.append(oracleText("h5", kind.replaceAll("_", " ").toUpperCase()));
+    items.forEach(item => card.append(oracleText("p",
+      item.statement + " • " + item.confidence + " confidence • " +
+      (item.source_ids || []).length + " linked source(s)" +
+      (item.rationale ? " • " + item.rationale : ""))));
+  });
+  card.append(oracleText("h4", "Source register"));
+  const sources = body.source_register || [];
+  if (!sources.length) card.append(oracleText("p", "No source records.", "status"));
+  sources.forEach(source => {
+    const link = document.createElement("a");
+    link.href = source.url; link.target = "_blank"; link.rel = "noopener noreferrer";
+    link.textContent = source.title + " — " + source.url;
+    card.append(link);
+    card.append(oracleText("p", (source.publisher || "Publisher not supplied") +
+      " • " + source.source_type + " • " + source.retrieval_status +
+      (source.published_at ? " • Published: " + source.published_at : "") +
+      (source.accessed_at ? " • Metadata accessed: " + source.accessed_at : ""), "status"));
+  });
+  card.append(oracleText("h4", "Conflicts and unknowns"));
+  (body.conflicts_and_unknowns || []).forEach(item => card.append(oracleText("p", "• " + item)));
+  card.append(oracleText("h4", "Quality assessment"));
+  card.append(oracleText("p", JSON.stringify(body.quality_assessment || report.quality_checks || {}), "status"));
+  target.append(card);
+}
+
 async function viewOracleAssignment(id) {
   const box = document.getElementById("oracleAssignmentDetail");
   if (!box) return;
@@ -164,9 +209,7 @@ async function viewOracleAssignment(id) {
     box.append(oracleText("h3", "Reports (" + data.reports.length + ")"));
     if (!data.reports.length) box.append(oracleText("p", "No report generated yet. Report synthesis is not connected.", "status"));
     data.reports.forEach(report => {
-      box.append(oracleText("h4", report.title + " — version " + report.version));
-      box.append(oracleText("pre", JSON.stringify(report.body, null, 2), "summary"));
-      box.append(oracleText("p", "Quality checks: " + JSON.stringify(report.quality_checks), "status"));
+      renderOracleReport(report, box);
       const saveMemory = oracleText("button", "OWNER APPROVAL: SAVE REPORT TO MEMORY CENTER");
       saveMemory.className = "secondary";
       saveMemory.onclick = async () => {
