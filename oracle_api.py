@@ -752,7 +752,7 @@ def _post_json_to_fixed_host(url, expected_host, body):
                  "User-Agent": "FFEDOGE-ORACLE/0.1 (official grant metadata search)"},
     )
     opener = urllib.request.build_opener(SameHostRedirect)
-    with opener.open(request_obj, timeout=10) as response:
+    with opener.open(request_obj, timeout=5) as response:
         payload = response.read(2_000_001)
     if len(payload) > 2_000_000:
         raise ValueError("Grants.gov response exceeded the size limit.")
@@ -788,7 +788,7 @@ def discover_grants_gov(assignment_id):
             query = (assignment["objective"] + " " + assignment["scope"]).strip()[:1500]
             search = _post_json_to_fixed_host(
                 "https://api.grants.gov/v1/api/search2", "api.grants.gov",
-                {"keyword": query, "rows": 5, "startRecordNum": 0,
+                {"keyword": query, "rows": 3, "startRecordNum": 0,
                  "oppStatuses": "forecasted|posted", "fundingInstruments": "G"},
             )
             if search.get("errorcode") != 0:
