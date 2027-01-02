@@ -1,8 +1,9 @@
 """Authenticated persistent ORACLE assignment API.
 
-This first operational slice persists owner-created research assignments in
-the existing PostgreSQL database. It deliberately does not claim that a
-research worker or live web-source acquisition is configured.
+ORACLE persists owner assignments and evidence records, discovers bounded
+public metadata from named providers, and generates explicitly preliminary
+reports. Full-text retrieval, independent verification, and worker execution
+remain unconfigured.
 """
 from __future__ import annotations
 
@@ -533,7 +534,7 @@ def generate_preliminary_report(assignment_id):
         with _connect() as conn:
             assignment = conn.execute(
                 """SELECT id, objective, scope FROM public.oracle_assignments
-                   WHERE id = %s AND workspace = %s""",
+                   WHERE id = %s AND workspace = %s FOR UPDATE""",
                 (parsed_id, WORKSPACE_ID),
             ).fetchone()
             if not assignment:
