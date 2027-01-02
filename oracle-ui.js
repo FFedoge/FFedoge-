@@ -163,6 +163,30 @@ async function viewOracleAssignment(id) {
       box.append(oracleText("h4", report.title + " — version " + report.version));
       box.append(oracleText("pre", JSON.stringify(report.body, null, 2), "summary"));
       box.append(oracleText("p", "Quality checks: " + JSON.stringify(report.quality_checks), "status"));
+      const saveMemory = oracleText("button", "OWNER APPROVAL: SAVE REPORT TO MEMORY CENTER");
+      saveMemory.className = "secondary";
+      saveMemory.onclick = async () => {
+        saveMemory.disabled = true;
+        try {
+          await memoryRequest("/memory/items", {
+            method: "POST",
+            body: JSON.stringify({
+              title: "ORACLE — " + report.title + " — " + assignment.objective.slice(0, 90),
+              content: JSON.stringify(report.body, null, 2),
+              kind: "Research",
+              project: "ORACLE",
+              source: "Owner-approved ORACLE preliminary report",
+              confidence: "preliminary-unverified"
+            })
+          });
+          oracleStatus("Report saved to Memory Center with its preliminary/unverified status.");
+          saveMemory.textContent = "SAVED TO MEMORY CENTER";
+        } catch (error) {
+          oracleStatus("Memory save failed: " + error.message);
+          saveMemory.disabled = false;
+        }
+      };
+      box.append(saveMemory);
     });
     const actions = document.createElement("div");
     actions.className = "card";
