@@ -6,7 +6,7 @@ from flask import Flask
 from werkzeug.security import generate_password_hash
 
 from memory_api import _serializer
-from oracle_api import oracle_api, _safe_source_url, _compose_report, _crossref_candidate, _openalex_candidate, _parse_grants_open_date
+from oracle_api import oracle_api, _safe_source_url, _compose_report, _crossref_candidate, _openalex_candidate, _parse_grants_posted_date
 
 
 class OracleApiTests(unittest.TestCase):
@@ -81,11 +81,11 @@ class OracleApiTests(unittest.TestCase):
         self.assertEqual(candidate["published_at"].year, 2022)
         self.assertIsNone(_openalex_candidate({"title": "No DOI", "id": "https://openalex.org/W123"}))
 
-    def test_grants_date_parser_handles_official_search_date_format(self):
-        parsed = _parse_grants_open_date("01/02/2027")
+    def test_grants_posting_date_parser_does_not_confuse_open_date_with_posted_date(self):
+        parsed = _parse_grants_posted_date("2027-01-02-00-00-00")
         self.assertEqual((parsed.year, parsed.month, parsed.day), (2027, 1, 2))
-        self.assertIsNone(_parse_grants_open_date("not a date"))
-        self.assertIsNone(_parse_grants_open_date(""))
+        self.assertIsNone(_parse_grants_posted_date("01/02/2027"))
+        self.assertIsNone(_parse_grants_posted_date(""))
 
     def test_report_builder_never_promotes_claims_to_verified_facts(self):
         assignment = {"objective": "Assess a funding program", "scope": "Gary, Indiana"}
