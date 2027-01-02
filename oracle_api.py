@@ -9,6 +9,9 @@ from __future__ import annotations
 import hashlib
 import json
 import uuid
+import urllib.error
+import urllib.request
+from urllib.parse import urlencode
 from datetime import datetime, timezone
 
 import psycopg
@@ -564,3 +567,162 @@ def generate_preliminary_report(assignment_id):
     except psycopg.Error:
         current_app.logger.exception("ORACLE preliminary report generation failed.")
         return _json_error("ORACLE could not generate this report.", 503)
+
+
+def _request_json_from_fixed_host(url, expected_host):
+    """Bounded JSON GET to a hard-coded public metadata provider; redirects stay on-host."""
+    parsed = urlsplit(url)
+    if parsed.scheme != "https" or parsed.hostname != expected_host:
+        raise ValueError("Unapproved metadata provider URL.")
+
+    class SameHostRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            target = urlsplit(newurl)
+            if target.scheme != "https" or target.hostname != expected_host:
+                raise urllib.error.HTTPError(newurl, code, "Cross-host redirect blocked", headers, fp)
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+    request_obj = urllib.request.Request(
+        url,
+        headers={"Accept": "application/json", "User-Agent": "FFEDOGE-ORACLE/0.1 (research metadata discovery)"},
+    )
+    opener = urllib.request.build_opener(SameHostRedirect)
+    with opener.open(request_obj, timeout=8) as response:
+        payload = response.read(2_000_001)
+    if len(payload) > 2_000_000:
+        raise ValueError("Metadata provider response exceeded the size limit.")
+    return json.loads(payload.decode("utf-8"))
+
+
+def _crossref_candidate(item):
+    titles = item.get("title") or []
+    title = titles[0].strip() if titles and isinstance(titles[0], str) else ""
+    url = _safe_source_url(item.get("URL", ""))
+    if not title or not url:
+        return None
+    date_parts = (
+        (item.get("published") or {}).get("date-parts")
+        or (item.get("published-print") or {}).get("date-parts")
+        or []
+    )
+    published_at = None
+    if date_parts and date_parts[0]:
+        parts = date_parts[0]
+        try:
+            year, month, day = (parts + [1, 1])[:3]
+            published_at = datetime(int(year), int(month), int(day), tzinfo=timezone.utc)
+        except (ValueError, TypeError, OverflowError):
+            published_at = None
+    return {
+        "url": url, "title": title[:300], "publisher": str(item.get("publisher") or "")[:200],
+        "published_at": published_at, "source_type": "academic",
+        "provider": "Crossref",
+    }
+
+
+def _openalex_candidate(item):
+    title = item.get("title")
+    doi = item.get("doi")
+    url = _safe_source_url(doi or "")
+    if not url and isinstance(item.get("id"), str):
+        # OpenAlex IDs identify metadata records, not the underlying paper; retain
+        # only a DOI landing page as a source URL.
+        url = _safe_source_url(item.get("id", ""))
+    if not isinstance(title, str) or not title.strip() or not url:
+        return None
+    year = item.get("publication_year")
+    published_at = None
+    if isinstance(year, int) and 1000 <= year <= 9999:
+        published_at = datetime(year, 1, 1, tzinfo=timezone.utc)
+    return {
+        "url": url, "title": title.strip()[:300], "publisher": "OpenAlex-indexed work",
+        "published_at": published_at, "source_type": "academic",
+        "provider": "OpenAlex",
+    }
+
+
+@oracle_api.post("/assignments/<assignment_id>/discover")
+@require_memory_auth
+def discover_academic_sources(assignment_id):
+    """Find scholarly metadata from fixed public indexes; do not claim full-text retrieval."""
+    try:
+        parsed_id = uuid.UUID(assignment_id)
+    except (ValueError, TypeError):
+        return _json_error("Invalid assignment ID.", 400)
+    try:
+        with _connect() as conn:
+            assignment = conn.execute(
+                """SELECT id, objective, scope FROM public.oracle_assignments
+                   WHERE id = %s AND workspace = %s""",
+                (parsed_id, WORKSPACE_ID),
+            ).fetchone()
+            if not assignment:
+                return _json_error("Research assignment not found.", 404)
+
+            query = (assignment["objective"] + " " + assignment["scope"]).strip()[:1800]
+            crossref_url = "https://api.crossref.org/works?" + urlencode({
+                "query.bibliographic": query, "rows": 6,
+                "select": "DOI,title,publisher,published,published-print,URL,type",
+            })
+            openalex_url = "https://api.openalex.org/works?" + urlencode({
+                "search": query, "per-page": 6,
+                "select": "id,doi,title,publication_year",
+            })
+            candidates, warnings = [], []
+            for provider, url, host, parser, result_path in (
+                ("Crossref", crossref_url, "api.crossref.org", _crossref_candidate, ("message", "items")),
+                ("OpenAlex", openalex_url, "api.openalex.org", _openalex_candidate, ("results",)),
+            ):
+                try:
+                    payload = _request_json_from_fixed_host(url, host)
+                    records = payload
+                    for key in result_path:
+                        records = records[key]
+                    for item in records:
+                        candidate = parser(item)
+                        if candidate:
+                            candidates.append(candidate)
+                except (OSError, ValueError, KeyError, TypeError, urllib.error.URLError) as exc:
+                    current_app.logger.warning("ORACLE %s metadata discovery failed: %s", provider, type(exc).__name__)
+                    warnings.append(provider + " metadata search was unavailable.")
+
+            saved, seen = [], set()
+            for candidate in candidates:
+                if candidate["url"] in seen:
+                    continue
+                seen.add(candidate["url"])
+                exists = conn.execute(
+                    """SELECT id FROM public.oracle_sources
+                       WHERE assignment_id = %s AND workspace = %s AND url = %s LIMIT 1""",
+                    (parsed_id, WORKSPACE_ID, candidate["url"]),
+                ).fetchone()
+                if exists:
+                    continue
+                source_id = uuid.uuid4()
+                row = conn.execute(
+                    """INSERT INTO public.oracle_sources
+                       (id, assignment_id, workspace, url, title, publisher, source_type,
+                        published_at, retrieval_status, verification_notes, content_excerpt)
+                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s,
+                               'metadata_discovered_unretrieved', %s, '')
+                       RETURNING id, url, title, publisher, source_type, published_at,
+                                 retrieval_status, verification_notes""",
+                    (source_id, parsed_id, WORKSPACE_ID, candidate["url"],
+                     candidate["title"], candidate["publisher"], candidate["source_type"],
+                     candidate["published_at"],
+                     "Metadata discovered through " + candidate["provider"] +
+                     "; full text not retrieved and claims not verified."),
+                ).fetchone()
+                saved.append(dict(row))
+            _audit(conn, parsed_id, "academic_metadata_discovery", {
+                "saved": len(saved), "providers": ["Crossref", "OpenAlex"],
+                "warnings": warnings,
+            })
+        return jsonify({
+            "sources": saved, "discovered": len(saved),
+            "providers": ["Crossref", "OpenAlex"], "warnings": warnings,
+            "notice": "Scholarly metadata discovered. Full source retrieval and claim verification are not performed."
+        })
+    except psycopg.Error:
+        current_app.logger.exception("ORACLE academic discovery database operation failed.")
+        return _json_error("ORACLE could not save discovered metadata.", 503)
