@@ -6,7 +6,7 @@ from flask import Flask
 from werkzeug.security import generate_password_hash
 
 from memory_api import _serializer
-from oracle_api import oracle_api
+from oracle_api import oracle_api, _safe_source_url, _compose_report
 
 
 class OracleApiTests(unittest.TestCase):
@@ -51,6 +51,33 @@ class OracleApiTests(unittest.TestCase):
             headers=self.headers, json={"status": "completed"},
         )
         self.assertEqual(response.status_code, 400)
+
+    def test_source_url_policy_requires_public_https_shape(self):
+        self.assertEqual(_safe_source_url("https://example.org/research#section"),
+                         "https://example.org/research")
+        self.assertIsNone(_safe_source_url("http://example.org"))
+        self.assertIsNone(_safe_source_url("https://user:pass@example.org"))
+        self.assertIsNone(_safe_source_url("https://localhost/private"))
+        self.assertIsNone(_safe_source_url("https://127.0.0.1/private"))
+        self.assertIsNone(_safe_source_url("https://example.org:8443/private"))
+
+    def test_report_builder_never_promotes_claims_to_verified_facts(self):
+        assignment = {"objective": "Assess a funding program", "scope": "Gary, Indiana"}
+        sources = [{
+            "id": "source-1", "title": "Program page", "publisher": "Funder",
+            "url": "https://example.org/program", "source_type": "official",
+            "published_at": None, "retrieval_status": "owner_supplied_unverified",
+            "content_excerpt": "Owner supplied excerpt"
+        }]
+        findings = [{
+            "statement": "The program may fund shelter services.",
+            "classification": "fact_claim", "confidence": "low",
+            "rationale": "Needs official eligibility confirmation.", "source_ids": ["source-1"]
+        }]
+        report, checks = _compose_report(assignment, sources, findings)
+        self.assertEqual(report["quality_assessment"]["verified_facts"], 0)
+        self.assertFalse(checks["ready_for_decision"])
+        self.assertIn("unverified", report["conflicts_and_unknowns"][1].lower())
 
 
 if __name__ == "__main__":
