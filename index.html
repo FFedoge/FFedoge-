@@ -92,7 +92,7 @@ footer{text-align:center;color:#888;padding:24px;font-size:12px}
  <div id="holoCommandFeedback" class="holo-feedback" role="status">Console ready. Select a system or search for a command.</div>
  <div class="holo-dock" role="navigation" aria-label="Quick system navigation">
   <button type="button" data-holo-target="home" class="is-current">⌂ <span>OVERVIEW</span></button>
-  <button type="button" data-holo-target="intelligence">◈ <span>INTELLIGENCE</span></button>
+  <button type="button" data-holo-target="intelligence">◈ <span>INTELLIGENCE</span></button><button type="button" data-holo-target="oracle">⌕ <span>ORACLE</span></button>
   <button type="button" data-holo-target="business">◇ <span>OPERATIONS</span></button>
   <button type="button" data-holo-target="creative">✧ <span>STUDIO</span></button>
   <button type="button" data-holo-target="memory">▣ <span>MEMORY</span></button>
@@ -171,6 +171,24 @@ footer{text-align:center;color:#888;padding:24px;font-size:12px}
 <textarea id="question" placeholder="Ask FFEDOGE…"></textarea><button onclick="sendMessage()" id="sendButton">SEND MESSAGE</button><button class="secondary" onclick="startVoice()">🎤 SPEAK</button><p id="aiStatus" class="status">Backend connection not yet verified.</p><p id="voiceStatus" class="status"></p></div>
 <div class="card"><h3>STRATEGIC PROMPTS</h3><button onclick="localAdvisor('Analyze my current priorities and propose three practical next steps.')">STRATEGIC ANALYSIS</button><button onclick="localAdvisor('Identify realistic income opportunities that require no upfront money.')">INCOME INTELLIGENCE</button><button onclick="localAdvisor('Challenge my assumptions respectfully and suggest better strategies.')">CHALLENGE MY THINKING</button><button onclick="localAdvisor('Turn my current goal into a step-by-step action plan.')">BUILD ACTION PLAN</button></div></section>
 
+<section id="oracle" class="panel">
+<button class="secondary" onclick="showSection('home')">← Command Center</button>
+<h2>ORACLE — DEEP RESEARCH</h2>
+<p class="muted">Senior Intelligence &amp; Deep Research Specialist • THINK • INVESTIGATE • VERIFY • ANALYZE • REPORT</p>
+<div class="card"><h3>ORACLE SYSTEM STATUS</h3><button class="secondary" onclick="loadOracle()">REFRESH STATUS</button>
+<p id="oracleSystemStatus" class="status">Checking authenticated research storage…</p><p id="oracleWorkerStatus" class="status">Research worker: checking…</p><p id="oracleSourceStatus" class="status">Source acquisition: checking…</p></div>
+<div class="card"><h3>01 — CREATE A RESEARCH ASSIGNMENT</h3>
+<label for="oracleObjective" class="muted">What should ORACLE investigate?</label>
+<textarea id="oracleObjective" maxlength="8000" placeholder="Example: Identify legitimate grants for a Gary, Indiana nonprofit expanding emergency shelter services. Verify eligibility, deadlines, award size, restrictions, and official application links."></textarea>
+<label for="oracleScope" class="muted">Scope, geography, questions, or constraints (optional)</label>
+<textarea id="oracleScope" maxlength="12000" placeholder="Add required questions, date range, geography, source preferences, budget limits, or other instructions."></textarea>
+<label for="oracleDepth" class="muted">Research depth</label>
+<select id="oracleDepth"><option value="quick">Quick — focused initial scan</option><option value="standard" selected>Standard — balanced investigation</option><option value="deep">Deep — comprehensive investigation plan</option></select>
+<button id="oracleCreateButton" onclick="createOracleAssignment()">SAVE RESEARCH ASSIGNMENT</button><p id="oracleCreateStatus" class="status" role="status">Sign in through Memory Center to use private ORACLE assignments.</p></div>
+<div class="card"><h3>02 — RESEARCH QUEUE</h3><p class="muted">Assignments are stored in the FFEDOGE database. Until a research worker and source-acquisition provider are connected, saved assignments remain queued and are not represented as actively researching.</p><div id="oracleAssignmentList"><p class="status">No assignments loaded.</p></div></div>
+<div class="card"><h3>03 — ASSIGNMENT DETAILS</h3><div id="oracleAssignmentDetail" class="status">Select an assignment to inspect its saved details, sources, findings, and reports.</div></div>
+<div class="card"><h3>04 — RESEARCH INTEGRITY</h3><ul><li>Verified facts must be linked to retrieved evidence.</li><li>Conflicts, unknowns, and stale sources must be disclosed.</li><li>Official grant status and deadlines require current official-source verification.</li><li>ORACLE must never invent source checks, citations, or progress.</li></ul><p class="warn status">Current limitation: this build persists assignments and controls their status. Live web research, automated analysis, report synthesis, and background execution are not connected yet.</p></div>
+</section>
 <section id="memory" class="panel"><button class="secondary" onclick="showSection('home')">← Command Center</button><h2>MEMORY CENTER</h2>
 <div class="card" id="memoryLoginPanel"><h3>SECURE MEMORY SIGN-IN</h3><p>Sign in to access your private, cloud-stored FFEDOGE memories and project checkpoints.</p><input id="memoryPassword" type="password" autocomplete="current-password" placeholder="Memory sign-in password"><button onclick="loginMemory()">SIGN IN</button><p id="memoryLoginStatus" class="status" role="status">Your memory password is never stored in this browser.</p></div>
 <div id="memoryWorkspace" hidden>
@@ -217,7 +235,7 @@ function getData(key,fallback){try{const raw=localStorage.getItem(PREFIX+key);re
 function saveData(key,value){try{localStorage.setItem(PREFIX+key,JSON.stringify(value));if(window.FFEDOGEConsole&&typeof window.FFEDOGEConsole.refresh==="function")window.FFEDOGEConsole.refresh();return true}catch(e){alert("Could not save. Browser storage may be full or unavailable. Export a backup and free space.");return false}}
 function setText(id,value){const el=$(id);if(el)el.textContent=value}
 function bindText(id){const el=$(id);if(!el)return;el.value=getData(id,"");el.addEventListener("input",()=>saveData(id,el.value))}
-function showSection(id){document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));const target=$(id);if(!target)return;target.classList.add("active");window.scrollTo(0,0);const actions={capture:renderIdeas,dataintelligence:renderKnowledge,homeservices:()=>{renderHomeLeads();renderContractors()},memory:renderMemories,schedule:renderSchedule,business:()=>{renderOpportunities();renderBusinessTasks();renderIncome()},creative:renderCreative,recovery:renderRecoveryHistory};if(actions[id])actions[id]()}
+function showSection(id){document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));const target=$(id);if(!target)return;target.classList.add("active");window.scrollTo(0,0);const actions={capture:renderIdeas,dataintelligence:renderKnowledge,homeservices:()=>{renderHomeLeads();renderContractors()},memory:renderMemories,oracle:loadOracle,schedule:renderSchedule,business:()=>{renderOpportunities();renderBusinessTasks();renderIncome()},creative:renderCreative,recovery:renderRecoveryHistory};if(actions[id])actions[id]()}
 function backupProtectedKey(key){return BACKUP_PROTECTED_KEYS.has(key)||key.startsWith(PREFIX+"auth_")||key.startsWith(PREFIX+"recovery_")}
 function backupManagedKey(key){return key&&key.startsWith(PREFIX)&&!backupProtectedKey(key)}
 function backupBase64Encode(bytes){let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary)}
@@ -387,7 +405,8 @@ function resolveHoloTaskIndex(command,tasks){
  const feedback=message=>{const node=byId("holoCommandFeedback");if(node)node.textContent=message};
  const sections=[
   ["home","overview command center dashboard"],["capture","idea capture notes execute"],
-  ["editor","photo tools image rotate"],["intelligence","intelligence center ask ai research"],
+  ["editor","photo tools image rotate"],["intelligence","intelligence center ask ai"],
+  ["oracle","oracle deep research investigate verify reports"],
   ["schedule","daily work schedule checklist"],["business","business operations income tasks opportunities"],
   ["homeservices","home services leads contractors"],["creative","creative studio content projects"],
   ["memory","memory center save search retrieve"],["dataintelligence","data intelligence import index"],
