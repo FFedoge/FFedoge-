@@ -247,7 +247,7 @@ def get_assignment(assignment_id):
             assignment = conn.execute(
                 """SELECT id, objective, scope, depth, status, current_stage,
                           checkpoint, created_at, updated_at
-                   FROM public.oracle_assignments WHERE id = %s AND workspace = %s FOR UPDATE""",
+                   FROM public.oracle_assignments WHERE id = %s AND workspace = %s""",
                 (parsed_id, WORKSPACE_ID),
             ).fetchone()
             if not assignment:
