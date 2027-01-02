@@ -92,7 +92,9 @@ class OracleApiTests(unittest.TestCase):
         sources = [{
             "id": "source-1", "title": "Program page", "publisher": "Funder",
             "url": "https://example.org/program", "source_type": "official",
-            "published_at": None, "retrieval_status": "owner_supplied_unverified",
+            "published_at": None, "accessed_at": None,
+            "retrieval_status": "owner_supplied_unverified",
+            "verification_notes": "Not independently checked.",
             "content_excerpt": "Owner supplied excerpt"
         }]
         findings = [{
