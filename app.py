@@ -4,6 +4,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 from core import FFEDOGE, OpenAIProvider
 from memory_api import memory_api
+from oracle_api import oracle_api
 
 app = Flask(__name__)
 
@@ -27,6 +28,7 @@ CORS(
 )
 
 app.register_blueprint(memory_api)
+app.register_blueprint(oracle_api)
 
 print("OPENAI_API_KEY detected:", bool(os.environ.get("OPENAI_API_KEY")))
 assistant = FFEDOGE(OpenAIProvider())
