@@ -36,8 +36,8 @@ async function loadOracle() {
       "Research worker: " + (status.worker === "not_configured"
         ? "NOT CONFIGURED — assignments are saved but not executed." : status.worker);
     document.getElementById("oracleSourceStatus").textContent =
-      status.source_acquisition === "metadata_discovery_only"
-        ? "Scholarly metadata discovery: AVAILABLE (Crossref + OpenAlex). Full-text retrieval and verification: NOT CONFIGURED."
+      status.source_acquisition === "public_metadata_discovery"
+        ? "Public metadata discovery: AVAILABLE (Crossref, OpenAlex, Grants.gov). Full-text retrieval and independent verification: NOT CONFIGURED."
         : "Live source acquisition: NOT CONFIGURED.";
     oracleAssignments = Array.isArray(results[1].assignments) ? results[1].assignments : [];
     renderOracleAssignments();
@@ -207,6 +207,21 @@ async function viewOracleAssignment(id) {
       finally { discover.disabled = false; }
     };
     actions.append(discover);
+    const grants = oracleText("button", "SEARCH OFFICIAL GRANTS.GOV");
+    grants.className = "secondary";
+    grants.onclick = async () => {
+      grants.disabled = true;
+      oracleStatus("Searching official Grants.gov posted and forecasted opportunities…");
+      try {
+        const result = await memoryRequest("/oracle/assignments/" + encodeURIComponent(id) + "/grants/discover", {method:"POST", body:"{}"});
+        oracleStatus(result.notice + " New records: " + result.discovered +
+          " • Matching opportunities: " + result.hit_count +
+          (result.warnings && result.warnings.length ? " Warnings: " + result.warnings.join(" ") : ""));
+        await viewOracleAssignment(id); await loadOracle();
+      } catch (error) { oracleStatus("Grants.gov search failed: " + error.message); }
+      finally { grants.disabled = false; }
+    };
+    actions.append(grants);
     const sourceDetails = document.createElement("details");
     sourceDetails.append(oracleText("summary", "ADD A SOURCE RECORD"));
     const sourceForm = document.createElement("form");
