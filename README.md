@@ -43,7 +43,7 @@ Owner-submitted sources are stored as `owner_supplied_unverified`. Saving a URL 
 - `POST /oracle/assignments`
 - `GET /oracle/assignments/<id>`
 - `POST /oracle/assignments/<id>/transition`
-- `POST /oracle/assignments/<id>/discover` (Crossref/OpenAlex scholarly metadata)\n- `POST /oracle/assignments/<id>/grants/discover` (official Grants.gov opportunity metadata)\n- `POST /oracle/assignments/<id>/sources`
+- `POST /oracle/assignments/<id>/discover` (Crossref/OpenAlex scholarly metadata)\n- `POST /oracle/assignments/<id>/grants/discover` (official Grants.gov search and detail metadata)\n- `POST /oracle/assignments/<id>/grants/discover` (official Grants.gov opportunity metadata)\n- `POST /oracle/assignments/<id>/sources`
 - `POST /oracle/assignments/<id>/findings`
 - `POST /oracle/assignments/<id>/reports`
 
