@@ -27,7 +27,7 @@ ORACLE is a native FFEDOGE CORE research workspace, not a separate application.
 
 - Authenticated owner-only research assignment creation, listing, detail, pause, resume/requeue, and cancellation.
 - Workspace-scoped PostgreSQL records for assignments, source records, findings, reports, and audit events.
-- Scholarly metadata discovery from public Crossref and OpenAlex APIs (bounded result counts/timeouts); results are saved as metadata-discovered but not full-text retrieved or verified.\n- Owner-assisted source capture: an owner can record a public HTTPS URL, publisher, source type, and relevant excerpt.
+- Scholarly metadata discovery from public Crossref and OpenAlex APIs (bounded result counts/timeouts); results are saved as metadata-discovered but not full-text retrieved or verified.\n- Official federal grant opportunity discovery through Grants.gov's public search and detail APIs; records include the official notice link, posted/forecasted status, available dates, award information, and applicant types returned by the API. Full notice review is still required.\n- Owner-assisted source capture: an owner can record a public HTTPS URL, publisher, source type, and relevant excerpt.
 - Structured finding capture with classifications for fact claims, estimates, interpretations, assumptions, and unverified leads.
 - Deterministic preliminary report generation with a source register, findings, quality checks, and explicit limitations.
 - Dashboard controls for the above workflows.
@@ -43,7 +43,7 @@ Owner-submitted sources are stored as `owner_supplied_unverified`. Saving a URL 
 - `POST /oracle/assignments`
 - `GET /oracle/assignments/<id>`
 - `POST /oracle/assignments/<id>/transition`
-- `POST /oracle/assignments/<id>/discover` (Crossref/OpenAlex scholarly metadata only)\n- `POST /oracle/assignments/<id>/sources`
+- `POST /oracle/assignments/<id>/discover` (Crossref/OpenAlex scholarly metadata)\n- `POST /oracle/assignments/<id>/grants/discover` (official Grants.gov opportunity metadata)\n- `POST /oracle/assignments/<id>/sources`
 - `POST /oracle/assignments/<id>/findings`
 - `POST /oracle/assignments/<id>/reports`
 
