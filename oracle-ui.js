@@ -192,6 +192,20 @@ async function viewOracleAssignment(id) {
     actions.className = "card";
     actions.append(oracleText("h3", "BUILD THE EVIDENCE RECORD"));
     actions.append(oracleText("p", "Add sources you have actually inspected and research notes. ORACLE stores these as owner-supplied and unverified; it does not claim to have fetched or checked them.", "status"));
+    actions.append(oracleText("p", "Academic discovery sends the assignment objective and scope to public Crossref and OpenAlex metadata services. Do not include confidential or sensitive details in the research question.", "warn status"));
+    const discover = oracleText("button", "DISCOVER SCHOLARLY SOURCES");
+    discover.onclick = async () => {
+      discover.disabled = true;
+      oracleStatus("Searching Crossref and OpenAlex metadata indexes…");
+      try {
+        const result = await memoryRequest("/oracle/assignments/" + encodeURIComponent(id) + "/discover", {method:"POST", body:"{}"});
+        oracleStatus(result.notice + " New records: " + result.discovered +
+          (result.warnings && result.warnings.length ? " Warnings: " + result.warnings.join(" ") : ""));
+        await viewOracleAssignment(id); await loadOracle();
+      } catch (error) { oracleStatus("Discovery failed: " + error.message); }
+      finally { discover.disabled = false; }
+    };
+    actions.append(discover);
     const sourceDetails = document.createElement("details");
     sourceDetails.append(oracleText("summary", "ADD A SOURCE RECORD"));
     const sourceForm = document.createElement("form");
