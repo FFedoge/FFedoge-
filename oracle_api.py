@@ -624,10 +624,6 @@ def _openalex_candidate(item):
     title = item.get("title")
     doi = item.get("doi")
     url = _safe_source_url(doi or "")
-    if not url and isinstance(item.get("id"), str):
-        # OpenAlex IDs identify metadata records, not the underlying paper; retain
-        # only a DOI landing page as a source URL.
-        url = _safe_source_url(item.get("id", ""))
     if not isinstance(title, str) or not title.strip() or not url:
         return None
     year = item.get("publication_year")
