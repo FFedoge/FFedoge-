@@ -379,15 +379,15 @@ def _compose_report(assignment, sources, findings):
     report = {
         "executive_summary": (
             "This is an owner-assisted preliminary research report. "
-            "ORACLE has not independently retrieved or verified the submitted sources."
+            "Some metadata may have been retrieved from public indexes/APIs, but full source documents and claims have not been independently verified."
         ),
         "objective": assignment["objective"],
         "scope": assignment["scope"],
-        "method": "Owner-submitted source records and research notes; no automated source retrieval or independent corroboration was performed.",
+        "method": "Owner-assisted notes plus provider metadata retrieved from Crossref, OpenAlex, or Grants.gov where indicated; no general full-text retrieval or independent corroboration was performed.",
         "findings": grouped,
         "source_register": source_register,
         "conflicts_and_unknowns": [
-            "Source content and publication details have not been independently retrieved.",
+            "Full source documents and grant attachments have not been independently retrieved; metadata may be provider-sourced.",
             "Claims classified as fact_claim are unverified claims, not established facts.",
             "Independent corroboration, recency checks, and contradiction analysis remain outstanding."
         ],
