@@ -698,8 +698,8 @@ def discover_academic_sources(assignment_id):
                 row = conn.execute(
                     """INSERT INTO public.oracle_sources
                        (id, assignment_id, workspace, url, title, publisher, source_type,
-                        published_at, retrieval_status, verification_notes, content_excerpt)
-                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s,
+                        published_at, accessed_at, retrieval_status, verification_notes, content_excerpt)
+                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s, now(),
                                'metadata_discovered_unretrieved', %s, '')
                        RETURNING id, url, title, publisher, source_type, published_at,
                                  retrieval_status, verification_notes""",
@@ -852,8 +852,8 @@ def discover_grants_gov(assignment_id):
                 row = conn.execute(
                     """INSERT INTO public.oracle_sources
                        (id, assignment_id, workspace, url, title, publisher, source_type,
-                        published_at, retrieval_status, verification_notes, content_excerpt)
-                       VALUES (%s, %s, %s, %s, %s, %s, 'official', %s, %s, %s, %s)
+                        published_at, accessed_at, retrieval_status, verification_notes, content_excerpt)
+                       VALUES (%s, %s, %s, %s, %s, %s, 'official', %s, now(), %s, %s, %s)
                        RETURNING id, url, title, publisher, source_type, published_at,
                                  retrieval_status, verification_notes, content_excerpt""",
                     (source_id, parsed_id, WORKSPACE_ID, url, title, agency,
