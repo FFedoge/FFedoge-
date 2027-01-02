@@ -59,6 +59,8 @@ class OracleApiTests(unittest.TestCase):
         self.assertIsNone(_safe_source_url("https://user:pass@example.org"))
         self.assertIsNone(_safe_source_url("https://localhost/private"))
         self.assertIsNone(_safe_source_url("https://127.0.0.1/private"))
+        self.assertIsNone(_safe_source_url("https://2130706433/private"))
+        self.assertIsNone(_safe_source_url("https://0x7f000001/private"))
         self.assertIsNone(_safe_source_url("https://example.org:8443/private"))
 
     def test_crossref_metadata_parser_preserves_title_doi_and_date(self):
