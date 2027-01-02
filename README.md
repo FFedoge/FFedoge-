@@ -59,3 +59,12 @@ All ORACLE routes require the existing authenticated Memory bearer session.
 General web search, full-text source retrieval, independent source verification, contradiction detection, autonomous synthesis, background workers, true multi-user workspace membership, and autonomous Memory Center publishing are not yet operational. The current server identity and workspace are single-owner only. Do not use this build for other customer workspaces or treat its reports as independently verified intelligence.
 
 No production deployment or merge to `main` is authorized by this development PR.
+
+
+### Public provider documentation
+
+- Crossref REST API: https://www.crossref.org/documentation/retrieve-metadata/rest-api/
+- OpenAlex API reference: https://help.openalex.org/api/
+- Grants.gov API guide: https://www.grants.gov/api/api-guide
+- Grants.gov search2: https://www.grants.gov/api/common/search2
+- Grants.gov fetchOpportunity: https://www.grants.gov/api/common/fetchopportunity
