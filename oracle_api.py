@@ -357,7 +357,9 @@ def _compose_report(assignment, sources, findings):
         "url": source["url"],
         "source_type": source["source_type"],
         "published_at": source["published_at"].isoformat() if source["published_at"] else None,
+        "accessed_at": source["accessed_at"].isoformat() if source["accessed_at"] else None,
         "retrieval_status": source["retrieval_status"],
+        "verification_notes": source["verification_notes"],
         "excerpt": source["content_excerpt"],
     } for source in sources]
     grouped = {key: [] for key in (
@@ -537,8 +539,8 @@ def generate_preliminary_report(assignment_id):
             if not assignment:
                 return _json_error("Research assignment not found.", 404)
             sources = conn.execute(
-                """SELECT id, url, title, publisher, source_type, published_at,
-                          retrieval_status, content_excerpt
+                """SELECT id, url, title, publisher, source_type, published_at, accessed_at,
+                          retrieval_status, verification_notes, content_excerpt
                    FROM public.oracle_sources WHERE assignment_id = %s AND workspace = %s
                    ORDER BY created_at""", (parsed_id, WORKSPACE_ID)
             ).fetchall()
