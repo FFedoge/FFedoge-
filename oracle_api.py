@@ -252,7 +252,7 @@ def get_assignment(assignment_id):
                 return _json_error("Research assignment not found.", 404)
             sources = conn.execute(
                 """SELECT id, url, title, publisher, source_type, published_at,
-                          accessed_at, retrieval_status, verification_notes
+                          accessed_at, retrieval_status, verification_notes, content_excerpt
                    FROM public.oracle_sources WHERE assignment_id = %s AND workspace = %s
                    ORDER BY created_at""", (parsed_id, WORKSPACE_ID)
             ).fetchall()
