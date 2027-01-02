@@ -36,8 +36,9 @@ async function loadOracle() {
       "Research worker: " + (status.worker === "not_configured"
         ? "NOT CONFIGURED — assignments are saved but not executed." : status.worker);
     document.getElementById("oracleSourceStatus").textContent =
-      "Live source acquisition: " + (status.source_acquisition === "not_configured"
-        ? "NOT CONFIGURED." : "Connected.");
+      status.source_acquisition === "metadata_discovery_only"
+        ? "Scholarly metadata discovery: AVAILABLE (Crossref + OpenAlex). Full-text retrieval and verification: NOT CONFIGURED."
+        : "Live source acquisition: NOT CONFIGURED.";
     oracleAssignments = Array.isArray(results[1].assignments) ? results[1].assignments : [];
     renderOracleAssignments();
   } catch (error) {
