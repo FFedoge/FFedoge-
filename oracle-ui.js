@@ -146,6 +146,7 @@ async function viewOracleAssignment(id) {
       link.rel = "noopener noreferrer";
       link.textContent = source.title + " — " + source.url;
       box.append(link);
+      box.append(oracleText("p", "Source ID: " + source.id, "status"));
       box.append(oracleText("p", "Publisher: " + (source.publisher || "not supplied") +
         " • Type: " + source.source_type + " • Status: " + source.retrieval_status, "status"));
       if (source.content_excerpt) box.append(oracleText("blockquote", source.content_excerpt));
@@ -153,7 +154,8 @@ async function viewOracleAssignment(id) {
     box.append(oracleText("h3", "Findings (" + data.findings.length + ")"));
     if (!data.findings.length) box.append(oracleText("p", "No findings recorded yet.", "status"));
     data.findings.forEach(finding => box.append(
-      oracleText("p", finding.classification + ": " + finding.statement)
+      oracleText("p", finding.classification + ": " + finding.statement + " • " +
+        finding.confidence + " confidence • Sources: " + (finding.source_ids || []).join(", "))
     ));
     box.append(oracleText("h3", "Reports (" + data.reports.length + ")"));
     if (!data.reports.length) box.append(oracleText("p", "No report generated yet. Report synthesis is not connected.", "status"));
