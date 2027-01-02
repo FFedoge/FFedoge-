@@ -750,11 +750,11 @@ def _post_json_to_fixed_host(url, expected_host, body):
     return json.loads(payload.decode("utf-8"))
 
 
-def _parse_grants_open_date(value):
+def _parse_grants_posted_date(value):
     if not isinstance(value, str) or not value.strip():
         return None
     try:
-        return datetime.strptime(value.strip(), "%m/%d/%Y").replace(tzinfo=timezone.utc)
+        return datetime.strptime(value.strip(), "%Y-%m-%d-%H-%M-%S").replace(tzinfo=timezone.utc)
     except ValueError:
         return None
 
@@ -822,6 +822,9 @@ def discover_grants_gov(assignment_id):
                     "status_at_search": status,
                     "open_date": hit.get("openDate"),
                     "close_date": hit.get("closeDate"),
+                    "deadline_detail": synopsis.get("responseDateDesc"),
+                    "posted_date": synopsis.get("postingDateStr"),
+                    "last_updated_date": synopsis.get("lastUpdatedDate"),
                     "award_floor": synopsis.get("awardFloorFormatted") or synopsis.get("awardFloor"),
                     "award_ceiling": synopsis.get("awardCeilingFormatted") or synopsis.get("awardCeiling"),
                     "cost_sharing_required": synopsis.get("costSharing"),
@@ -854,7 +857,7 @@ def discover_grants_gov(assignment_id):
                        RETURNING id, url, title, publisher, source_type, published_at,
                                  retrieval_status, verification_notes, content_excerpt""",
                     (source_id, parsed_id, WORKSPACE_ID, url, title, agency,
-                     _parse_grants_open_date(hit.get("openDate")), retrieval_status,
+                     _parse_grants_posted_date(synopsis.get("postingDateStr")), retrieval_status,
                      notes, json.dumps(excerpt, ensure_ascii=False)),
                 ).fetchone()
                 saved.append(dict(row))
