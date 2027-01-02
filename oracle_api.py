@@ -195,7 +195,7 @@ def create_assignment():
         return _json_error("Research objective must be between 1 and 8,000 characters.", 400)
     if not isinstance(scope, str) or len(scope) > 12000:
         return _json_error("Research scope must be 12,000 characters or fewer.", 400)
-    if depth not in {"quick", "standard", "deep"}:
+    if not isinstance(depth, str) or depth not in {"quick", "standard", "deep"}:
         return _json_error("Choose quick, standard, or deep research depth.", 400)
     if not isinstance(key, str) or len(key) > 120:
         return _json_error("Invalid idempotency key.", 400)
@@ -242,7 +242,7 @@ def get_assignment(assignment_id):
             assignment = conn.execute(
                 """SELECT id, objective, scope, depth, status, current_stage,
                           checkpoint, created_at, updated_at
-                   FROM public.oracle_assignments WHERE id = %s AND workspace = %s""",
+                   FROM public.oracle_assignments WHERE id = %s AND workspace = %s FOR UPDATE""",
                 (parsed_id, WORKSPACE_ID),
             ).fetchone()
             if not assignment:
@@ -422,7 +422,7 @@ def add_source(assignment_id):
         return _json_error("Source title must be between 1 and 300 characters.", 400)
     if not isinstance(publisher, str) or len(publisher) > 200:
         return _json_error("Publisher must be 200 characters or fewer.", 400)
-    if source_type not in {"primary", "secondary", "tertiary", "official", "academic", "news", "other"}:
+    if not isinstance(source_type, str) or source_type not in {"primary", "secondary", "tertiary", "official", "academic", "news", "other"}:
         return _json_error("Choose a valid source type.", 400)
     if not isinstance(excerpt, str) or len(excerpt) > 15000:
         return _json_error("Source excerpt must be 15,000 characters or fewer.", 400)
@@ -472,9 +472,9 @@ def add_finding(assignment_id):
     allowed_classes = {"fact_claim", "estimate", "interpretation", "assumption", "unverified_lead"}
     if not isinstance(statement, str) or not statement.strip() or len(statement.strip()) > 5000:
         return _json_error("Finding must be between 1 and 5,000 characters.", 400)
-    if classification not in allowed_classes:
+    if not isinstance(classification, str) or classification not in allowed_classes:
         return _json_error("Use fact_claim, estimate, interpretation, assumption, or unverified_lead.", 400)
-    if confidence not in {"low", "medium", "high"}:
+    if not isinstance(confidence, str) or confidence not in {"low", "medium", "high"}:
         return _json_error("Confidence must be low, medium, or high.", 400)
     if not isinstance(rationale, str) or len(rationale) > 3000:
         return _json_error("Rationale must be 3,000 characters or fewer.", 400)
@@ -482,7 +482,7 @@ def add_finding(assignment_id):
         return _json_error("Provide up to 20 source IDs.", 400)
     try:
         parsed_sources = [uuid.UUID(item) for item in source_ids]
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, AttributeError):
         return _json_error("One or more source IDs are invalid.", 400)
     finding_id = uuid.uuid4()
     try:
