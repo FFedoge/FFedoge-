@@ -151,7 +151,7 @@ def oracle_status():
             "available": True,
             "persistence": "connected",
             "worker": "not_configured",
-            "source_acquisition": "not_configured",
+            "source_acquisition": "metadata_discovery_only",
             "workspace": "owner",
             "counts": dict(row),
         })
