@@ -6,7 +6,7 @@ from flask import Flask
 from werkzeug.security import generate_password_hash
 
 from memory_api import _serializer
-from oracle_api import oracle_api, _safe_source_url, _compose_report
+from oracle_api import oracle_api, _safe_source_url, _compose_report, _crossref_candidate, _openalex_candidate
 
 
 class OracleApiTests(unittest.TestCase):
@@ -60,6 +60,26 @@ class OracleApiTests(unittest.TestCase):
         self.assertIsNone(_safe_source_url("https://localhost/private"))
         self.assertIsNone(_safe_source_url("https://127.0.0.1/private"))
         self.assertIsNone(_safe_source_url("https://example.org:8443/private"))
+
+    def test_crossref_metadata_parser_preserves_title_doi_and_date(self):
+        item = {
+            "title": ["A Research Study"], "URL": "https://doi.org/10.1234/example",
+            "publisher": "Example Press", "published": {"date-parts": [[2024, 5, 2]]}
+        }
+        candidate = _crossref_candidate(item)
+        self.assertEqual(candidate["title"], "A Research Study")
+        self.assertEqual(candidate["url"], "https://doi.org/10.1234/example")
+        self.assertEqual(candidate["published_at"].year, 2024)
+        self.assertEqual(candidate["provider"], "Crossref")
+
+    def test_openalex_metadata_parser_requires_public_doi_url(self):
+        candidate = _openalex_candidate({
+            "title": "Open research", "doi": "https://doi.org/10.5555/example",
+            "publication_year": 2022
+        })
+        self.assertEqual(candidate["source_type"], "academic")
+        self.assertEqual(candidate["published_at"].year, 2022)
+        self.assertIsNone(_openalex_candidate({"title": "No DOI", "id": "https://openalex.org/W123"}))
 
     def test_report_builder_never_promotes_claims_to_verified_facts(self):
         assignment = {"objective": "Assess a funding program", "scope": "Gary, Indiana"}
