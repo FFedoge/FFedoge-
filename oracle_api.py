@@ -67,6 +67,7 @@ def _ensure_schema(conn):
             accessed_at timestamptz,
             retrieval_status text NOT NULL DEFAULT 'discovered',
             verification_notes text NOT NULL DEFAULT '',
+            content_excerpt text NOT NULL DEFAULT '',
             created_at timestamptz NOT NULL DEFAULT now()
         )
     """)
@@ -107,6 +108,7 @@ def _ensure_schema(conn):
             created_at timestamptz NOT NULL DEFAULT now()
         )
     """)
+    conn.execute("ALTER TABLE public.oracle_sources ADD COLUMN IF NOT EXISTS content_excerpt text NOT NULL DEFAULT ''")
     conn.execute("CREATE INDEX IF NOT EXISTS oracle_assignments_workspace_updated ON public.oracle_assignments(workspace, updated_at DESC)")
     conn.execute("CREATE INDEX IF NOT EXISTS oracle_sources_assignment ON public.oracle_sources(assignment_id, workspace)")
     conn.execute("CREATE INDEX IF NOT EXISTS oracle_findings_assignment ON public.oracle_findings(assignment_id, workspace)")
@@ -312,3 +314,253 @@ def transition_assignment(assignment_id):
     except psycopg.Error:
         current_app.logger.exception("ORACLE assignment transition failed.")
         return _json_error("ORACLE could not update this assignment.", 503)
+
+
+# Owner-assisted evidence capture is available before an automated web worker.
+# Submitted URLs/excerpts are explicitly unverified; this API never claims it
+# fetched or independently checked a source.
+from urllib.parse import urlsplit, urlunsplit
+import ipaddress
+
+
+def _safe_source_url(value):
+    if not isinstance(value, str) or len(value) > 2048:
+        return None
+    try:
+        parsed = urlsplit(value.strip())
+        if parsed.scheme.lower() != "https" or not parsed.hostname:
+            return None
+        if parsed.username or parsed.password or parsed.port not in (None, 443):
+            return None
+        host = parsed.hostname.rstrip(".").lower()
+        if host == "localhost" or host.endswith((".localhost", ".local", ".internal")):
+            return None
+        try:
+            address = ipaddress.ip_address(host)
+            if not address.is_global:
+                return None
+        except ValueError:
+            pass
+        return urlunsplit(("https", parsed.netloc.lower(), parsed.path or "/", parsed.query, ""))
+    except (ValueError, TypeError):
+        return None
+
+
+def _compose_report(assignment, sources, findings):
+    source_register = [{
+        "id": str(source["id"]),
+        "title": source["title"],
+        "publisher": source["publisher"],
+        "url": source["url"],
+        "source_type": source["source_type"],
+        "published_at": source["published_at"].isoformat() if source["published_at"] else None,
+        "retrieval_status": source["retrieval_status"],
+        "excerpt": source["content_excerpt"],
+    } for source in sources]
+    grouped = {key: [] for key in (
+        "fact_claim", "estimate", "interpretation", "assumption", "unverified_lead"
+    )}
+    for finding in findings:
+        grouped.setdefault(finding["classification"], []).append({
+            "statement": finding["statement"],
+            "confidence": finding["confidence"],
+            "rationale": finding["rationale"],
+            "source_ids": [str(item) for item in (finding["source_ids"] or [])],
+        })
+    report = {
+        "executive_summary": (
+            "This is an owner-assisted preliminary research report. "
+            "ORACLE has not independently retrieved or verified the submitted sources."
+        ),
+        "objective": assignment["objective"],
+        "scope": assignment["scope"],
+        "method": "Owner-submitted source records and research notes; no automated source retrieval or independent corroboration was performed.",
+        "findings": grouped,
+        "source_register": source_register,
+        "conflicts_and_unknowns": [
+            "Source content and publication details have not been independently retrieved.",
+            "Claims classified as fact_claim are unverified claims, not established facts.",
+            "Independent corroboration, recency checks, and contradiction analysis remain outstanding."
+        ],
+        "quality_assessment": {
+            "source_records": len(source_register),
+            "findings_recorded": sum(len(items) for items in grouped.values()),
+            "verified_facts": 0,
+            "independent_corroboration": False,
+            "report_status": "preliminary_owner_assisted",
+        },
+    }
+    checks = {
+        "has_objective": bool(assignment["objective"]),
+        "has_source_records": bool(sources),
+        "has_findings": bool(findings),
+        "verified_facts": 0,
+        "independent_corroboration": False,
+        "ready_for_decision": False,
+        "limitations_disclosed": True,
+    }
+    return report, checks
+
+
+@oracle_api.post("/assignments/<assignment_id>/sources")
+@require_memory_auth
+def add_source(assignment_id):
+    try:
+        parsed_id = uuid.UUID(assignment_id)
+    except (ValueError, TypeError):
+        return _json_error("Invalid assignment ID.", 400)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _json_error("A source record is required.", 400)
+    url = _safe_source_url(data.get("url"))
+    title, publisher = data.get("title"), data.get("publisher", "")
+    source_type = data.get("source_type", "secondary")
+    excerpt = data.get("excerpt", "")
+    if not url:
+        return _json_error("Use a valid public HTTPS source URL without credentials or a custom port.", 400)
+    if not isinstance(title, str) or not title.strip() or len(title.strip()) > 300:
+        return _json_error("Source title must be between 1 and 300 characters.", 400)
+    if not isinstance(publisher, str) or len(publisher) > 200:
+        return _json_error("Publisher must be 200 characters or fewer.", 400)
+    if source_type not in {"primary", "secondary", "tertiary", "official", "academic", "news", "other"}:
+        return _json_error("Choose a valid source type.", 400)
+    if not isinstance(excerpt, str) or len(excerpt) > 15000:
+        return _json_error("Source excerpt must be 15,000 characters or fewer.", 400)
+    source_id = uuid.uuid4()
+    try:
+        with _connect() as conn:
+            assignment = conn.execute(
+                "SELECT id FROM public.oracle_assignments WHERE id = %s AND workspace = %s",
+                (parsed_id, WORKSPACE_ID),
+            ).fetchone()
+            if not assignment:
+                return _json_error("Research assignment not found.", 404)
+            row = conn.execute(
+                """INSERT INTO public.oracle_sources
+                   (id, assignment_id, workspace, url, title, publisher, source_type,
+                    retrieval_status, verification_notes, content_excerpt)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s,
+                           'owner_supplied_unverified',
+                           'Submitted by owner; not retrieved or independently checked by ORACLE.',
+                           %s)
+                   RETURNING id, url, title, publisher, source_type, retrieval_status,
+                             verification_notes, content_excerpt, created_at""",
+                (source_id, parsed_id, WORKSPACE_ID, url, title.strip(),
+                 publisher.strip(), source_type, excerpt.strip()),
+            ).fetchone()
+            _audit(conn, parsed_id, "source_submitted_unverified", {"source_id": str(source_id)})
+        return jsonify({"source": dict(row), "notice": "Saved as owner-supplied and UNVERIFIED. ORACLE has not fetched this URL."}), 201
+    except psycopg.Error:
+        current_app.logger.exception("ORACLE source record creation failed.")
+        return _json_error("ORACLE could not save this source record.", 503)
+
+
+@oracle_api.post("/assignments/<assignment_id>/findings")
+@require_memory_auth
+def add_finding(assignment_id):
+    try:
+        parsed_id = uuid.UUID(assignment_id)
+    except (ValueError, TypeError):
+        return _json_error("Invalid assignment ID.", 400)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _json_error("A research finding is required.", 400)
+    statement, classification = data.get("statement"), data.get("classification")
+    rationale = data.get("rationale", "")
+    confidence = data.get("confidence", "low")
+    source_ids = data.get("source_ids", [])
+    allowed_classes = {"fact_claim", "estimate", "interpretation", "assumption", "unverified_lead"}
+    if not isinstance(statement, str) or not statement.strip() or len(statement.strip()) > 5000:
+        return _json_error("Finding must be between 1 and 5,000 characters.", 400)
+    if classification not in allowed_classes:
+        return _json_error("Use fact_claim, estimate, interpretation, assumption, or unverified_lead.", 400)
+    if confidence not in {"low", "medium", "high"}:
+        return _json_error("Confidence must be low, medium, or high.", 400)
+    if not isinstance(rationale, str) or len(rationale) > 3000:
+        return _json_error("Rationale must be 3,000 characters or fewer.", 400)
+    if not isinstance(source_ids, list) or len(source_ids) > 20:
+        return _json_error("Provide up to 20 source IDs.", 400)
+    try:
+        parsed_sources = [uuid.UUID(item) for item in source_ids]
+    except (ValueError, TypeError):
+        return _json_error("One or more source IDs are invalid.", 400)
+    finding_id = uuid.uuid4()
+    try:
+        with _connect() as conn:
+            assignment = conn.execute(
+                "SELECT id FROM public.oracle_assignments WHERE id = %s AND workspace = %s",
+                (parsed_id, WORKSPACE_ID),
+            ).fetchone()
+            if not assignment:
+                return _json_error("Research assignment not found.", 404)
+            if parsed_sources:
+                linked = conn.execute(
+                    """SELECT count(*) AS total FROM public.oracle_sources
+                       WHERE assignment_id = %s AND workspace = %s AND id = ANY(%s)""",
+                    (parsed_id, WORKSPACE_ID, parsed_sources),
+                ).fetchone()["total"]
+                if linked != len(set(parsed_sources)):
+                    return _json_error("Every cited source must belong to this assignment.", 400)
+            row = conn.execute(
+                """INSERT INTO public.oracle_findings
+                   (id, assignment_id, workspace, statement, classification,
+                    confidence, rationale, source_ids)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                   RETURNING id, statement, classification, confidence, rationale, source_ids, created_at""",
+                (finding_id, parsed_id, WORKSPACE_ID, statement.strip(),
+                 classification, confidence, rationale.strip(), Jsonb([str(x) for x in parsed_sources])),
+            ).fetchone()
+            _audit(conn, parsed_id, "finding_recorded_unverified", {"finding_id": str(finding_id)})
+        return jsonify({"finding": dict(row), "notice": "Finding saved. It is not independently verified."}), 201
+    except psycopg.Error:
+        current_app.logger.exception("ORACLE finding creation failed.")
+        return _json_error("ORACLE could not save this finding.", 503)
+
+
+@oracle_api.post("/assignments/<assignment_id>/reports")
+@require_memory_auth
+def generate_preliminary_report(assignment_id):
+    try:
+        parsed_id = uuid.UUID(assignment_id)
+    except (ValueError, TypeError):
+        return _json_error("Invalid assignment ID.", 400)
+    try:
+        with _connect() as conn:
+            assignment = conn.execute(
+                """SELECT id, objective, scope FROM public.oracle_assignments
+                   WHERE id = %s AND workspace = %s""",
+                (parsed_id, WORKSPACE_ID),
+            ).fetchone()
+            if not assignment:
+                return _json_error("Research assignment not found.", 404)
+            sources = conn.execute(
+                """SELECT id, url, title, publisher, source_type, published_at,
+                          retrieval_status, content_excerpt
+                   FROM public.oracle_sources WHERE assignment_id = %s AND workspace = %s
+                   ORDER BY created_at""", (parsed_id, WORKSPACE_ID)
+            ).fetchall()
+            findings = conn.execute(
+                """SELECT statement, classification, confidence, rationale, source_ids
+                   FROM public.oracle_findings WHERE assignment_id = %s AND workspace = %s
+                   ORDER BY created_at""", (parsed_id, WORKSPACE_ID)
+            ).fetchall()
+            if not sources and not findings:
+                return _json_error("Add at least one source or finding before generating a preliminary report.", 409)
+            report, checks = _compose_report(assignment, sources, findings)
+            version = conn.execute(
+                "SELECT COALESCE(MAX(version), 0) + 1 AS next_version FROM public.oracle_reports WHERE assignment_id = %s AND workspace = %s",
+                (parsed_id, WORKSPACE_ID),
+            ).fetchone()["next_version"]
+            row = conn.execute(
+                """INSERT INTO public.oracle_reports
+                   (id, assignment_id, workspace, version, title, body, quality_checks)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s)
+                   RETURNING id, version, title, body, quality_checks, created_at""",
+                (uuid.uuid4(), parsed_id, WORKSPACE_ID, version,
+                 "Preliminary research report", Jsonb(report), Jsonb(checks)),
+            ).fetchone()
+            _audit(conn, parsed_id, "preliminary_report_generated", {"version": version})
+        return jsonify({"report": dict(row), "notice": "Preliminary report generated. It is not decision-ready or independently verified."}), 201
+    except psycopg.Error:
+        current_app.logger.exception("ORACLE preliminary report generation failed.")
+        return _json_error("ORACLE could not generate this report.", 503)
