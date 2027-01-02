@@ -31,7 +31,10 @@ async function loadOracle() {
     const status = results[0];
     oracleStatus("Authenticated storage: " + status.persistence + ". Assignments: " +
       status.counts.total + " total; " + status.counts.active + " queued/active; " +
-      status.counts.completed + " completed.");
+      status.counts.completed + " completed • " +
+      status.counts.source_records + " source records • " +
+      status.counts.findings + " findings • " +
+      status.counts.reports + " reports.");
     document.getElementById("oracleWorkerStatus").textContent =
       "Research worker: " + (status.worker === "not_configured"
         ? "NOT CONFIGURED — assignments are saved but not executed." : status.worker);
