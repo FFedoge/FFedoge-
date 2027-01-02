@@ -146,6 +146,9 @@ async function viewOracleAssignment(id) {
       link.rel = "noopener noreferrer";
       link.textContent = source.title + " — " + source.url;
       box.append(link);
+      box.append(oracleText("p", "Publisher: " + (source.publisher || "not supplied") +
+        " • Type: " + source.source_type + " • Status: " + source.retrieval_status, "status"));
+      if (source.content_excerpt) box.append(oracleText("blockquote", source.content_excerpt));
     });
     box.append(oracleText("h3", "Findings (" + data.findings.length + ")"));
     if (!data.findings.length) box.append(oracleText("p", "No findings recorded yet.", "status"));
@@ -154,7 +157,112 @@ async function viewOracleAssignment(id) {
     ));
     box.append(oracleText("h3", "Reports (" + data.reports.length + ")"));
     if (!data.reports.length) box.append(oracleText("p", "No report generated yet. Report synthesis is not connected.", "status"));
-    data.reports.forEach(report => box.append(oracleText("p", report.title + " — version " + report.version)));
+    data.reports.forEach(report => {
+      box.append(oracleText("h4", report.title + " — version " + report.version));
+      box.append(oracleText("pre", JSON.stringify(report.body, null, 2), "summary"));
+      box.append(oracleText("p", "Quality checks: " + JSON.stringify(report.quality_checks), "status"));
+    });
+    const actions = document.createElement("div");
+    actions.className = "card";
+    actions.append(oracleText("h3", "BUILD THE EVIDENCE RECORD"));
+    actions.append(oracleText("p", "Add sources you have actually inspected and research notes. ORACLE stores these as owner-supplied and unverified; it does not claim to have fetched or checked them.", "status"));
+    const sourceDetails = document.createElement("details");
+    sourceDetails.append(oracleText("summary", "ADD A SOURCE RECORD"));
+    const sourceForm = document.createElement("form");
+    const sourceFields = [
+      ["title", "Source title", "text"], ["publisher", "Publisher / organization", "text"],
+      ["url", "Public HTTPS URL", "url"], ["excerpt", "Relevant excerpt or notes", "textarea"]
+    ];
+    const sourceInputs = {};
+    sourceFields.forEach(([key, label, type]) => {
+      sourceForm.append(oracleText("label", label));
+      const field = document.createElement(type === "textarea" ? "textarea" : "input");
+      if (type !== "textarea") field.type = type;
+      field.required = key !== "publisher" && key !== "excerpt";
+      if (key === "excerpt") field.maxLength = 15000;
+      if (key === "url") field.placeholder = "https://…";
+      sourceInputs[key] = field;
+      sourceForm.append(field);
+    });
+    const sourceType = document.createElement("select");
+    ["primary","official","academic","secondary","tertiary","news","other"].forEach(value => {
+      const option = document.createElement("option"); option.value = value; option.textContent = value;
+      sourceType.append(option);
+    });
+    sourceInputs.source_type = sourceType;
+    sourceForm.append(oracleText("label", "Source type"));
+    sourceForm.append(sourceType);
+    const saveSource = oracleText("button", "SAVE UNVERIFIED SOURCE");
+    saveSource.type = "submit";
+    sourceForm.append(saveSource);
+    sourceForm.onsubmit = async event => {
+      event.preventDefault(); saveSource.disabled = true;
+      try {
+        const payload = Object.fromEntries(Object.entries(sourceInputs).map(([key, field]) => [key, field.value]));
+        const result = await memoryRequest("/oracle/assignments/" + encodeURIComponent(id) + "/sources", {
+          method: "POST", body: JSON.stringify(payload)
+        });
+        oracleStatus(result.notice || "Source saved.");
+        await viewOracleAssignment(id); await loadOracle();
+      } catch (error) { oracleStatus(error.message); }
+      finally { saveSource.disabled = false; }
+    };
+    sourceDetails.append(sourceForm);
+    actions.append(sourceDetails);
+
+    const findingDetails = document.createElement("details");
+    findingDetails.append(oracleText("summary", "RECORD A FINDING"));
+    const findingForm = document.createElement("form");
+    const findingStatement = document.createElement("textarea");
+    findingStatement.required = true; findingStatement.maxLength = 5000;
+    findingStatement.placeholder = "Record one specific claim, estimate, interpretation, assumption, or lead.";
+    const findingClass = document.createElement("select");
+    [["fact_claim","Fact claim (still unverified)"],["estimate","Estimate"],["interpretation","Interpretation"],["assumption","Assumption"],["unverified_lead","Unverified lead"]].forEach(([value,label]) => {
+      const option = document.createElement("option"); option.value = value; option.textContent = label; findingClass.append(option);
+    });
+    const findingConfidence = document.createElement("select");
+    ["low","medium","high"].forEach(value => { const option = document.createElement("option"); option.value = value; option.textContent = value + " confidence"; findingConfidence.append(option); });
+    const findingRationale = document.createElement("textarea");
+    findingRationale.maxLength = 3000; findingRationale.placeholder = "Why do you assess it this way? What remains uncertain?";
+    const findingSources = document.createElement("input");
+    findingSources.placeholder = "Source IDs, comma-separated (optional)";
+    const saveFinding = oracleText("button", "SAVE FINDING");
+    saveFinding.type = "submit";
+    findingForm.append(oracleText("label","Finding statement"), findingStatement,
+      oracleText("label","Classification"), findingClass,
+      oracleText("label","Confidence"), findingConfidence,
+      oracleText("label","Rationale / limitations"), findingRationale,
+      oracleText("label","Linked source IDs"), findingSources, saveFinding);
+    findingForm.onsubmit = async event => {
+      event.preventDefault(); saveFinding.disabled = true;
+      try {
+        const source_ids = findingSources.value.split(",").map(value => value.trim()).filter(Boolean);
+        const result = await memoryRequest("/oracle/assignments/" + encodeURIComponent(id) + "/findings", {
+          method: "POST", body: JSON.stringify({
+            statement: findingStatement.value, classification: findingClass.value,
+            confidence: findingConfidence.value, rationale: findingRationale.value, source_ids
+          })
+        });
+        oracleStatus(result.notice || "Finding saved.");
+        await viewOracleAssignment(id);
+      } catch (error) { oracleStatus(error.message); }
+      finally { saveFinding.disabled = false; }
+    };
+    findingDetails.append(findingForm);
+    actions.append(findingDetails);
+
+    const generate = oracleText("button", "GENERATE PRELIMINARY REPORT");
+    generate.onclick = async () => {
+      generate.disabled = true;
+      try {
+        const result = await memoryRequest("/oracle/assignments/" + encodeURIComponent(id) + "/reports", {method:"POST", body:"{}"});
+        oracleStatus(result.notice || "Preliminary report generated.");
+        await viewOracleAssignment(id);
+      } catch (error) { oracleStatus(error.message); }
+      finally { generate.disabled = false; }
+    };
+    actions.append(generate);
+    box.append(actions);
   } catch (error) {
     box.textContent = "Could not load assignment: " + error.message;
   }
