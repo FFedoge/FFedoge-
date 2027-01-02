@@ -722,3 +722,155 @@ def discover_academic_sources(assignment_id):
     except psycopg.Error:
         current_app.logger.exception("ORACLE academic discovery database operation failed.")
         return _json_error("ORACLE could not save discovered metadata.", 503)
+
+
+def _post_json_to_fixed_host(url, expected_host, body):
+    """Bounded POST to a fixed public API host; block cross-host redirects."""
+    parsed = urlsplit(url)
+    if parsed.scheme != "https" or parsed.hostname != expected_host:
+        raise ValueError("Unapproved API provider URL.")
+
+    class SameHostRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            target = urlsplit(newurl)
+            if target.scheme != "https" or target.hostname != expected_host:
+                raise urllib.error.HTTPError(newurl, code, "Cross-host redirect blocked", headers, fp)
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+    request_obj = urllib.request.Request(
+        url, data=json.dumps(body).encode("utf-8"), method="POST",
+        headers={"Accept": "application/json", "Content-Type": "application/json",
+                 "User-Agent": "FFEDOGE-ORACLE/0.1 (official grant metadata search)"},
+    )
+    opener = urllib.request.build_opener(SameHostRedirect)
+    with opener.open(request_obj, timeout=10) as response:
+        payload = response.read(2_000_001)
+    if len(payload) > 2_000_000:
+        raise ValueError("Grants.gov response exceeded the size limit.")
+    return json.loads(payload.decode("utf-8"))
+
+
+def _parse_grants_open_date(value):
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        return datetime.strptime(value.strip(), "%m/%d/%Y").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+@oracle_api.post("/assignments/<assignment_id>/grants/discover")
+@require_memory_auth
+def discover_grants_gov(assignment_id):
+    """Search the official, unauthenticated Grants.gov public search API."""
+    try:
+        parsed_id = uuid.UUID(assignment_id)
+    except (ValueError, TypeError):
+        return _json_error("Invalid assignment ID.", 400)
+    try:
+        with _connect() as conn:
+            assignment = conn.execute(
+                """SELECT id, objective, scope FROM public.oracle_assignments
+                   WHERE id = %s AND workspace = %s""",
+                (parsed_id, WORKSPACE_ID),
+            ).fetchone()
+            if not assignment:
+                return _json_error("Research assignment not found.", 404)
+            query = (assignment["objective"] + " " + assignment["scope"]).strip()[:1500]
+            search = _post_json_to_fixed_host(
+                "https://api.grants.gov/v1/api/search2", "api.grants.gov",
+                {"keyword": query, "rows": 5, "startRecordNum": 0,
+                 "oppStatuses": "forecasted|posted", "fundingInstruments": "G"},
+            )
+            if search.get("errorcode") != 0:
+                return _json_error("Grants.gov did not return a successful search response.", 502)
+            hits = ((search.get("data") or {}).get("oppHits") or [])
+            saved, seen, warnings = [], set(), []
+            for hit in hits:
+                opportunity_id = str(hit.get("id", ""))
+                if not opportunity_id.isdigit() or opportunity_id in seen:
+                    continue
+                seen.add(opportunity_id)
+                detail = None
+                try:
+                    detail_response = _post_json_to_fixed_host(
+                        "https://api.grants.gov/v1/api/fetchOpportunity", "api.grants.gov",
+                        {"opportunityId": int(opportunity_id)},
+                    )
+                    if detail_response.get("errorcode") == 0:
+                        detail = detail_response.get("data") or {}
+                except (OSError, ValueError, TypeError, urllib.error.URLError):
+                    warnings.append("Some opportunity detail records could not be retrieved.")
+                synopsis = (detail or {}).get("synopsis") or {}
+                title = str((detail or {}).get("opportunityTitle") or hit.get("title") or "Untitled opportunity")[:300]
+                agency = str(synopsis.get("agencyName") or hit.get("agencyName") or "Grants.gov")[:200]
+                opportunity_number = str((detail or {}).get("opportunityNumber") or hit.get("number") or "")
+                status = str(hit.get("oppStatus") or "unknown")
+                eligible = [
+                    str(item.get("description", "")) for item in (synopsis.get("applicantTypes") or [])
+                    if isinstance(item, dict) and item.get("description")
+                ]
+                alns = [
+                    str(item.get("alnNumber", "")) for item in ((detail or {}).get("alns") or [])
+                    if isinstance(item, dict) and item.get("alnNumber")
+                ]
+                excerpt = {
+                    "opportunity_id": opportunity_id,
+                    "opportunity_number": opportunity_number,
+                    "title": title,
+                    "agency": agency,
+                    "status_at_search": status,
+                    "open_date": hit.get("openDate"),
+                    "close_date": hit.get("closeDate"),
+                    "award_floor": synopsis.get("awardFloorFormatted") or synopsis.get("awardFloor"),
+                    "award_ceiling": synopsis.get("awardCeilingFormatted") or synopsis.get("awardCeiling"),
+                    "cost_sharing_required": synopsis.get("costSharing"),
+                    "eligible_applicants_from_api": eligible,
+                    "assistance_listings": alns,
+                    "description_excerpt": str(synopsis.get("synopsisDesc") or "")[:7000],
+                    "official_detail_retrieved": bool(detail),
+                }
+                url = "https://www.grants.gov/search-results-detail/" + opportunity_id
+                existing = conn.execute(
+                    """SELECT id FROM public.oracle_sources
+                       WHERE assignment_id = %s AND workspace = %s AND url = %s LIMIT 1""",
+                    (parsed_id, WORKSPACE_ID, url),
+                ).fetchone()
+                if existing:
+                    continue
+                source_id = uuid.uuid4()
+                retrieval_status = "official_api_retrieved_metadata_only" if detail else "metadata_discovered_unretrieved"
+                notes = (
+                    "Official Grants.gov search and fetchOpportunity API metadata retrieved; "
+                    "the complete funding notice, attachments, eligibility details, and current application status still require review."
+                    if detail else
+                    "Official Grants.gov search result only; full opportunity details were not retrieved."
+                )
+                row = conn.execute(
+                    """INSERT INTO public.oracle_sources
+                       (id, assignment_id, workspace, url, title, publisher, source_type,
+                        published_at, retrieval_status, verification_notes, content_excerpt)
+                       VALUES (%s, %s, %s, %s, %s, %s, 'official', %s, %s, %s, %s)
+                       RETURNING id, url, title, publisher, source_type, published_at,
+                                 retrieval_status, verification_notes, content_excerpt""",
+                    (source_id, parsed_id, WORKSPACE_ID, url, title, agency,
+                     _parse_grants_open_date(hit.get("openDate")), retrieval_status,
+                     notes, json.dumps(excerpt, ensure_ascii=False)),
+                ).fetchone()
+                saved.append(dict(row))
+            _audit(conn, parsed_id, "grants_gov_discovery", {
+                "saved": len(saved), "search_hit_count": (search.get("data") or {}).get("hitCount", 0),
+                "warnings": warnings,
+            })
+        return jsonify({
+            "sources": saved, "discovered": len(saved),
+            "hit_count": (search.get("data") or {}).get("hitCount", 0),
+            "warnings": warnings,
+            "notice": "Official Grants.gov opportunity metadata saved. Review each official notice; eligibility and availability are not certified."
+        })
+    except (OSError, ValueError, TypeError, KeyError, urllib.error.URLError):
+        current_app.logger.exception("ORACLE Grants.gov discovery failed.")
+        return _json_error("Grants.gov search is temporarily unavailable.", 502)
+    except psycopg.Error:
+        current_app.logger.exception("ORACLE Grants.gov database operation failed.")
+        return _json_error("ORACLE could not save Grants.gov results.", 503)
